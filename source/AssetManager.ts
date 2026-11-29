@@ -22,6 +22,13 @@ export class AssetManager {
       url: "./assets/mechstore-copilot.png",
       type: "image",
     },
+    // The shop's stool overlay: loaded up front so entering the shop
+    // doesn't wait on a download.
+    {
+      name: "stool_small",
+      url: "./assets/stool-small.png",
+      type: "image",
+    },
   ];
 
   async loadAllAssets(): Promise<void> {

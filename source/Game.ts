@@ -48,6 +48,10 @@ export class Game {
   /** Debug drawing of walkable area, obstacles and the current route (W key). */
   private navDebug?: Graphics;
   private lightDebug?: Graphics;
+  /** Hides the game area while a stage change builds the new scene. */
+  private sceneCover?: Graphics;
+  /** Lift the cover at the end of the next update. */
+  private revealPending = false;
   private dialogueManager: DialogueManager;
   private dialogueUI?: DialogueUI;
 
@@ -1517,7 +1521,38 @@ export class Game {
     }
   }
 
+  /**
+   * Change stage behind a black cover, so the new scene appears all at
+   * once: the background, overlays, NPCs and the player at their new
+   * places, scales and lighting. Building it takes several frames (and
+   * longer on phones); without the cover those frames showed it piece by
+   * piece. The cover lifts after the first update of the finished scene.
+   */
   private async handleStageTransition(
+    transition: StageTransition,
+  ): Promise<void> {
+    this.coverScene();
+    try {
+      await this.performStageTransition(transition);
+    } finally {
+      this.revealPending = true;
+    }
+  }
+
+  /** Black out the game area (not the verb and inventory panel). */
+  private coverScene(): void {
+    if (!this.sceneCover) {
+      this.sceneCover = new Graphics()
+        .rect(0, 0, this.gameAreaWidth, this.config.gameHeight)
+        .fill(0x000000);
+      this.sceneCover.eventMode = "static"; // swallow clicks while covered
+    }
+    this.app.stage.addChild(this.sceneCover); // (re)added on top
+    this.sceneCover.visible = true;
+    this.revealPending = false;
+  }
+
+  private async performStageTransition(
     transition: StageTransition,
   ): Promise<void> {
     if (!this.characterController || !this.characterSprite) {
@@ -2150,6 +2185,13 @@ export class Game {
     // Update depth sorting if needed
     if (this.depthManager) {
       this.depthManager.sortSprites();
+    }
+
+    // A finished stage change: everything above has now been placed,
+    // scaled and lit for the new scene, so show it.
+    if (this.revealPending && this.sceneCover) {
+      this.sceneCover.visible = false;
+      this.revealPending = false;
     }
 
     // Check if movement just completed and we have a pending action
