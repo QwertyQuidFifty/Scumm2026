@@ -8,6 +8,7 @@
     "build": "npm run lint && tsc && vite build",
     "lint": "eslint .",
     "dev": "vite",
+    "gen:bar": "node --experimental-strip-types --no-warnings tools/generate-bar.ts",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

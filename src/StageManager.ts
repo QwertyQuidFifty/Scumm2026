@@ -1,3 +1,5 @@
+import { BAR_ARRIVAL, BAR_STAGE_ID, createBarStage } from "./stages/barStage";
+
 import { Sprite, Container, Renderer } from "pixi.js";
 import { Stage, StageTransition } from "./Stage";
 import { AssetManager } from "./AssetManager";
@@ -13,6 +15,9 @@ import { NeonSignLayer } from "./effects/NeonSignLayer";
 import { signsForStage } from "./effects/neonSigns";
 import { WalkBehindLayer } from "./effects/WalkBehindLayer";
 import { coveringScenery, walkBehindsForStage } from "./effects/walkBehinds";
+
+/** On the street in front of the bar door (where you come out of the bar). */
+const STREET_BAR_DOOR_SPOT = { x: 704, y: 664 }; // left of Jake (756, 659)
 
 export class StageManager {
   private stages: Map<string, Stage> = new Map();
@@ -200,6 +205,7 @@ export class StageManager {
         ["hotel-sign", { x: 202, y: 657 }], // Near hotel sign, on street (617 + 40)
         ["bar-sign", { x: 689, y: 656 }], // Near bar sign, on street (616 + 40)
         ["building-entrance", { x: 108, y: 686 }], // Near building entrance, on street (646 + 40)
+        ["bar-door", STREET_BAR_DOOR_SPOT], // On the street in front of the bar door
         ["cryptic-door", { x: 896, y: 713 }], // Right side of the street below bar entrance (673 + 40)
         ["city-in-distance", { x: 470, y: 616 }], // City in distance, on street (576 + 40)
       ]),
@@ -302,6 +308,9 @@ export class StageManager {
 
     this.addStage(testIndoorStage);
 
+    // Jake's Bar: two screens wide, scrolls with the player.
+    this.addStage(createBarStage());
+
     // Add transitions between stages
     this.addTransition({
       fromStageId: "cyberpunk-street",
@@ -315,6 +324,20 @@ export class StageManager {
       toStageId: "cyberpunk-street",
       triggerObjectId: "exit-door",
       targetPosition: { x: 104, y: 675 }, // Near building entrance on street
+    });
+
+    this.addTransition({
+      fromStageId: "cyberpunk-street",
+      toStageId: BAR_STAGE_ID,
+      triggerObjectId: "bar-door",
+      targetPosition: BAR_ARRIVAL,
+    });
+
+    this.addTransition({
+      fromStageId: BAR_STAGE_ID,
+      toStageId: "cyberpunk-street",
+      triggerObjectId: "bar-exit",
+      targetPosition: STREET_BAR_DOOR_SPOT,
     });
 
     console.log(
