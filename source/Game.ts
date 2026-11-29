@@ -1,3 +1,4 @@
+import { debugCommandFor, verbFor, type DebugCommand } from "./input/keymap";
 import { buildKeyArt } from "./sprites/keyArt";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
 import { GameConfig, GameState, Position } from "./types";
@@ -356,6 +357,10 @@ export class Game {
     this.npcManager.setPerspectiveScaler(this.perspectiveScaler);
 
     this.characterController.setPerspective(currentStage.perspectiveScale);
+    this.npcManager.setWalkSettings(
+      currentStage.perspectiveScale,
+      currentStage.perspectiveMovement?.yMovementFactor ?? 1,
+    );
 
     // Set up Y-axis movement factor for current stage
     if (currentStage.perspectiveMovement) {
@@ -963,76 +968,58 @@ export class Game {
       return; // Dialogue UI consumed the input
     }
 
-    if (key === "w") {
-      this.toggleNavDebug();
+    const debug = debugCommandFor(key);
+    if (debug) {
+      this.runDebugCommand(debug);
       return;
     }
 
-    if (key === "l") {
-      this.toggleLightDebug();
-      return;
-    }
-
-    // NPC movement testing commands
-    if (key === "n") {
-      // Move random NPC to random position
-      const success = this.npcManager.moveRandomNPC();
-      if (success) {
-        console.log("Random NPC movement started");
-      } else {
-        console.log("No NPCs available for movement");
-      }
-      return;
-    }
-
-    if (key === "m") {
-      // Move Maya (street vendor) to a specific position
-      const success = this.npcManager.moveNPCTo("street-vendor", 500, 650);
-      if (success) {
-        console.log("Maya is moving to (500, 650)");
-      } else {
-        console.log("Could not move Maya");
-      }
-      return;
-    }
-
-    if (key === "b") {
-      // Move Jake the Bartender
-      const success = this.npcManager.moveNPCTo("bartender", 600, 680);
-      if (success) {
-        console.log("Jake is moving to (600, 680)");
-      } else {
-        console.log("Could not move Jake");
-      }
-      return;
-    }
-
-    // Removed number key shortcuts (1, 2) as they conflict with dialogue response selection
-
-    if (key === "d") {
-      // Debug: Show all dialogue flags
-      const flags = this.dialogueManager.getAllFlags();
-      console.log("Current dialogue flags:", flags);
-      return;
-    }
-
-    // Map keyboard shortcuts to actions
-    const keyToActionMap: { [key: string]: ActionType } = {
-      w: "walk",
-      t: "talk",
-      u: "use",
-      g: "get",
-      l: "look",
-      o: "open",
-    };
-
-    const action = keyToActionMap[key];
+    const action = verbFor(key);
     if (action && this.commandPanel) {
       // Update the command panel selection and trigger action change
       this.commandPanel.setSelectedAction(action);
       this.handleActionChange(action);
 
       console.log(`Keyboard shortcut: ${key.toUpperCase()} -> ${action}`);
+    }
+  }
+
+  /** Debug and testing tools (Shift+letter; see input/keymap.ts). */
+  private runDebugCommand(command: DebugCommand): void {
+    switch (command) {
+      case "navDebug":
+        this.toggleNavDebug();
+        return;
+      case "lightDebug":
+        this.toggleLightDebug();
+        return;
+      case "moveRandomNpc":
+        if (this.npcManager.moveRandomNPC()) {
+          console.log("Random NPC movement started");
+        } else {
+          console.log("No NPCs available for movement");
+        }
+        return;
+      case "moveMaya":
+        if (this.npcManager.moveNPCTo("street-vendor", 500, 650)) {
+          console.log("Maya is moving to (500, 650)");
+        } else {
+          console.log("Could not move Maya");
+        }
+        return;
+      case "moveJake":
+        if (this.npcManager.moveNPCTo("bartender", 600, 680)) {
+          console.log("Jake is moving to (600, 680)");
+        } else {
+          console.log("Could not move Jake");
+        }
+        return;
+      case "dialogueFlags":
+        console.log(
+          "Current dialogue flags:",
+          this.dialogueManager.getAllFlags(),
+        );
+        return;
     }
   }
 
@@ -1586,6 +1573,10 @@ export class Game {
 
     // Update Y-axis movement factor for the new stage
     this.characterController.setPerspective(result.stage.perspectiveScale);
+    this.npcManager.setWalkSettings(
+      result.stage.perspectiveScale,
+      result.stage.perspectiveMovement?.yMovementFactor ?? 1,
+    );
     if (result.stage.perspectiveMovement) {
       this.characterController.setYMovementFactor(
         result.stage.perspectiveMovement.yMovementFactor,
