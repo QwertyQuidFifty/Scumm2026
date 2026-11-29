@@ -1,0 +1,172 @@
+/**
+ * Jake's Bar: a side-on room two screens wide that scrolls to follow the
+ * player. Entered from the bar door on the street.
+ *
+ * Click areas come from the shared layout, so they match the generated
+ * background (public/assets/bar.png, made by tools/generate-bar.ts).
+ */
+import type { Stage } from "../Stage";
+import type { InteractiveObjectData } from "../InteractiveObject";
+import type { ActionType } from "../CommandPanel";
+import {
+  BAR_H,
+  BAR_LAYOUT,
+  BAR_PIXEL,
+  BAR_W,
+  artRectPolygon,
+  artRowBottom,
+  type ArtRect,
+} from "./barLayout.ts";
+
+export const BAR_STAGE_ID = "bar";
+
+/** Characters stand in front of the stools, on the front floorboards. */
+export const BAR_FLOOR_TOP = artRowBottom(BAR_LAYOUT.stoolBaseY) + 20;
+export const BAR_FLOOR_BOTTOM = 792;
+
+/** Where you arrive from the street, in front of the exit door. */
+export const BAR_ARRIVAL = { x: 126, y: BAR_FLOOR_TOP + 16 };
+
+function artObject(
+  id: string,
+  name: string,
+  rect: ArtRect,
+  description: string,
+  defaultAction: ActionType,
+): InteractiveObjectData {
+  const polygon = artRectPolygon(rect);
+  return {
+    id,
+    name,
+    position: { x: polygon[0].x, y: polygon[0].y },
+    width: polygon[1].x - polygon[0].x,
+    height: polygon[2].y - polygon[0].y,
+    description,
+    defaultAction,
+    polygon,
+  };
+}
+
+/** The spot on the floor in front of an art rectangle. */
+function infront(rect: ArtRect): { x: number; y: number } {
+  return {
+    x: Math.round(((rect.x0 + rect.x1 + 1) / 2) * BAR_PIXEL),
+    y: BAR_FLOOR_TOP + 12,
+  };
+}
+
+const L = BAR_LAYOUT;
+
+export function createBarStage(): Stage {
+  return {
+    id: BAR_STAGE_ID,
+    name: "Jake's Bar",
+    backgroundAssetKey: "bar",
+    backgroundWidth: BAR_W * BAR_PIXEL, // 2048: two screens wide
+    backgroundHeight: BAR_H * BAR_PIXEL,
+    walkableArea: [
+      { x: 16, y: BAR_FLOOR_TOP },
+      { x: BAR_W * BAR_PIXEL - 16, y: BAR_FLOOR_TOP },
+      { x: BAR_W * BAR_PIXEL - 16, y: BAR_FLOOR_BOTTOM },
+      { x: 16, y: BAR_FLOOR_BOTTOM },
+    ],
+    objects: [
+      artObject(
+        "bar-exit",
+        "door to the street",
+        L.entrance,
+        "The door back out to the street",
+        "walk",
+      ),
+      artObject("bar-window", "window", L.window, "A rainy window", "look"),
+      artObject(
+        "jakes-sign",
+        "neon sign",
+        L.sign,
+        "JAKE'S, in pink neon",
+        "look",
+      ),
+      artObject("back-bar", "bottles", L.backBar, "Shelves of bottles", "look"),
+      artObject("bar-counter", "bar counter", L.counter, "The bar", "look"),
+      artObject("jukebox", "jukebox", L.jukebox, "An old jukebox", "use"),
+      artObject(
+        "big-window",
+        "window",
+        L.bigWindow,
+        "A big window onto the city",
+        "look",
+      ),
+      artObject("booths", "booths", L.booths, "Empty booths", "look"),
+      artObject(
+        "restroom-door",
+        "restroom door",
+        L.restroom,
+        "The restroom",
+        "open",
+      ),
+    ],
+    characterStartPosition: BAR_ARRIVAL,
+    interactionPoints: new Map([
+      ["bar-exit", { x: BAR_ARRIVAL.x, y: BAR_ARRIVAL.y }],
+      ["bar-window", infront(L.window)],
+      ["jakes-sign", infront(L.sign)],
+      ["back-bar", infront(L.backBar)],
+      ["bar-counter", infront(L.counter)],
+      ["jukebox", infront(L.jukebox)],
+      ["big-window", infront(L.bigWindow)],
+      ["booths", infront(L.booths)],
+      ["restroom-door", infront(L.restroom)],
+    ]),
+    perspectiveScale: {
+      // A side-on room: a little smaller at the back of the floor.
+      minY: BAR_FLOOR_TOP,
+      maxY: BAR_FLOOR_BOTTOM,
+      minScale: 232 / 144,
+      maxScale: 262 / 144,
+    },
+    perspectiveMovement: { yMovementFactor: 0.6 },
+  };
+}
+
+/** What the player says about the bar's things, per action. */
+export const BAR_RESPONSES: Record<
+  string,
+  Partial<Record<ActionType, string>>
+> = {
+  "bar-exit": {
+    look: "The door's wedged open. Rain and neon drift in from the street.",
+    open: "It's already open. Someone wedged it, and I'm not arguing.",
+    use: "It's wedged open. I can just walk through.",
+  },
+  "bar-window": {
+    look: "Rain, neon and more rain. Typical Tuesday.",
+    open: "It's painted shut. Probably for the best.",
+  },
+  "jakes-sign": {
+    look: "JAKE'S. Short, pink and to the point.",
+    get: "It's bolted to the wall, and it's very hot.",
+  },
+  "back-bar": {
+    look: "More bottles than I could name. Half of them glow.",
+    get: "Jake would notice. Jake notices everything.",
+  },
+  "bar-counter": {
+    look: "Polished, sticky and lit from underneath.",
+    use: "Nobody's serving. Jake must still be outside.",
+  },
+  jukebox: {
+    look: "A real jukebox. Vinyl and everything.",
+    use: "It's out of order. The sign says 'kicking voids warranty'.",
+  },
+  "big-window": {
+    look: "The whole city is out there, blinking at me.",
+    open: "It doesn't open. Nothing in this city opens.",
+  },
+  booths: {
+    look: "Red vinyl booths. Somebody carved initials into the table.",
+  },
+  "restroom-door": {
+    look: "The restroom. The WC sign buzzes.",
+    open: "Occupied. It's been occupied for a while.",
+  },
+};

@@ -1,3 +1,4 @@
+import { Camera } from "./navigation/camera";
 import { debugCommandFor, verbFor, type DebugCommand } from "./input/keymap";
 import { buildKeyArt } from "./sprites/keyArt";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
@@ -48,6 +49,11 @@ export class Game {
   /** Debug drawing of walkable area, obstacles and the current route (W key). */
   private navDebug?: Graphics;
   private lightDebug?: Graphics;
+  /** Scrolls stages wider than the screen to follow the player. */
+  private readonly camera = new Camera({ viewWidth: 1024 });
+  private lastCameraTime = 0;
+  /** Clips the scrolling world to the game area (wide stages only). */
+  private worldMask?: Graphics;
   /** Hides the game area while a stage change builds the new scene. */
   private sceneCover?: Graphics;
   /** Lift the cover at the end of the next update. */
@@ -315,6 +321,7 @@ export class Game {
     // Sprite is now pre-scaled during generation, so no manual scaling needed here
     this.characterSprite.x = currentStage.characterStartPosition.x;
     this.characterSprite.y = currentStage.characterStartPosition.y;
+    this.resetCamera(currentStage.backgroundWidth);
 
     // Register character sprite with depth manager
     this.depthManager!.registerSprite(
@@ -791,6 +798,7 @@ export class Game {
       // Ignore other clicks during dialogue
       return;
     }
+    position = this.toWorld(position);
 
     // Check if click hit an NPC first (NPCs have priority over objects)
     const clickedNPC = this.npcManager.getNPCAtPosition(position.x, position.y);
@@ -914,6 +922,7 @@ export class Game {
       return;
     }
 
+    position = this.toWorld(position);
     console.log(
       `Canvas right-clicked at game coordinates: (${position.x}, ${position.y})`,
     );
@@ -1039,6 +1048,7 @@ export class Game {
     if (position.x >= uiAreaStartX) {
       return; // Let inventory/command panel handle their own hover events
     }
+    position = this.toWorld(position);
 
     // Check for NPCs first (they have priority over objects for hover)
     const hoveredNPC = this.npcManager.getNPCAtPosition(position.x, position.y);
@@ -1579,6 +1589,7 @@ export class Game {
     // Update character position and notify depth manager
     this.characterSprite.x = result.characterPosition.x;
     this.characterSprite.y = result.characterPosition.y;
+    this.resetCamera(result.stage.backgroundWidth);
 
     // Update depth manager with new character position
     if (this.depthManager) {
@@ -1659,6 +1670,50 @@ export class Game {
 
     // Revert to walk action after transition
     this.revertToWalkAction();
+  }
+
+  /** Game-area screen position to world position (the panel is left as is). */
+  private toWorld(position: Position): Position {
+    if (position.x >= this.gameAreaWidth) return position;
+    return { x: this.camera.toWorld(position.x), y: position.y };
+  }
+
+  /** Entering a stage: put the view on the player straight away. */
+  private resetCamera(stageWidth: number): void {
+    this.camera.reset(stageWidth, this.characterSprite?.x ?? 0);
+    this.lastCameraTime = performance.now();
+    // Only wide stages need clipping (masks cost a little on phones). The
+    // mask shape is only on the stage while it is in use: on its own it
+    // would draw as a solid rectangle over the game.
+    if (this.camera.scrolls()) {
+      this.worldMask ??= new Graphics()
+        .rect(0, 0, this.gameAreaWidth, this.config.gameHeight)
+        .fill(0xffffff);
+      this.app.stage.addChild(this.worldMask);
+      if (this.gameWorldContainer)
+        this.gameWorldContainer.mask = this.worldMask;
+    } else {
+      if (this.gameWorldContainer) this.gameWorldContainer.mask = null;
+      this.worldMask?.removeFromParent();
+    }
+    this.applyCamera();
+  }
+
+  /** Glide the view after the player. */
+  private followCamera(now: number): void {
+    const dt = (now - this.lastCameraTime) / 1000;
+    this.lastCameraTime = now;
+    if (this.characterSprite) this.camera.follow(this.characterSprite.x, dt);
+    this.applyCamera();
+  }
+
+  /** Shift everything drawn in world space by the camera's scroll. */
+  private applyCamera(): void {
+    const offset = this.camera.toScreen(0);
+    if (this.gameWorldContainer) this.gameWorldContainer.x = offset;
+    if (this.navDebug) this.navDebug.x = offset;
+    if (this.lightDebug) this.lightDebug.x = offset;
+    if (this.speechBubble) this.speechBubble.viewOffsetX = -offset;
   }
 
   /** Tint the player and NPCs by the light where they stand. */
@@ -2186,6 +2241,8 @@ export class Game {
     if (this.depthManager) {
       this.depthManager.sortSprites();
     }
+
+    this.followCamera(currentTime);
 
     // A finished stage change: everything above has now been placed,
     // scaled and lit for the new scene, so show it.

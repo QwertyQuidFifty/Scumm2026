@@ -4,6 +4,8 @@ export interface AssetDefinition {
   name: string;
   url: string;
   type: "image" | "sprite" | "audio";
+  /** Small pixel art drawn scaled up: keep pixels crisp (no smoothing). */
+  pixelArt?: boolean;
 }
 
 export class AssetManager {
@@ -21,6 +23,13 @@ export class AssetManager {
       name: "mechstore",
       url: "./assets/mechstore-copilot.png",
       type: "image",
+    },
+    // Jake's Bar: 512x192 pixel art, drawn 4x (2048x768).
+    {
+      name: "bar",
+      url: "./assets/bar.png",
+      type: "image",
+      pixelArt: true,
     },
     // The shop's stool overlay: loaded up front so entering the shop
     // doesn't wait on a download.
@@ -50,6 +59,8 @@ export class AssetManager {
       // Store loaded assets
       for (const [name, texture] of Object.entries(loadedTextures)) {
         if (texture instanceof Texture) {
+          const def = this.assets.find((a) => a.name === name);
+          if (def?.pixelArt) texture.source.scaleMode = "nearest";
           this.loadedAssets.set(name, texture);
         }
       }

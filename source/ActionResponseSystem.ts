@@ -1,3 +1,4 @@
+import { BAR_RESPONSES } from "./stages/barStage";
 import { ActionType } from "./CommandPanel";
 
 export interface ActionResponse {
@@ -10,6 +11,20 @@ export class ActionResponseSystem {
 
   constructor() {
     this.initializeResponses();
+    this.addLines(BAR_RESPONSES);
+  }
+
+  /** Add simple spoken responses: objectId -> action -> what the player says. */
+  private addLines(
+    lines: Record<string, Partial<Record<ActionType, string>>>,
+  ): void {
+    for (const [objectId, byAction] of Object.entries(lines)) {
+      const map = new Map<ActionType, ActionResponse>();
+      for (const [action, text] of Object.entries(byAction)) {
+        map.set(action as ActionType, { text, shouldMoveCharacter: false });
+      }
+      this.responses.set(objectId, map);
+    }
   }
 
   private initializeResponses(): void {

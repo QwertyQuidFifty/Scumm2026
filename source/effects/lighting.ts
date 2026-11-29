@@ -178,9 +178,85 @@ export const SHOP_LIGHTING: StageLighting = {
   ],
 };
 
+/**
+ * Jake's Bar (two screens wide): dim purple; warm pools under the two bar
+ * lamps and the booth lamps, pink from the JAKE'S sign in the middle of
+ * the bar, orange-pink by the jukebox, red by the EXIT sign, cool blue
+ * from the big window and cyan by the restroom's WC sign.
+ */
+export const BAR_LIGHTING: StageLighting = {
+  ambient: 0xa8a0c8,
+  zones: [
+    {
+      name: "EXIT sign",
+      x: 124,
+      y: 690,
+      rx: 150,
+      ry: 70,
+      color: 0xff7070,
+      strength: 0.5,
+    },
+    {
+      name: "bar lamp",
+      x: 512,
+      y: 700,
+      rx: 220,
+      ry: 80,
+      color: 0xfff0d8,
+      strength: 0.7,
+    },
+    {
+      name: "JAKE'S neon",
+      x: 804,
+      y: 700,
+      rx: 200,
+      ry: 80,
+      color: 0xff8ce0,
+      strength: 0.6,
+    },
+    {
+      name: "bar lamp",
+      x: 1096,
+      y: 700,
+      rx: 220,
+      ry: 80,
+      color: 0xfff0d8,
+      strength: 0.7,
+    },
+    {
+      name: "jukebox",
+      x: 1320,
+      y: 690,
+      rx: 150,
+      ry: 70,
+      color: 0xffa8a0,
+      strength: 0.65,
+    },
+    {
+      name: "big window",
+      x: 1664,
+      y: 700,
+      rx: 260,
+      ry: 80,
+      color: 0x9ab0ff,
+      strength: 0.55,
+    },
+    {
+      name: "WC sign",
+      x: 1988,
+      y: 690,
+      rx: 130,
+      ry: 70,
+      color: 0x90e8ff,
+      strength: 0.5,
+    },
+  ],
+};
+
 const STAGE_LIGHTING: Record<string, StageLighting> = {
   "cyberpunk-street": STREET_LIGHTING,
   "test-indoor": SHOP_LIGHTING,
+  bar: BAR_LIGHTING,
 };
 
 /** The lighting for a stage, or undefined if it has none (no tint). */
