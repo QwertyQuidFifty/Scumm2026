@@ -23,6 +23,8 @@ export class SpeechBubble extends Container {
   private speechText!: Text;
   private textStyle!: TextStyle;
   private isVisible: boolean = false;
+  /** How far the view has scrolled right (world x at the screen's left). */
+  viewOffsetX = 0;
   private speaker: SpeechSpeaker = "other";
   private hideTimer?: number;
 
@@ -117,10 +119,12 @@ export class SpeechBubble extends Container {
   }
 
   positionAboveCharacter(
-    characterX: number,
+    worldX: number,
     characterY: number,
     stageHeight: number = 768,
   ): void {
+    // Characters are placed in world space; the bubble sits on screen.
+    const characterX = worldX - this.viewOffsetX;
     // Ensure text bounds are available
     if (!this.speechText.text) {
       this.x = characterX;
