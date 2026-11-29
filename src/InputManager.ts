@@ -1,3 +1,4 @@
+import { keyName } from "./input/keymap";
 import { Position } from "./types";
 
 export interface MouseState {
@@ -111,7 +112,7 @@ export class InputManager {
         !this.isInputFieldFocused()
       ) {
         if (this.onKeyPressCallback) {
-          this.onKeyPressCallback(event.key.toLowerCase());
+          this.onKeyPressCallback(keyName(event.key, event.shiftKey));
         }
       }
     });

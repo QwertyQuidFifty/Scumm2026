@@ -5,6 +5,12 @@ import { spriteHit } from "./sprites/hitTest";
 import { talkFrameAt } from "./TalkAnimation";
 import { speechAnchorY } from "./SpeechBubble";
 import { IdleAnimator, NPC_IDLE, seedFrom } from "./IdleAnimation";
+import {
+  facingFor,
+  legSeconds,
+  speedFactorAt,
+  type WalkSettings,
+} from "./navigation/walking";
 
 export interface NPCData {
   id: string;
@@ -22,12 +28,16 @@ interface NPCMovementState {
   isMoving: boolean;
   startPosition: Position;
   targetPosition: Position;
-  startTime: number;
-  duration: number;
+  /** When progress was last advanced. */
+  lastTime: number;
+  /** How far along the walk (0..1). */
+  progress: number;
+  /** Seconds the walk takes at full speed. */
+  seconds: number;
 }
 
 interface NPCAnimationState {
-  currentFrame: "idle" | "walk1" | "walk2" | "talk";
+  currentFrame: "idle" | "walk1" | "walk2" | "walk3" | "walk4" | "talk";
   frameStartTime: number;
   frameDuration: number; // 300ms as per spec
   isWalking: boolean;
@@ -46,6 +56,8 @@ export class NPC {
   private movementState: NPCMovementState;
   private animationState: NPCAnimationState;
   private moveSpeed: number = 120; // Slightly slower than player for NPCs
+  /** The stage's depth settings (shared with the NPC manager). */
+  private walk: WalkSettings = { yFactor: 1 };
   private walkableArea?: Position[];
   private onPositionChange?: (npcId: string, position: Position) => void;
   private currentDialogueIndex: number = 0; // Track which dialogue to show next
@@ -72,8 +84,9 @@ export class NPC {
       isMoving: false,
       startPosition: { x: data.position.x, y: data.position.y },
       targetPosition: { x: data.position.x, y: data.position.y },
-      startTime: 0,
-      duration: 0,
+      lastTime: 0,
+      progress: 0,
+      seconds: 0,
     };
 
     // Initialize animation state
@@ -288,29 +301,48 @@ export class NPC {
       return true;
     }
 
-    // Calculate movement duration
+    // Horizontal and vertical motion run at the stage's speeds (vertical is
+    // slower on deep stages) and finish together, like the player.
     const deltaX = targetX - currentX;
     const deltaY = targetY - currentY;
-    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-    const duration = (distance / this.moveSpeed) * 1000; // Convert to milliseconds
+    const seconds = legSeconds(
+      deltaX,
+      deltaY,
+      this.moveSpeed,
+      this.walk.yFactor,
+    );
 
     // Update movement state
     this.movementState = {
       isMoving: true,
       startPosition: { x: currentX, y: currentY },
       targetPosition: { x: targetX, y: targetY },
-      startTime: performance.now(),
-      duration: duration,
+      lastTime: performance.now(),
+      progress: 0,
+      seconds,
     };
+
+    // Face the way most of the walking time goes, as the player does
+    // (they keep that facing when they arrive).
+    if (Math.hypot(deltaX, deltaY) > 1) {
+      this.facingDirection = facingFor(deltaX, deltaY, this.walk.yFactor);
+    }
 
     // Start walking animation
     this.animationState.isWalking = true;
+    this.animationState.currentFrame = "walk1";
     this.animationState.frameStartTime = performance.now();
+    this.sprite.texture = this.sprites[this.facingDirection].walk1;
 
     console.log(
-      `NPC ${this.data.name} moving from (${currentX.toFixed(1)}, ${currentY.toFixed(1)}) to (${targetX}, ${targetY})`,
+      `NPC ${this.data.name} moving from (${currentX.toFixed(1)}, ${currentY.toFixed(1)}) to (${targetX}, ${targetY}) facing ${this.facingDirection}`,
     );
     return true;
+  }
+
+  /** Use the stage's depth settings for walking. */
+  setWalkSettings(walk: WalkSettings): void {
+    this.walk = walk;
   }
 
   // Check if NPC is currently moving
@@ -327,8 +359,17 @@ export class NPC {
   private updateMovement(currentTime: number): void {
     if (!this.movementState.isMoving) return;
 
-    const elapsed = currentTime - this.movementState.startTime;
-    const progress = Math.min(elapsed / this.movementState.duration, 1.0);
+    // Advance at the speed for the NPC's current size: smaller (further
+    // away) means fewer screen pixels per second, as for the player.
+    const state = this.movementState;
+    const dt = Math.max(0, currentTime - state.lastTime) / 1000;
+    state.lastTime = currentTime;
+    const speed = speedFactorAt(this.walk.perspective, this.sprite.y);
+    state.progress =
+      state.seconds > 0
+        ? Math.min(1, state.progress + (dt * speed) / state.seconds)
+        : 1;
+    const progress = state.progress;
 
     // Linear interpolation
     const x =
@@ -393,14 +434,14 @@ export class NPC {
     const elapsed = currentTime - this.animationState.frameStartTime;
 
     if (elapsed >= this.animationState.frameDuration) {
-      // Switch to next walking frame
-      if (this.animationState.currentFrame === "walk1") {
-        this.animationState.currentFrame = "walk2";
-        this.sprite.texture = this.sprites[this.facingDirection].walk2;
-      } else {
-        this.animationState.currentFrame = "walk1";
-        this.sprite.texture = this.sprites[this.facingDirection].walk1;
-      }
+      // Next frame of the four-frame walk cycle
+      const cycle = ["walk1", "walk2", "walk3", "walk4"] as const;
+      const index = cycle.indexOf(
+        this.animationState.currentFrame as (typeof cycle)[number],
+      );
+      const next = cycle[(index + 1) % cycle.length];
+      this.animationState.currentFrame = next;
+      this.sprite.texture = this.sprites[this.facingDirection][next];
 
       this.animationState.frameStartTime = currentTime;
     }

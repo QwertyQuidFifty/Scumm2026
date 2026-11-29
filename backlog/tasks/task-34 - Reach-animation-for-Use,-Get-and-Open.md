@@ -26,7 +26,11 @@ Using, picking up or opening things gives no visual feedback from the player; th
 
 ## Implementation Plan
 
-1. Compositor: reach (arm extended forward) and reachLow (crouch, arm down-forward) poses\n2. Pure ActionAnimation timeline: half reach -> reach -> half reach -> done, with a contact time\n3. CharacterController.playAction; walking cancels; action takes priority over speech/idle while it plays\n4. Game: face the object and play it for use/get/open and item-on-object; delay door toggle and key pickup to the contact moment\n5. Tests, lint, build, verify in game
+1. Compositor: reach (arm extended forward) and reachLow (crouch, arm down-forward) poses
+2. Pure ActionAnimation timeline: half reach -> reach -> half reach -> done, with a contact time
+3. CharacterController.playAction; walking cancels; action takes priority over speech/idle while it plays
+4. Game: face the object and play it for use/get/open and item-on-object; delay door toggle and key pickup to the contact moment
+5. Tests, lint, build, verify in game
 
 ## Implementation Notes
 

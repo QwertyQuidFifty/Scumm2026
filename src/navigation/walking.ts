@@ -43,6 +43,14 @@ export interface PerspectiveRange {
   maxScale: number;
 }
 
+/** How a stage's depth affects walking, shared by everyone on it. */
+export interface WalkSettings {
+  /** Vertical speed as a fraction of horizontal (1 = no depth). */
+  yFactor: number;
+  /** The stage's perspective range (walking pace follows size). */
+  perspective?: PerspectiveRange;
+}
+
 /** Slowest walk, as a fraction of full speed, so the far end isn't a crawl. */
 export const MIN_SPEED_FACTOR = 0.35;
 

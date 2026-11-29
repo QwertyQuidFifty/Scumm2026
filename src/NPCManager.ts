@@ -1,3 +1,4 @@
+import type { PerspectiveRange, WalkSettings } from "./navigation/walking";
 import { Container, Renderer } from "pixi.js";
 import { NPC, NPCData } from "./NPC";
 import { CharacterSprites, SpriteGenerator } from "./SpriteGenerator";
@@ -14,6 +15,7 @@ export class NPCManager {
   private depthManager?: DepthManager;
   private isCovered?: (x: number, y: number, depthY: number) => boolean;
   private perspectiveScaler?: PerspectiveScaler;
+  private readonly walk: WalkSettings = { yFactor: 1 };
 
   constructor() {
     this.npcContainer = new Container();
@@ -39,6 +41,18 @@ export class NPCManager {
 
   setDepthManager(depthManager: DepthManager): void {
     this.depthManager = depthManager;
+  }
+
+  /**
+   * The stage's depth settings for walking NPCs: vertical speed and the
+   * perspective range their pace follows. Shared by every NPC.
+   */
+  setWalkSettings(
+    perspective: PerspectiveRange | undefined,
+    yFactor: number,
+  ): void {
+    this.walk.perspective = perspective;
+    this.walk.yFactor = yFactor;
   }
 
   setPerspectiveScaler(perspectiveScaler: PerspectiveScaler): void {
@@ -115,6 +129,7 @@ export class NPCManager {
 
     // Create new NPC
     const npc = new NPC(npcData, sprites);
+    npc.setWalkSettings(this.walk);
 
     // Add to container
     this.npcContainer.addChild(npc.getSprite());

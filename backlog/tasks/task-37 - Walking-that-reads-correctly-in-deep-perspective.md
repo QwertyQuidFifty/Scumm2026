@@ -23,8 +23,20 @@ On the street the player often faces sideways while mostly climbing up the scree
 
 ## Implementation Plan
 
-1. Pure walking helpers: facing by time per axis, speed factor from scale\n2. CharacterController advances legs per frame at a speed set by the current scale\n3. Trim the street floor to y=740 and extend scaling to it\n4. NavMesh snaps below-floor clicks up onto the floor\n5. Tests, lint, build, check in game
+1. Pure walking helpers: facing by time per axis, speed factor from scale
+2. CharacterController advances legs per frame at a speed set by the current scale
+3. Trim the street floor to y=740 and extend scaling to it
+4. NavMesh snaps below-floor clicks up onto the floor
+5. Tests, lint, build, check in game
 
 ## Implementation Notes
 
-Walking now reads as depth on the deep street view.\n\n- src/navigation/walking.ts (pure): facingFor() picks the facing by which axis takes more walking time (|dx| vs |dy| / yFactor), so a leg that is mostly climbing faces away even if it covers more pixels across. speedFactorAt() gives walking speed in proportion to the character's perspective size, relative to the front of the stage (min 0.35 so the far end isn't a crawl); constant-size stages like the shop are unchanged.\n- CharacterController advances each leg per frame at the speed for the player's current y (progress-based instead of a fixed duration), and uses facingFor for each leg. Game passes the stage's perspective range on load and on stage change.\n- Street: walkable floor trimmed from y=803 to y=740 and the perspective range extended to 740 with the same growth rate (236px at the front), so size changes everywhere you can walk; existing sizes at y<=713 are unchanged.\n- NavMesh.floorAbove(): clicks up to 160px below the floor walk to the floor directly above; sky/wall clicks are still ignored.\n- Tests: tests/walking.test.ts, two new pathfinding tests.\n\nNPC walking (debug keys only) is unchanged.
+Walking now reads as depth on the deep street view.
+
+- src/navigation/walking.ts (pure): facingFor() picks the facing by which axis takes more walking time (|dx| vs |dy| / yFactor), so a leg that is mostly climbing faces away even if it covers more pixels across. speedFactorAt() gives walking speed in proportion to the character's perspective size, relative to the front of the stage (min 0.35 so the far end isn't a crawl); constant-size stages like the shop are unchanged.
+- CharacterController advances each leg per frame at the speed for the player's current y (progress-based instead of a fixed duration), and uses facingFor for each leg. Game passes the stage's perspective range on load and on stage change.
+- Street: walkable floor trimmed from y=803 to y=740 and the perspective range extended to 740 with the same growth rate (236px at the front), so size changes everywhere you can walk; existing sizes at y<=713 are unchanged.
+- NavMesh.floorAbove(): clicks up to 160px below the floor walk to the floor directly above; sky/wall clicks are still ignored.
+- Tests: tests/walking.test.ts, two new pathfinding tests.
+
+NPC walking (debug keys only) is unchanged.

@@ -81,15 +81,15 @@ export class DialogueUI {
     }
 
     switch (key) {
-      case "ArrowUp":
+      case "arrowup": // InputManager reports key names in lower case
       case "w":
         this.moveSelection(-1);
         return true;
-      case "ArrowDown":
+      case "arrowdown":
       case "s":
         this.moveSelection(1);
         return true;
-      case "Enter":
+      case "enter":
       case " ": // Space key
         this.selectCurrentResponse();
         return true;
