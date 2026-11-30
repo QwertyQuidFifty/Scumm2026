@@ -1,20 +1,20 @@
 /**
- * Where things are in the bar's background, shared by the art generator
- * (tools/bar/barArt.ts) and the stage definition, so click areas always
- * match the picture.
+ * Where things are in the bar's background (public/assets/bar.png, made by
+ * tools/bar/dither_generated.py from a repainted image), so click areas,
+ * the floor and the arrival spot match the picture.
  *
- * Art coordinates are in art pixels (512 x 192); the stage draws each as a
+ * Art coordinates are in art pixels (427 x 192); the stage draws each as a
  * BAR_PIXEL-unit square, below the 40px action bar.
  *
  * No runtime dependencies, so it can be unit-tested in Node.
  */
 
-export const BAR_W = 512;
+export const BAR_W = 427;
 export const BAR_H = 192;
 /** Game units per art pixel. */
 export const BAR_PIXEL = 4;
 /** First art row of the floor (the wall meets the floor just above). */
-export const FLOOR_Y = 130;
+export const FLOOR_Y = 139;
 /** The background is drawn this far down, under the action bar. */
 export const BAR_OFFSET_Y = 40;
 
@@ -26,18 +26,18 @@ export interface ArtRect {
 }
 
 export const BAR_LAYOUT = {
-  /** The door back out to the street. */
-  entrance: { x0: 18, y0: 63, x1: 44, y1: 129 },
-  window: { x0: 54, y0: 36, x1: 86, y1: 90 },
-  sign: { x0: 152, y0: 21, x1: 250, y1: 38 },
-  backBar: { x0: 104, y0: 40, x1: 296, y1: 100 },
+  /** The open doorway back out to the street (with EXIT above it). */
+  entrance: { x0: 9, y0: 68, x1: 45, y1: 138 },
+  window: { x0: 53, y0: 47, x1: 76, y1: 96 },
+  sign: { x0: 125, y0: 27, x1: 211, y1: 54 },
+  backBar: { x0: 97, y0: 54, x1: 246, y1: 100 },
   /** Bottom of the stools in front of the counter (characters stand lower). */
-  stoolBaseY: 146,
-  counter: { x0: 96, y0: 104, x1: 304, y1: 138 },
-  jukebox: { x0: 316, y0: 80, x1: 344, y1: 134 },
-  bigWindow: { x0: 358, y0: 34, x1: 474, y1: 86 },
-  booths: { x0: 358, y0: 96, x1: 472, y1: 134 },
-  restroom: { x0: 486, y0: 66, x1: 508, y1: 129 },
+  stoolBaseY: 145,
+  counter: { x0: 72, y0: 104, x1: 254, y1: 139 },
+  jukebox: { x0: 257, y0: 85, x1: 290, y1: 140 },
+  bigWindow: { x0: 296, y0: 44, x1: 389, y1: 93 },
+  booths: { x0: 295, y0: 98, x1: 396, y1: 140 },
+  restroom: { x0: 399, y0: 72, x1: 422, y1: 139 },
 } satisfies Record<string, ArtRect | number>;
 
 /** An art rectangle as a game-space polygon (clockwise from top-left). */
