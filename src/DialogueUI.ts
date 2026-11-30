@@ -93,19 +93,12 @@ export class DialogueUI {
       case " ": // Space key
         this.selectCurrentResponse();
         return true;
-      case "1":
-        this.selectResponseByIndex(0);
-        return true;
-      case "2":
-        this.selectResponseByIndex(1);
-        return true;
-      case "3":
-        this.selectResponseByIndex(2);
-        return true;
-      case "4":
-        this.selectResponseByIndex(3);
-        return true;
       default:
+        // 1-9 choose that response.
+        if (/^[1-9]$/.test(key)) {
+          this.selectResponseByIndex(Number(key) - 1);
+          return true;
+        }
         return false;
     }
   }

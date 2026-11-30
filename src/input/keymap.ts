@@ -80,10 +80,11 @@ export const DIALOGUE_SHORTCUTS: Shortcut<string>[] = [
   { key: "s", command: "next", description: "Next response" },
   { key: "enter", command: "choose", description: "Choose the response" },
   { key: " ", command: "choose", description: "Choose the response" },
-  { key: "1", command: "1", description: "Choose response 1" },
-  { key: "2", command: "2", description: "Choose response 2" },
-  { key: "3", command: "3", description: "Choose response 3" },
-  { key: "4", command: "4", description: "Choose response 4" },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({
+    key: String(n),
+    command: String(n),
+    description: `Choose response ${n}`,
+  })),
 ];
 
 /** The key name InputManager reports for a keyboard event. */

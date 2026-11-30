@@ -13,6 +13,19 @@ export interface PerspectiveMovement {
   yMovementFactor: number; // Factor to reduce Y-axis movement (1.0 = normal, 0.5 = half speed, etc.)
 }
 
+/**
+ * Something in the scene that makes noises now and then (a restroom, a
+ * jukebox, a vent), shown as sound captions like "*FLUSH*".
+ */
+export interface AmbientSource {
+  /** Matches an object id, so talking to it can quiet it for a while. */
+  id: string;
+  /** Where the caption sits: its bottom centre, in world coordinates. */
+  position: Position;
+  lines: string[];
+  color: number;
+}
+
 export interface Stage {
   id: string;
   name: string;
@@ -28,6 +41,8 @@ export interface Stage {
   interactionPoints?: Map<string, Position>; // objectId -> interaction position
   perspectiveScale?: PerspectiveScale; // Optional perspective scaling configuration
   perspectiveMovement?: PerspectiveMovement; // Optional perspective movement configuration
+  /** Things that make noises now and then (sound captions). */
+  ambientSources?: AmbientSource[];
 }
 
 export interface StageTransition {

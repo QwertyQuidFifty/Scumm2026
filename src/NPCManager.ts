@@ -224,6 +224,22 @@ export class NPCManager {
     }
   }
 
+  /**
+   * The next ambient line any NPC here wants to say now, if it is a good
+   * moment (one at a time: the others wait their turn).
+   */
+  nextAmbientLine(
+    now: number,
+    canSpeak: boolean,
+  ): { npc: NPC; line: string } | null {
+    let said: { npc: NPC; line: string } | null = null;
+    for (const npc of this.npcs.values()) {
+      const line = npc.ambientLine(now, canSpeak && !said && !npc.isMoving());
+      if (line && !said) said = { npc, line };
+    }
+    return said;
+  }
+
   // Get count of NPCs
   getCount(): number {
     return this.npcs.size;

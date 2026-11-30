@@ -28,7 +28,7 @@ first (so `W` moves the selection instead of choosing Walk).
 | `↑` or `W` | Previous response |
 | `↓` or `S` | Next response |
 | `Enter` or `Space` | Choose the response |
-| `1` to `4` | Choose that response |
+| `1` to `9` | Choose that response |
 
 ## Debug and testing
 

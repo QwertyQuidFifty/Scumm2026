@@ -1,3 +1,4 @@
+import { AmbientChatter } from "./AmbientChatter";
 import { Sprite } from "pixi.js";
 import { Position } from "./types";
 import { CharacterSprites, Direction, pixelRowsFor } from "./SpriteGenerator";
@@ -17,7 +18,9 @@ export interface NPCData {
   name: string;
   position: Position;
   description: string;
-  dialogues?: string[]; // Potential dialogue lines for future use
+  dialogues?: string[]; // Lines for Talk when the NPC has no dialogue tree
+  /** Lines the NPC says on their own every so often, without being talked to. */
+  ambientLines?: string[];
   defaultAction?: string; // Default action when right-clicking (usually "talk")
   spriteType?: string; // Type of sprite to use (basic, bartender, customer, mechanic, android)
   interactionPoint?: Position; // Where the character should stand to interact with this NPC
@@ -62,12 +65,17 @@ export class NPC {
   private onPositionChange?: (npcId: string, position: Position) => void;
   private currentDialogueIndex: number = 0; // Track which dialogue to show next
   private facingDirection: Direction; // Which direction this NPC faces
+  /** Says ambientLines now and then (undefined if the NPC has none). */
+  private chatter?: AmbientChatter;
 
   constructor(data: NPCData, sprites: CharacterSprites) {
     this.data = data;
     this.sprites = sprites;
     this.facingDirection = data.facingDirection || "down"; // Use specified direction or default to down
     this.idle = new IdleAnimator(NPC_IDLE, seedFrom(data.id));
+    if (data.ambientLines?.length) {
+      this.chatter = new AmbientChatter(data.ambientLines, seedFrom(data.id));
+    }
 
     // Create sprite with idle animation in the specified direction
     this.sprite = new Sprite(sprites[this.facingDirection].idle);
@@ -343,6 +351,16 @@ export class NPC {
   /** Use the stage's depth settings for walking. */
   setWalkSettings(walk: WalkSettings): void {
     this.walk = walk;
+  }
+
+  /** An ambient line to say now, or null (see AmbientChatter). */
+  ambientLine(now: number, canSpeak: boolean): string | null {
+    return this.chatter?.update(now, canSpeak) ?? null;
+  }
+
+  /** Hold off ambient lines for a while (e.g. after a conversation). */
+  postponeChatter(now: number): void {
+    this.chatter?.postpone(now);
   }
 
   // Check if NPC is currently moving

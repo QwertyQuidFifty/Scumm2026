@@ -49,7 +49,7 @@ test("the shortcuts page lists every shortcut", () => {
     );
   }
   for (const s of DIALOGUE_SHORTCUTS) {
-    if (/^[1-4]$/.test(s.key)) continue; // listed as "1 to 4"
+    if (/^[1-9]$/.test(s.key)) continue; // listed as "1 to 9"
     assert.ok(doc.includes(`\`${keyLabel(s.key)}\``), keyLabel(s.key));
   }
 });
