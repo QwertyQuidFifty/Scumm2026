@@ -275,7 +275,8 @@ export class StageManager {
           position: { x: 435, y: 525 },
           description:
             "A shopkeeper android. Its visor flickers as it watches you.",
-          dialogues: [
+          // Said on its own now and then; Talk opens its dialogue tree.
+          ambientLines: [
             "Welcome to the Mech Store. Parts, repairs, no questions asked.",
             "My sensors indicate you require an upgrade.",
             "Payment in credits only. Barter protocols disabled.",

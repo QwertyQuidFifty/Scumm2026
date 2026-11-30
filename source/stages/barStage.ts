@@ -57,6 +57,16 @@ function infront(rect: ArtRect): { x: number; y: number } {
 
 const L = BAR_LAYOUT;
 
+/** Sound captions from behind the restroom door. */
+export const RESTROOM_SOUNDS = [
+  "*FLUSH*",
+  "*off-key humming*",
+  "*the tap runs... and runs... and runs*",
+  "*the hand dryer roars, then beeps twice*",
+  '*muttering: "come on, come on..."*',
+  "*knock on the pipes: tap... tap-tap*",
+];
+
 export function createBarStage(): Stage {
   return {
     id: BAR_STAGE_ID,
@@ -125,6 +135,18 @@ export function createBarStage(): Stage {
       maxScale: 262 / 144,
     },
     perspectiveMovement: { yMovementFactor: 0.6 },
+    ambientSources: [
+      {
+        // Someone's been in the restroom a long time.
+        id: "restroom-door",
+        position: {
+          x: Math.round(((L.restroom.x0 + L.restroom.x1 + 1) / 2) * BAR_PIXEL),
+          y: artRowBottom(L.restroom.y0) - 66, // above the WC sign
+        },
+        color: 0x9ad0ff,
+        lines: RESTROOM_SOUNDS,
+      },
+    ],
   };
 }
 
@@ -166,7 +188,8 @@ export const BAR_RESPONSES: Record<
     look: "Red vinyl booths. Somebody carved initials into the table.",
   },
   "restroom-door": {
-    look: "The restroom. The WC sign buzzes.",
-    open: "Occupied. It's been occupied for a while.",
+    look: "The restroom. Someone's in there, by the sound of it. Has been for a while.",
+    open: "Locked. There's a muffled 'OCCUPIED!' from inside.",
+    use: "I'm not barging in. Maybe I could just talk to them.",
   },
 };

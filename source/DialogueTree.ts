@@ -28,7 +28,10 @@ export interface DialogueNode {
 
 // Complete dialogue tree for an NPC
 export interface DialogueTree {
+  /** The NPC (or object, e.g. a door with someone behind it) it belongs to. */
   npcId: string;
+  /** Colour of the speaker's lines (default: NPC green). */
+  textColor?: number;
   startNodeId: string;
   nodes: { [nodeId: string]: DialogueNode };
 }
@@ -51,6 +54,11 @@ export class DialogueManager {
   registerDialogueTree(tree: DialogueTree): void {
     this.dialogueTrees.set(tree.npcId, tree);
     console.log(`Registered dialogue tree for NPC: ${tree.npcId}`);
+  }
+
+  /** Is there a dialogue tree for this NPC or object? */
+  hasTree(id: string): boolean {
+    return this.dialogueTrees.has(id);
   }
 
   // Start dialogue with an NPC

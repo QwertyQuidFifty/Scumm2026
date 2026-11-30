@@ -1,3 +1,8 @@
+import { RESTROOM_VOICE_TREE } from "./dialogues/restroomVoice";
+import { AmbientChatter } from "./AmbientChatter";
+import { seedFrom } from "./IdleAnimation";
+import type { AmbientSource } from "./Stage";
+import { SHOPKEEPER_TREE } from "./dialogues/shopkeeper";
 import { Camera } from "./navigation/camera";
 import { debugCommandFor, verbFor, type DebugCommand } from "./input/keymap";
 import { buildKeyArt } from "./sprites/keyArt";
@@ -49,6 +54,8 @@ export class Game {
   /** Debug drawing of walkable area, obstacles and the current route (W key). */
   private navDebug?: Graphics;
   private lightDebug?: Graphics;
+  /** Ambient sound sources' schedules, by "stage:source". */
+  private readonly ambientChatters = new Map<string, AmbientChatter>();
   /** Scrolls stages wider than the screen to follow the player. */
   private readonly camera = new Camera({ viewWidth: 1024 });
   private lastCameraTime = 0;
@@ -726,6 +733,8 @@ export class Game {
     // Register the dialogue trees
     this.dialogueManager.registerDialogueTree(jakeTree);
     this.dialogueManager.registerDialogueTree(mayaTree);
+    this.dialogueManager.registerDialogueTree(SHOPKEEPER_TREE);
+    this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
 
     console.log("Dialogue trees initialized for Jake and Maya");
   }
@@ -1388,7 +1397,9 @@ export class Game {
 
     // Show NPC text in speech bubble with calculated display time (green text)
     if (this.speechBubble && state.npcPosition) {
-      this.speechBubble.showSpeech(node.npcText, displayTime, 0x00ff00); // Green text for NPCs
+      // The tree's own colour (e.g. a voice behind a door), else NPC green.
+      const color = state.currentTree?.textColor ?? 0x00ff00;
+      this.speechBubble.showSpeech(node.npcText, displayTime, color);
       this.speechBubble.positionAboveCharacter(
         state.npcPosition.x,
         state.npcPosition.y,
@@ -1479,7 +1490,14 @@ export class Game {
       const npc = this.npcManager.getNPCForDialogue(state.npcId);
       if (npc) {
         npc.stopTalking();
+        // Give the conversation room before any muttering starts again.
+        npc.postponeChatter(performance.now());
       }
+    }
+
+    // Talking to something that makes noises quiets it for a while too.
+    for (const { source, chatter } of this.stageAmbientSources()) {
+      if (source.id === state.npcId) chatter.postpone(performance.now());
     }
 
     // End dialogue in manager
@@ -1716,6 +1734,82 @@ export class Game {
     if (this.speechBubble) this.speechBubble.viewOffsetX = -offset;
   }
 
+  /**
+   * NPCs' ambient lines: said only when nothing else is being said, no
+   * conversation is open and the scene is on screen.
+   */
+  private updateAmbientChatter(now: number): void {
+    const canSpeak =
+      !this.dialogueManager.isDialogueActive() &&
+      !this.speechBubble?.isShowing() &&
+      !this.sceneCover?.visible;
+    const said = this.npcManager.nextAmbientLine(now, canSpeak);
+    this.updateAmbientSounds(now, canSpeak && !said);
+    if (!said || !this.speechBubble) return;
+
+    const { npc, line } = said;
+    const duration = this.calculateDialogueDisplayTime(line);
+    const position = npc.getSpeechBubblePosition();
+    this.speechBubble.showSpeech(line, duration, 0x00ff00); // NPC green
+    this.speechBubble.positionAboveCharacter(
+      position.x,
+      position.y,
+      this.config.gameHeight,
+    );
+    npc.startTalking();
+    setTimeout(() => {
+      // Leave the mouth alone if a conversation has started since.
+      if (!this.dialogueManager.isDialogueActive()) npc.stopTalking();
+    }, duration);
+    console.log(`${npc.getName()} (ambient): "${line}"`);
+  }
+
+  /** The ambient sources on the current stage, created on first use. */
+  private stageAmbientSources(): {
+    source: AmbientSource;
+    chatter: AmbientChatter;
+  }[] {
+    const stage = this.stageManager.getCurrentStage();
+    if (!stage?.ambientSources) return [];
+    return stage.ambientSources.map((source) => {
+      const key = `${stage.id}:${source.id}`;
+      let chatter = this.ambientChatters.get(key);
+      if (!chatter) {
+        chatter = new AmbientChatter(source.lines, seedFrom(key));
+        this.ambientChatters.set(key, chatter);
+      }
+      return { source, chatter };
+    });
+  }
+
+  /**
+   * Sound captions from things in the scene (e.g. the bar's restroom):
+   * only when nothing else is being said and the source is on screen.
+   */
+  private updateAmbientSounds(now: number, canSpeak: boolean): void {
+    let said = false;
+    for (const { source, chatter } of this.stageAmbientSources()) {
+      const onScreen = this.camera.toScreen(source.position.x);
+      const visible = onScreen > 40 && onScreen < this.gameAreaWidth - 40;
+      const line = chatter.update(now, canSpeak && visible && !said);
+      if (!line || !this.speechBubble) continue;
+      said = true;
+      this.speechBubble.showSpeech(
+        line,
+        this.calculateDialogueDisplayTime(line),
+        source.color,
+      );
+      this.speechBubble.positionAboveCharacter(
+        source.position.x,
+        // positionAboveCharacter lifts text 100px above a character's
+        // position; a source's position is where the caption itself goes.
+        source.position.y + 100,
+        this.config.gameHeight,
+      );
+      console.log(`Sound (${source.id}): ${line}`);
+    }
+  }
+
   /** Tint the player and NPCs by the light where they stand. */
   private applyLighting(): void {
     const stage = this.stageManager.getCurrentStage();
@@ -1895,6 +1989,21 @@ export class Game {
         }
         return;
       }
+    }
+
+    // Talking to an object with a dialogue tree (someone behind a door).
+    if (action === "talk" && this.dialogueManager.hasTree(object.id)) {
+      this.characterController?.faceTowards(object.getCenter());
+      const bounds = object.getBounds();
+      const node = this.dialogueManager.startDialogue(object.id, {
+        x: bounds.x + bounds.width / 2,
+        y: bounds.y - 6,
+      });
+      if (node) this.showDialogueNode(node);
+      this.pendingAction = undefined;
+      this.actionBar?.unlockFromInteraction();
+      this.revertToWalkAction();
+      return;
     }
 
     // Use / Get / Open: turn to the object and reach for it. The action's
@@ -2243,6 +2352,7 @@ export class Game {
     }
 
     this.followCamera(currentTime);
+    this.updateAmbientChatter(currentTime);
 
     // A finished stage change: everything above has now been placed,
     // scaled and lit for the new scene, so show it.
