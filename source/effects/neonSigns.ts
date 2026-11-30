@@ -1,9 +1,11 @@
 /**
  * Neon signs painted into the stage backgrounds, and how they animate.
  *
- * Each sign is a rectangle (in background coordinates: the 1024x768 area the
- * background is drawn into) split into one or more segments, e.g. one per
- * letter. At runtime the bright, saturated "neon" pixels inside each segment
+ * Each sign is a rectangle (in background coordinates: the area the
+ * background is drawn into, 1024x768 for one-screen stages and wider for
+ * scrolling ones) split into one or more segments, e.g. one per letter. A
+ * light's reflection on the floor can be another segment with the same
+ * behaviour and seed, so it flickers in step with the light. At runtime the bright, saturated "neon" pixels inside each segment
  * are picked out of the background image and redrawn on top of it, so the
  * overlay matches the painted sign exactly. Each segment's brightness then
  * follows a behaviour curve over time.
@@ -23,8 +25,14 @@ export interface Rect {
  * - buzz: mostly steady, with a short flickering burst every few seconds
  * - broken: a failing tube that stutters and cuts out for a while
  * - fluorescent: a strip light with an occasional quick double-flicker
+ * - candle: a small flame, wavering quickly and irregularly, never out
  */
-export type NeonBehaviour = "pulse" | "buzz" | "broken" | "fluorescent";
+export type NeonBehaviour =
+  | "pulse"
+  | "buzz"
+  | "broken"
+  | "fluorescent"
+  | "candle";
 
 export interface NeonSegment {
   rect: Rect;
@@ -119,6 +127,143 @@ export const NEON_SIGNS: NeonSign[] = [
     segments: whole({ x: 890, y: 280, w: 36, h: 90 }, "pulse", 29),
   },
 ];
+
+// Jake's Bar (background area 1708x768): positions follow public/assets/bar.png.
+
+/** Letters of JAKE'S: steady pink, with a buzzing 'S on the end. */
+const JAKES_Y = 124;
+const JAKES_H = 80;
+const jakesLetter = (
+  x0: number,
+  x1: number,
+  behaviour: NeonBehaviour,
+  seed: number,
+): NeonSegment => ({
+  rect: { x: x0, y: JAKES_Y, w: x1 - x0, h: JAKES_H },
+  behaviour,
+  seed,
+});
+
+NEON_SIGNS.push(
+  {
+    id: "jakes",
+    stageId: "bar",
+    glow: 0.9,
+    segments: [
+      jakesLetter(536, 576, "pulse", 31), // J
+      jakesLetter(576, 626, "pulse", 31), // A
+      jakesLetter(626, 682, "pulse", 31), // K
+      jakesLetter(682, 734, "pulse", 31), // E
+      jakesLetter(734, 804, "buzz", 37), // 'S
+      // The sign's pink reflection on the floorboards.
+      {
+        rect: { x: 580, y: 585, w: 150, h: 110 },
+        behaviour: "pulse",
+        seed: 31,
+      },
+    ],
+  },
+  {
+    id: "bar-exit",
+    stageId: "bar",
+    glow: 0.6,
+    segments: whole({ x: 74, y: 220, w: 80, h: 42 }, "pulse", 41),
+  },
+  {
+    id: "bar-wc",
+    stageId: "bar",
+    glow: 0.6,
+    segments: whole({ x: 1614, y: 238, w: 64, h: 44 }, "buzz", 43),
+  },
+  {
+    id: "bar-lamp-left",
+    stageId: "bar",
+    glow: 0.6,
+    segments: [
+      { rect: { x: 388, y: 190, w: 90, h: 30 }, behaviour: "pulse", seed: 53 },
+      { rect: { x: 400, y: 585, w: 90, h: 115 }, behaviour: "pulse", seed: 53 },
+    ],
+  },
+  {
+    id: "bar-lamp-right",
+    stageId: "bar",
+    glow: 0.6,
+    segments: [
+      {
+        rect: { x: 878, y: 190, w: 90, h: 30 },
+        behaviour: "fluorescent",
+        seed: 47,
+      },
+      {
+        rect: { x: 870, y: 585, w: 100, h: 115 },
+        behaviour: "fluorescent",
+        seed: 47,
+      },
+    ],
+  },
+  {
+    id: "bar-counter-led",
+    stageId: "bar",
+    glow: 0.5,
+    segments: whole({ x: 314, y: 436, w: 686, h: 22 }, "pulse", 59),
+  },
+  {
+    id: "jukebox",
+    stageId: "bar",
+    glow: 0.8,
+    segments: [
+      {
+        rect: { x: 1032, y: 338, w: 132, h: 210 },
+        behaviour: "pulse",
+        seed: 61,
+      },
+      {
+        rect: { x: 1056, y: 585, w: 90, h: 100 },
+        behaviour: "pulse",
+        seed: 61,
+      },
+    ],
+  },
+  {
+    // A sign across the street, seen through the open doorway. The neon
+    // outside (doorway and windows) only breathes: it never cuts out.
+    id: "doorway-neon",
+    stageId: "bar",
+    glow: 0.7,
+    segments: [
+      { rect: { x: 116, y: 355, w: 36, h: 195 }, behaviour: "pulse", seed: 67 },
+      { rect: { x: 70, y: 552, w: 95, h: 110 }, behaviour: "pulse", seed: 67 },
+    ],
+  },
+  {
+    id: "window-neon",
+    stageId: "bar",
+    glow: 0.6,
+    segments: whole({ x: 226, y: 236, w: 24, h: 58 }, "pulse", 71),
+  },
+  {
+    id: "big-window-neon",
+    stageId: "bar",
+    glow: 0.6,
+    segments: whole({ x: 1250, y: 214, w: 30, h: 66 }, "pulse", 73),
+  },
+);
+
+// The candles on the two booth tables: each flame and its glow on the table.
+NEON_SIGNS.push(
+  {
+    id: "candle-left",
+    stageId: "bar",
+    glow: 0.7,
+    segments: whole({ x: 1260, y: 428, w: 52, h: 30 }, "candle", 83),
+  },
+  {
+    id: "candle-right",
+    stageId: "bar",
+    glow: 0.7,
+    segments: whole({ x: 1452, y: 428, w: 60, h: 30 }, "candle", 89),
+  },
+);
 
 export function signsForStage(stageId: string): NeonSign[] {
   return NEON_SIGNS.filter((s) => s.stageId === stageId);
@@ -243,6 +388,16 @@ export function neonBrightness(
       }
       if (roll < 0.6 && within < 700) return stutter(t, seed, 50);
       return base * 0.95;
+    }
+
+    case "candle": {
+      // Two quick, out-of-step wavers, plus a brief gutter now and then
+      // (a draught): lively, but the flame never goes out.
+      const waver =
+        0.06 * Math.sin(t / 83 + seed) + 0.04 * Math.sin(t / 37 + seed * 2.3);
+      const slot = Math.floor(t / 140);
+      const gutter = hash01(slot * 31 + seed) < 0.08 ? -0.15 : 0;
+      return 0.95 + waver + gutter;
     }
 
     case "fluorescent": {
