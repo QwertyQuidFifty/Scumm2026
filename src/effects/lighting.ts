@@ -179,76 +179,77 @@ export const SHOP_LIGHTING: StageLighting = {
 };
 
 /**
- * Jake's Bar (two screens wide): dim purple; warm pools under the two bar
- * lamps and the booth lamps, pink from the JAKE'S sign in the middle of
- * the bar, orange-pink by the jukebox, red by the EXIT sign, cool blue
- * from the big window and cyan by the restroom's WC sign.
+ * Jake's Bar (wider than the screen): dim purple; warm amber pools under the
+ * two lamps over the bar, pink from the JAKE'S sign between them, pink
+ * street neon spilling in through the open doorway, amber by the jukebox,
+ * cool blue from the big window and cyan by the restroom's WC sign.
+ * Positions follow public/assets/bar.png (1708 wide).
  */
 export const BAR_LIGHTING: StageLighting = {
   ambient: 0xa8a0c8,
   zones: [
     {
-      name: "EXIT sign",
-      x: 124,
+      name: "doorway neon",
+      x: 110,
       y: 690,
       rx: 150,
       ry: 70,
-      color: 0xff7070,
-      strength: 0.5,
+      color: 0xff80b8,
+      strength: 0.55,
     },
     {
       name: "bar lamp",
-      x: 512,
+      x: 432,
       y: 700,
-      rx: 220,
+      rx: 200,
       ry: 80,
-      color: 0xfff0d8,
+      color: 0xffe2b0,
       strength: 0.7,
     },
     {
       name: "JAKE'S neon",
-      x: 804,
+      x: 672,
       y: 700,
-      rx: 200,
+      rx: 170,
       ry: 80,
       color: 0xff8ce0,
-      strength: 0.6,
+      strength: 0.55,
     },
     {
       name: "bar lamp",
-      x: 1096,
+      x: 922,
       y: 700,
-      rx: 220,
+      rx: 200,
       ry: 80,
-      color: 0xfff0d8,
+      color: 0xffe2b0,
       strength: 0.7,
     },
     {
       name: "jukebox",
-      x: 1320,
+      x: 1096,
       y: 690,
-      rx: 150,
+      rx: 140,
       ry: 70,
-      color: 0xffa8a0,
-      strength: 0.65,
+      color: 0xffb890,
+      strength: 0.6,
     },
     {
       name: "big window",
-      x: 1664,
+      x: 1372,
       y: 700,
-      rx: 260,
+      rx: 220,
       ry: 80,
       color: 0x9ab0ff,
-      strength: 0.55,
+      strength: 0.5,
     },
     {
       name: "WC sign",
-      x: 1988,
+      x: 1644,
       y: 690,
-      rx: 130,
+      rx: 120,
       ry: 70,
       color: 0x90e8ff,
-      strength: 0.5,
+      strength: 0.45,
     },
   ],
 };

@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { renderBar } from "../tools/bar/barArt.ts";
-import { encodePng } from "../tools/png.ts";
+import {
+  BAR_LAYOUT as CODE_LAYOUT,
+  BAR_W as CODE_W,
+  renderBar,
+} from "../tools/bar/barArt.ts";
 import {
   BAR_H,
   BAR_LAYOUT,
@@ -21,23 +24,21 @@ import { NavMesh } from "../src/navigation/pathfinding.ts";
 
 const stage = createBarStage();
 
-test("the committed bar.png is exactly what the generator paints", () => {
-  const fresh = encodePng(BAR_W, BAR_H, renderBar());
-  const committed = readFileSync("public/assets/bar.png");
-  assert.ok(
-    Buffer.from(fresh).equals(committed),
-    "bar.png is out of date: run npm run gen:bar",
-  );
-});
+/** Width and height from a PNG's header. */
+function pngSize(file: string): [number, number] {
+  const png = readFileSync(file);
+  assert.equal(png.toString("ascii", 1, 4), "PNG");
+  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+}
 
-test("the bar is two screens wide at the game's pixel size", () => {
-  assert.equal(stage.backgroundWidth, 2048);
+test("bar.png is the size the layout describes, at the game's pixel size", () => {
+  assert.deepEqual(pngSize("public/assets/bar.png"), [BAR_W, BAR_H]);
+  assert.equal(stage.backgroundWidth, BAR_W * BAR_PIXEL);
   assert.equal(stage.backgroundHeight, 768);
-  assert.equal(BAR_W * BAR_PIXEL, stage.backgroundWidth);
 });
 
-test("painting is deterministic", () => {
-  assert.deepEqual(renderBar(), renderBar());
+test("the bar is wider than the screen, so it scrolls", () => {
+  assert.ok(stage.backgroundWidth > 1024);
 });
 
 test("characters stand in front of the stools, never among them", () => {
@@ -78,29 +79,27 @@ test("everything in the bar has something to say when looked at", () => {
   }
 });
 
-test("the street door is open onto the street, and the JAKE'S sign glows pink", () => {
+// The first, code-drawn bar (kept in tools/bar for reference).
+
+test("the code-drawn bar paints the same picture every time", () => {
+  assert.deepEqual(renderBar(), renderBar());
+});
+
+test("the code-drawn bar's doorway shows the street and JAKE'S glows pink", () => {
   const px = renderBar();
   const at = (x: number, y: number) => [
-    ...px.subarray((y * BAR_W + x) * 3, (y * BAR_W + x) * 3 + 3),
+    ...px.subarray((y * CODE_W + x) * 3, (y * CODE_W + x) * 3 + 3),
   ];
-  // Through the doorway: the pink neon sign across the street.
-  const e = BAR_LAYOUT.entrance;
-  let streetNeon = 0;
-  for (let y = e.y0; y <= e.y1; y++) {
-    for (let x = e.x0; x <= e.x1; x++) {
-      const [r, g, b] = at(x, y);
-      if (r > 200 && b > 150 && g < 120) streetNeon++;
+  const count = (r: { x0: number; y0: number; x1: number; y1: number }) => {
+    let n = 0;
+    for (let y = r.y0; y <= r.y1; y++) {
+      for (let x = r.x0; x <= r.x1; x++) {
+        const [pr, pg, pb] = at(x, y);
+        if (pr > 200 && pb > 150 && pg < 120) n++;
+      }
     }
-  }
-  assert.ok(streetNeon > 10, `doorway shows the street (${streetNeon})`);
-  // Somewhere in the sign box is bright pink neon.
-  let pink = 0;
-  const s = BAR_LAYOUT.sign;
-  for (let y = s.y0; y <= s.y1; y++) {
-    for (let x = s.x0; x <= s.x1; x++) {
-      const [pr, pg, pb] = at(x, y);
-      if (pr > 200 && pb > 150 && pg < 120) pink++;
-    }
-  }
-  assert.ok(pink > 50, `only ${pink} pink pixels`);
+    return n;
+  };
+  assert.ok(count(CODE_LAYOUT.entrance) > 10, "doorway shows the street");
+  assert.ok(count(CODE_LAYOUT.sign) > 50, "pink neon sign");
 });

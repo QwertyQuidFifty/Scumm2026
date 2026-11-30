@@ -1,9 +1,10 @@
 /**
- * Jake's Bar: a side-on room two screens wide that scrolls to follow the
- * player. Entered from the bar door on the street.
+ * Jake's Bar: a side-on room wider than the screen that scrolls to follow
+ * the player. Entered from the bar door on the street.
  *
- * Click areas come from the shared layout, so they match the generated
- * background (public/assets/bar.png, made by tools/generate-bar.ts).
+ * Click areas come from the shared layout, so they match the background
+ * (public/assets/bar.png: a repainted image put on the game's pixel grid
+ * with dithering by tools/bar/dither_generated.py).
  */
 import type { Stage } from "../Stage";
 import type { InteractiveObjectData } from "../InteractiveObject";
@@ -25,7 +26,12 @@ export const BAR_FLOOR_TOP = artRowBottom(BAR_LAYOUT.stoolBaseY) + 20;
 export const BAR_FLOOR_BOTTOM = 792;
 
 /** Where you arrive from the street, in front of the exit door. */
-export const BAR_ARRIVAL = { x: 126, y: BAR_FLOOR_TOP + 16 };
+export const BAR_ARRIVAL = {
+  x: Math.round(
+    ((BAR_LAYOUT.entrance.x0 + BAR_LAYOUT.entrance.x1 + 1) / 2) * BAR_PIXEL,
+  ),
+  y: BAR_FLOOR_TOP + 16,
+};
 
 function artObject(
   id: string,
@@ -72,7 +78,7 @@ export function createBarStage(): Stage {
     id: BAR_STAGE_ID,
     name: "Jake's Bar",
     backgroundAssetKey: "bar",
-    backgroundWidth: BAR_W * BAR_PIXEL, // 2048: two screens wide
+    backgroundWidth: BAR_W * BAR_PIXEL, // 1708: wider than the screen
     backgroundHeight: BAR_H * BAR_PIXEL,
     walkableArea: [
       { x: 16, y: BAR_FLOOR_TOP },

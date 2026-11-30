@@ -23,15 +23,29 @@
  * No runtime dependencies, so it can run and be tested in Node.
  */
 import { bayerThreshold, ditherLevel } from "../../src/sprites/dither.ts";
-import {
-  BAR_H,
-  BAR_LAYOUT,
-  BAR_PIXEL,
-  BAR_W,
-  FLOOR_Y,
-} from "../../src/stages/barLayout.ts";
 
-export { BAR_W, BAR_H, BAR_PIXEL, FLOOR_Y, BAR_LAYOUT };
+// The code-drawn bar's own layout. (The game now uses a repainted version,
+// tools/bar/dither_generated.py, whose positions live in
+// src/stages/barLayout.ts.)
+export const BAR_W = 512;
+export const BAR_H = 192;
+/** Game units per art pixel. */
+export const BAR_PIXEL = 4;
+/** First art row of the floor (the wall meets the floor just above). */
+export const FLOOR_Y = 130;
+
+export const BAR_LAYOUT = {
+  entrance: { x0: 18, y0: 63, x1: 44, y1: 129 },
+  window: { x0: 54, y0: 36, x1: 86, y1: 90 },
+  sign: { x0: 152, y0: 21, x1: 250, y1: 38 },
+  backBar: { x0: 104, y0: 40, x1: 296, y1: 100 },
+  stoolBaseY: 146,
+  counter: { x0: 96, y0: 104, x1: 304, y1: 138 },
+  jukebox: { x0: 316, y0: 80, x1: 344, y1: 134 },
+  bigWindow: { x0: 358, y0: 34, x1: 474, y1: 86 },
+  booths: { x0: 358, y0: 96, x1: 472, y1: 134 },
+  restroom: { x0: 486, y0: 66, x1: 508, y1: 129 },
+};
 
 type Rgb = [number, number, number];
 const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
