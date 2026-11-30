@@ -86,27 +86,26 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
       responses: withTopics(
         [
           {
-            id: "rv_say_jake_outside",
-            text: "Jake's outside, actually.",
-            nextNodeId: "rv_jake_outside",
+            id: "rv_say_bouncer",
+            text: "There's a new bouncer on the door, by the way.",
+            nextNodeId: "rv_bouncer",
           },
         ],
         "rv_who",
       ),
     },
-    rv_jake_outside: {
-      id: "rv_jake_outside",
-      npcText:
-        "Outside? Then who's watching the door? Is there a guy out there in a long coat? Mirrored shades?",
+    rv_bouncer: {
+      id: "rv_bouncer",
+      npcText: "A bouncer? Since when? ...Big guy? Long coat? Mirrored shades?",
       responses: [
         {
           id: "rv_say_nobody",
-          text: "I didn't see anyone like that.",
+          text: "No. Just a regular bouncer.",
           nextNodeId: "rv_relief",
         },
         {
           id: "rv_say_yes",
-          text: "Yes. He's ordering a drink.",
+          text: "Long coat, mirrored shades. That's him.",
           nextNodeId: "rv_panic",
         },
       ],
@@ -118,12 +117,12 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
     },
     rv_panic: {
       id: "rv_panic",
-      npcText: "He's WHAT? Okay. Okay. New plan: I live here now.",
+      npcText: "That's him. That's HIM. Okay. Okay. New plan: I live here now.",
       responses: withTopics(
         [
           {
             id: "rv_joking",
-            text: "I'm joking. There's nobody.",
+            text: "I'm joking. He's just a bouncer.",
             nextNodeId: "rv_not_funny",
           },
         ],

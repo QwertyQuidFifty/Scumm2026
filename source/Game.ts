@@ -1029,11 +1029,11 @@ export class Game {
           console.log("Could not move Maya");
         }
         return;
-      case "moveJake":
-        if (this.npcManager.moveNPCTo("bartender", 600, 680)) {
-          console.log("Jake is moving to (600, 680)");
+      case "moveBouncer":
+        if (this.npcManager.moveNPCTo("bouncer", 600, 680)) {
+          console.log("The bouncer is moving to (600, 680)");
         } else {
-          console.log("Could not move Jake");
+          console.log("Could not move the bouncer");
         }
         return;
       case "dialogueFlags":

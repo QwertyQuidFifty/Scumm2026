@@ -19,7 +19,7 @@ export type DebugCommand =
   | "lightDebug"
   | "moveRandomNpc"
   | "moveMaya"
-  | "moveJake"
+  | "moveBouncer"
   | "dialogueFlags";
 
 export interface Shortcut<T> {
@@ -62,8 +62,8 @@ export const DEBUG_SHORTCUTS: Shortcut<DebugCommand>[] = [
   },
   {
     key: "shift+b",
-    command: "moveJake",
-    description: "Walk Jake to (600, 680) on the street",
+    command: "moveBouncer",
+    description: "Walk the bouncer to (600, 680) on the street",
   },
   {
     key: "shift+d",

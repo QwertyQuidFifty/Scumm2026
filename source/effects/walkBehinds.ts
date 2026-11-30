@@ -2,8 +2,8 @@
  * Walk-behinds: parts of a background picture (a counter, a pillar) that
  * are redrawn on top of characters standing behind them.
  *
- * Each walk-behind is a polygon in background coordinates (the 1024x768
- * area the background is drawn into). At runtime its pixels are cut out of
+ * Each walk-behind is a polygon in background coordinates (the area the
+ * background is drawn into: 1024x768, or wider for scrolling stages). At runtime its pixels are cut out of
  * the background texture and drawn as a separate layer whose depth line is
  * the object's base on the floor: characters whose feet are above that line
  * are drawn behind it, everyone else in front.
@@ -49,7 +49,24 @@ export const SHOP_COUNTER: WalkBehind = {
   depthY: 567 + BACKGROUND_OFFSET_Y,
 };
 
-export const WALK_BEHINDS: WalkBehind[] = [SHOP_COUNTER];
+/**
+ * Jake's Bar counter (1708x768 background): Jake stands behind it, so it is
+ * drawn over his legs. The player can't get behind it (the floor starts in
+ * front of the stools), so only Jake is ever covered.
+ */
+export const BAR_COUNTER: WalkBehind = {
+  id: "bar-counter",
+  stageId: "bar",
+  polygon: [
+    { x: 288, y: 408 }, // counter top, left end
+    { x: 1018, y: 408 }, // counter top, right end
+    { x: 1018, y: 556 }, // base, right
+    { x: 288, y: 556 }, // base, left
+  ],
+  depthY: 556 + BACKGROUND_OFFSET_Y,
+};
+
+export const WALK_BEHINDS: WalkBehind[] = [SHOP_COUNTER, BAR_COUNTER];
 
 export function walkBehindsForStage(stageId: string): WalkBehind[] {
   return WALK_BEHINDS.filter((w) => w.stageId === stageId);
