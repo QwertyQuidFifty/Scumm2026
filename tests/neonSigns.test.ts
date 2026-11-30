@@ -1,3 +1,4 @@
+import { BAR_PIXEL, BAR_W } from "../src/stages/barLayout.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -47,7 +48,13 @@ test("extractNeon clips rects that run off the image", () => {
 });
 
 test("brightness stays in range for every behaviour", () => {
-  for (const b of ["pulse", "buzz", "broken", "fluorescent"] as const) {
+  for (const b of [
+    "pulse",
+    "buzz",
+    "broken",
+    "fluorescent",
+    "candle",
+  ] as const) {
     for (const v of sample(b, 7, 30_000)) {
       assert.ok(v >= 0 && v <= 1.2, `${b}: ${v}`);
     }
@@ -96,16 +103,71 @@ test("hash01 is spread over [0, 1)", () => {
   assert.ok(Math.abs(mean - 0.5) < 0.05, `mean ${mean}`);
 });
 
+/** Width of each stage's background area. */
+const STAGE_WIDTH: Record<string, number> = {
+  "cyberpunk-street": 1024,
+  "test-indoor": 1024,
+  bar: BAR_W * BAR_PIXEL,
+};
+
 test("every sign has segments inside the background and a known stage", () => {
   for (const sign of NEON_SIGNS) {
+    const width = STAGE_WIDTH[sign.stageId];
+    assert.ok(width, `${sign.id}: unknown stage ${sign.stageId}`);
     assert.ok(sign.segments.length > 0, sign.id);
     for (const { rect } of sign.segments) {
       assert.ok(rect.x >= 0 && rect.y >= 0, sign.id);
-      assert.ok(rect.x + rect.w <= 1024 && rect.y + rect.h <= 768, sign.id);
+      assert.ok(rect.x + rect.w <= width && rect.y + rect.h <= 768, sign.id);
     }
   }
   assert.equal(signsForStage("cyberpunk-street").length, 5);
   assert.equal(signsForStage("test-indoor").length, 3);
+  assert.ok(signsForStage("bar").length >= 8);
+});
+
+test("the neon outside the bar's doorway and windows never cuts out", () => {
+  for (const id of ["doorway-neon", "window-neon", "big-window-neon"]) {
+    const sign = NEON_SIGNS.find((s) => s.id === id)!;
+    for (const seg of sign.segments) assert.equal(seg.behaviour, "pulse", id);
+  }
+});
+
+test("a candle flame wavers all the time but never goes out", () => {
+  const values = sample("candle", 83, 60_000);
+  assert.ok(Math.min(...values) > 0.6, "never out");
+  assert.ok(Math.max(...values) <= 1.15);
+  // Over any one second it visibly moves.
+  for (let t = 0; t < 60_000; t += 1000) {
+    const second = Array.from({ length: 20 }, (_, i) =>
+      neonBrightness("candle", t + i * 50, 83),
+    );
+    assert.ok(
+      Math.max(...second) - Math.min(...second) > 0.04,
+      `still at ${t}`,
+    );
+  }
+});
+
+test("the bar's candles flicker like flames and the LED strip is steady", () => {
+  for (const id of ["candle-left", "candle-right"]) {
+    const sign = NEON_SIGNS.find((s) => s.id === id)!;
+    assert.equal(sign.stageId, "bar");
+    for (const seg of sign.segments) assert.equal(seg.behaviour, "candle", id);
+  }
+  const led = NEON_SIGNS.find((s) => s.id === "bar-counter-led")!;
+  for (const seg of led.segments) assert.equal(seg.behaviour, "pulse");
+});
+
+test("a light and its floor reflection flicker in step", () => {
+  const jakes = NEON_SIGNS.find((s) => s.id === "jakes")!;
+  const reflection = jakes.segments.find((s) => s.rect.y > 500)!;
+  const letter = jakes.segments[0];
+  for (let t = 0; t < 20000; t += 250) {
+    assert.equal(
+      neonBrightness(reflection.behaviour, t, reflection.seed),
+      neonBrightness(letter.behaviour, t, letter.seed),
+    );
+  }
 });
 
 test("the HOTEL sign has one broken letter", () => {
