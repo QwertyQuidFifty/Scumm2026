@@ -767,6 +767,175 @@ export const ANDROID_DESIGN: CharacterDesign = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// The bouncer on the bar door: huge build, shaved head, wraparound mirrored
+// shades, an earpiece, and a long dark coat with a high collar over a black
+// shirt and a gold security badge.
+// ---------------------------------------------------------------------------
+
+const BOUNCER_SLEEVE: ArmStyle = {
+  base: "J",
+  shade: "j",
+  hand: ["SSS", "sss"],
+};
+
+export const BOUNCER_DESIGN: CharacterDesign = {
+  palette: {
+    K: 0x0e0c12,
+    L: 0xb88566, // scalp shine
+    S: 0x8a5a44, // skin
+    s: 0x5e3a2a,
+    r: 0x3e2018, // mouth
+    V: 0x9ae8ff, // mirrored shades, catching the light
+    v: 0x3a3a6a, // mirrored shades
+    E: 0x40ff80, // earpiece light
+    C: 0x30303c, // coat collar
+    G: 0x5a5a72, // coat highlight
+    J: 0x363645, // coat
+    j: 0x22222c, // coat shade
+    N: 0xb0203a, // red band across the back
+    T: 0x121216, // shirt
+    t: 0x08080b,
+    Y: 0xd8b640, // security badge
+    P: 0x1c1c24, // trousers
+    p: 0x111117,
+    B: 0x2c2c33, // boots
+    b: 0x17171b,
+  },
+  // Behind the shades a blink is a glint passing over the lenses.
+  blinkSwap: { V: "v" },
+  head: {
+    y: 4,
+    sideX: 10,
+    front: [
+      "...LLSSSs...",
+      "..LSSSSSSSs.",
+      ".LSSSSSSSSSs",
+      ".SSSSSSSSSSs",
+      "SKVVVKKVVvKs",
+      "SKvvvKKvvvKE",
+      ".SSSSssSSSSE",
+      ".SSSSSSSSSs.",
+      ".SSKrrrrKSs.",
+      ".SSSSSSSSSs.",
+      "..sSSSSSSs..",
+      "..CsssssCC..",
+      "..CCCCCCCC..",
+    ],
+    back: [
+      "...LLSSSs...",
+      "..LSSSSSSSs.",
+      ".LSSSSSSSSSs",
+      ".SSSSSSSSSSs",
+      "sSSSSSSSSSSs",
+      "KKKKKKKKKKKK",
+      "sSSSSSSSSSSs",
+      ".SSSSSSSSSs.",
+      ".sSSSSSSSSs.",
+      ".sSSSSSSSSs.",
+      "..sSSSSSSs..",
+      "..CCCCCCCC..",
+      "..CCCCCCCC..",
+    ],
+    // His left side (seen when he faces left): the earpiece.
+    side: [
+      "...LLSSS....",
+      "..LSSSSSSs..",
+      ".LSSSSSSSSS.",
+      ".SSSSSSSSSSS",
+      "SSSESSKVVVVK",
+      "SSSESSKvvvvK",
+      "sSSSSSSSSSSS",
+      ".sSSSSSSSSs.",
+      ".sSSSSSSKrr.",
+      ".sSSSSSSSSs.",
+      "..sSSSSSSs..",
+      "..CsssssCC..",
+      "..CCCCCCCC..",
+    ],
+    sideRight: [
+      "...LLSSS....",
+      "..LSSSSSSs..",
+      ".LSSSSSSSSS.",
+      ".SSSSSSSSSSS",
+      "SSSSSSKVVVVK",
+      "SSSSSSKvvvvK",
+      "sSSSSSSSSSSS",
+      ".sSSSSSSSSs.",
+      ".sSSSSSSKrr.",
+      ".sSSSSSSSSs.",
+      "..sSSSSSSs..",
+      "..CsssssCC..",
+      "..CCCCCCCC..",
+    ],
+  },
+  torso: {
+    y: 16,
+    sideX: 10,
+    front: [
+      "..GGJJJCTTCJJJjj..",
+      ".GGJJJJCTTCJJJJjj.",
+      "GGJJJJJCTTCJJJJJjj",
+      "GJJJJJJJTTJJJJJJjj",
+      "GJJYJJJJTTJJJJJJjj",
+      "GJJJJJJJTtJJJJJJjj",
+      "GJJJJJJJTtJJJJJJjj",
+      ".GJJJJJJTtJJJJJjj.",
+      ".GJJJJJJTtJJJJJjj.",
+      ".KKKKKKKKKKKKKKKK.",
+      "..PPPPPPPPPPPPpp..",
+      "..PPPPPPPPPPPPpp..",
+    ],
+    back: [
+      "..GGJJJJJJJJJJjj..",
+      ".GGJJJJJJJJJJJJjj.",
+      "GGJJJJJJJJJJJJJJjj",
+      "GJJJJJJJJJJJJJJJjj",
+      "GJJJNNNNNNNNNNJJjj",
+      "GJJJJJJJJJJJJJJJjj",
+      "GJJJJJJJJJJJJJJJjj",
+      ".GJJJJJJJJJJJJJjj.",
+      ".GJJJJJJJJJJJJJjj.",
+      ".KKKKKKKKKKKKKKKK.",
+      "..PPPPPPPPPPPPpp..",
+      "..PPPPPPPPPPPPpp..",
+    ],
+    side: [
+      "..GJJJJJJCT..",
+      ".GJJJJJJJCTT.",
+      "GJJJJJJJJJTTJ",
+      "GJJJJJJJJJTTJ",
+      "GJJJJJJJJJTtJ",
+      "GJJJJJJJJJTtJ",
+      "GJJJJJJJJJTtJ",
+      ".GJJJJJJJJTtJ",
+      ".GJJJJJJJJTtJ",
+      ".KKKKKKKKKKK.",
+      ".PPPPPPPPPPp.",
+      ".PPPPPPPPPpp.",
+    ],
+  },
+  arms: {
+    width: 4,
+    shoulderY: 19,
+    wristY: 26,
+    frontX: 8,
+    sideX: 15,
+    right: BOUNCER_SLEEVE,
+    left: BOUNCER_SLEEVE,
+  },
+  legs: {
+    width: 4,
+    hipY: 27,
+    frontX: 13,
+    sideX: 15,
+    base: "P",
+    shade: "p",
+    bootFront: [".BBBb.", "BBBBbb", "bbbbbb"],
+    bootSide: ["BBBb..", "BBBBBb", "bbbbbb"],
+  },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -774,4 +943,5 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   customer: VENDOR_DESIGN,
   mechanic: MECHANIC_DESIGN,
   android: ANDROID_DESIGN,
+  bouncer: BOUNCER_DESIGN,
 };

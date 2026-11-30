@@ -26,6 +26,13 @@ export const BAR_FLOOR_TOP = artRowBottom(BAR_LAYOUT.stoolBaseY) + 20;
 export const BAR_FLOOR_BOTTOM = 792;
 
 /** Where you arrive from the street, in front of the exit door. */
+/**
+ * Where Jake stands: behind the counter between the two lamps, his feet
+ * hidden by it (the counter walk-behind's depth line is y=596), head and
+ * shoulders above the counter top.
+ */
+export const JAKE_BEHIND_BAR = { x: 700, y: 560 };
+
 export const BAR_ARRIVAL = {
   x: Math.round(
     ((BAR_LAYOUT.entrance.x0 + BAR_LAYOUT.entrance.x1 + 1) / 2) * BAR_PIXEL,
@@ -141,6 +148,31 @@ export function createBarStage(): Stage {
       maxScale: 262 / 144,
     },
     perspectiveMovement: { yMovementFactor: 0.6 },
+    npcs: [
+      {
+        id: "bartender",
+        name: "Jake the Bartender",
+        position: { ...JAKE_BEHIND_BAR },
+        description:
+          "A gruff bartender with cybernetic implants. He's seen it all.",
+        dialogues: [
+          "What'll it be?",
+          "This city's going to hell.",
+          "Keep your credits ready.",
+        ],
+        ambientLines: [
+          "*polishes a glass that was already clean*",
+          "Last orders are whenever I say they are.",
+          "Somebody tell the guy in the restroom I can hear him singing.",
+          "*the cyber eye whirs as it refocuses*",
+        ],
+        defaultAction: "talk",
+        spriteType: "bartender",
+        facingDirection: "down",
+        // On the floor in front of the counter, facing him across it.
+        interactionPoint: { x: JAKE_BEHIND_BAR.x, y: BAR_FLOOR_TOP + 12 },
+      },
+    ],
     ambientSources: [
       {
         // Someone's been in the restroom a long time.
@@ -180,7 +212,7 @@ export const BAR_RESPONSES: Record<
   },
   "bar-counter": {
     look: "Polished, sticky and lit from underneath.",
-    use: "Nobody's serving. Jake must still be outside.",
+    use: "Jake's right there. I should talk to him if I want a drink.",
   },
   jukebox: {
     look: "A real jukebox. Vinyl and everything.",

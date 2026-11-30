@@ -38,5 +38,5 @@ first (so `W` moves the selection instead of choosing Walk).
 | `Shift+L` | Show the light zones |
 | `Shift+N` | Walk a random NPC to a random nearby spot |
 | `Shift+M` | Walk Maya to (500, 650) on the street |
-| `Shift+B` | Walk Jake to (600, 680) on the street |
+| `Shift+B` | Walk the bouncer to (600, 680) on the street |
 | `Shift+D` | Log the dialogue flags to the console |

@@ -17,7 +17,7 @@ import { WalkBehindLayer } from "./effects/WalkBehindLayer";
 import { coveringScenery, walkBehindsForStage } from "./effects/walkBehinds";
 
 /** On the street in front of the bar door (where you come out of the bar). */
-const STREET_BAR_DOOR_SPOT = { x: 704, y: 664 }; // left of Jake (756, 659)
+const STREET_BAR_DOOR_SPOT = { x: 704, y: 664 }; // left of the bouncer (756, 659)
 
 export class StageManager {
   private stages: Map<string, Stage> = new Map();
@@ -167,20 +167,28 @@ export class StageManager {
       ],
       npcs: [
         {
-          id: "bartender",
-          name: "Jake the Bartender",
-          position: { x: 756, y: 659 }, // Near the bar area
+          // Jake is behind his bar now (see stages/barStage.ts); the door
+          // has a bouncer.
+          id: "bouncer",
+          name: "bouncer",
+          position: { x: 756, y: 659 }, // Beside the bar door
           description:
-            "A gruff bartender with cybernetic implants. He's seen it all.",
+            "A wall of muscle in a long coat and mirrored shades, minding the bar door.",
           dialogues: [
-            "What'll it be?",
-            "This city's going to hell.",
-            "Keep your credits ready.",
+            "Bar's open. Behave yourself in there.",
+            "Jake's inside. Don't make me come in after you.",
+            "Seen a skinny guy with a cable habit? Owes some people money.",
+            "Keep it moving.",
+          ],
+          ambientLines: [
+            "*cracks his knuckles, one at a time*",
+            "*mutters into the earpiece*",
+            "Nobody's on the list. There is no list.",
           ],
           defaultAction: "talk",
-          spriteType: "bartender",
-          facingDirection: "left", // Jake faces left
-          interactionPoint: { x: 681, y: 667 }, // Stand in front of bar counter
+          spriteType: "bouncer",
+          facingDirection: "left",
+          interactionPoint: { x: 681, y: 667 }, // In front of him on the street
         },
         {
           id: "street-vendor",

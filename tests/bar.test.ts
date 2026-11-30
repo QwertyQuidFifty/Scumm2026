@@ -14,9 +14,11 @@ import {
   artRectPolygon,
   artRowBottom,
 } from "../src/stages/barLayout.ts";
+import { BAR_COUNTER } from "../src/effects/walkBehinds.ts";
 import {
   BAR_ARRIVAL,
   BAR_FLOOR_TOP,
+  JAKE_BEHIND_BAR,
   BAR_RESPONSES,
   createBarStage,
 } from "../src/stages/barStage.ts";
@@ -77,6 +79,23 @@ test("everything in the bar has something to say when looked at", () => {
   for (const object of stage.objects) {
     assert.ok(BAR_RESPONSES[object.id]?.look, `${object.id} look`);
   }
+});
+
+test("Jake works behind the bar: legs hidden, head and shoulders showing", () => {
+  const jake = stage.npcs?.find((n) => n.id === "bartender");
+  assert.ok(jake, "Jake is in the bar");
+  assert.deepEqual(jake.position, JAKE_BEHIND_BAR);
+  // Behind the counter's depth line, so the counter is drawn over him.
+  assert.ok(jake.position.y < BAR_COUNTER.depthY);
+  // His feet are inside the counter's outline (on screen, 40px lower).
+  const top = Math.min(...BAR_COUNTER.polygon.map((p) => p.y)) + 40;
+  assert.ok(jake.position.y > top, "feet hidden by the counter");
+  // At his smallest (the bar's back scale, 232px tall) his head clears it.
+  assert.ok(jake.position.y - 232 < top - 80, "head and shoulders visible");
+  // You talk to him from the floor in front of the counter.
+  const mesh = new NavMesh({ walkable: stage.walkableArea, obstacles: [] });
+  assert.ok(mesh.isWalkable(jake.interactionPoint!));
+  assert.ok(jake.ambientLines && jake.ambientLines.length > 0);
 });
 
 // The first, code-drawn bar (kept in tools/bar for reference).

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   BACKGROUND_OFFSET_Y,
+  BAR_COUNTER,
   coveringScenery,
   cutPolygon,
   polygonBounds,
@@ -79,6 +80,10 @@ test("walk-behinds are looked up by stage", () => {
     ["shop-counter"],
   );
   assert.deepEqual(walkBehindsForStage("cyberpunk-street"), []);
+  assert.deepEqual(
+    walkBehindsForStage("bar").map((w) => w.id),
+    ["bar-counter"],
+  );
 });
 
 // The shopkeeper stands behind the counter with its feet at y=525; the
@@ -114,4 +119,13 @@ test("walkBehindCovers accounts for the background offset", () => {
 
 test("no scenery covers anything on the street", () => {
   assert.equal(coveringScenery("cyberpunk-street", 435, 520, 0), undefined);
+});
+
+test("the bar counter covers Jake from the waist down, never the player", () => {
+  const b = polygonBounds(BAR_COUNTER.polygon);
+  assert.equal(BAR_COUNTER.depthY, b.y + b.h + BACKGROUND_OFFSET_Y);
+  // Inside the bar's 1708x768 background.
+  assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= 1708 && b.y + b.h <= 768);
+  // The bar floor starts at y=644: the player is always in front of it.
+  assert.ok(BAR_COUNTER.depthY < 644);
 });
