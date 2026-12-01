@@ -4,7 +4,7 @@
  * rest."
  */
 import type { InventoryItem } from "../InventorySystem";
-import { buildPackageArt } from "../sprites/packageArt";
+import { buildPackageArt } from "../sprites/packageArt.ts";
 
 export const PACKAGE_ITEM_ID = "sealed-package";
 
