@@ -98,6 +98,16 @@ test("Jake works behind the bar: legs hidden, head and shoulders showing", () =>
   assert.ok(jake.ambientLines && jake.ambientLines.length > 0);
 });
 
+test("Jake is out of shot when the camera is at the right end of the bar", () => {
+  // The view is 1024 wide; at the right end it starts at width - 1024.
+  const viewLeft = stage.backgroundWidth - 1024;
+  // About 80 wide at most, so his right edge is 40 from his centre.
+  assert.ok(JAKE_BEHIND_BAR.x + 40 < viewLeft, `view starts at ${viewLeft}`);
+  // Still behind the counter, under his sign.
+  const xs = BAR_COUNTER.polygon.map((p) => p.x);
+  assert.ok(JAKE_BEHIND_BAR.x > Math.min(...xs) + 40);
+});
+
 // The first, code-drawn bar (kept in tools/bar for reference).
 
 test("the code-drawn bar paints the same picture every time", () => {

@@ -31,7 +31,7 @@ export const BAR_FLOOR_BOTTOM = 792;
  * hidden by it (the counter walk-behind's depth line is y=596), head and
  * shoulders above the counter top.
  */
-export const JAKE_BEHIND_BAR = { x: 700, y: 560 };
+export const JAKE_BEHIND_BAR = { x: 620, y: 560 };
 
 export const BAR_ARRIVAL = {
   x: Math.round(

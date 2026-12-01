@@ -15,13 +15,14 @@
 import type { Position } from "./types";
 
 export const OPENING = {
-  /** Where the player starts: in the doorway, feet on the step below it. */
-  doorway: { x: 908, y: 676 } as Position,
+  /** Where the player starts: just out in front of the doorway, a little
+   * down the step, so they are a bit bigger on screen. */
+  doorway: { x: 908, y: 700 } as Position,
   /**
    * Straight out to the left along the door's step, only sideways, so the
    * player doesn't change size as they leave.
    */
-  stepOut: [{ x: 846, y: 676 }] as Position[],
+  stepOut: [{ x: 846, y: 700 }] as Position[],
   /** Standing in the doorway, coughing, before speaking. */
   inDoorwayMs: 700,
   whereLine: "*cough cough* Where..?",

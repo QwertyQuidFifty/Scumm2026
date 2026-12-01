@@ -29,11 +29,11 @@ const bottomAt = (x: number) => {
   return d.bottomLeft + (d.bottomRight - d.bottomLeft) * t;
 };
 
-test("the player starts in the cryptic doorway, feet on the step below it", () => {
+test("the player starts in the cryptic doorway, feet just below it", () => {
   const { x, y } = OPENING.doorway;
   assert.ok(x > CRYPTIC_DOOR.left && x < CRYPTIC_DOOR.right);
   const below = y - bottomAt(x);
-  assert.ok(below >= 0 && below <= 20, `feet ${below}px below the threshold`);
+  assert.ok(below >= 0 && below <= 40, `feet ${below}px below the threshold`);
 });
 
 test("they step straight out to the left, onto the street", () => {
