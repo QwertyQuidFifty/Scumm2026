@@ -4,7 +4,7 @@
  *
  *   Player: "*cough cough* Where..?"
  *   Voice (inside the door): "Don't worry 'bout that. Give this to the unit
- *     in the shop, it'll take care of the rest."  (hands over the package)
+ *     in the shop, it'll take care of the rest."  (hands over a voucher)
  *   The player walks out to the left, then turns back to the door.
  *   Player: "But..."
  *   The door shuts. The player turns to face the street.
@@ -16,7 +16,7 @@
 import type { Position } from "./types";
 import type { CutsceneScript } from "./cutscene/Cutscene.ts";
 import { CRYPTIC_DOOR_OVERLAY_ID } from "./overlays/crypticDoorway.ts";
-import { PACKAGE_ITEM_ID } from "./items/package.ts";
+import { VOUCHER_ITEM_ID } from "./items/voucher.ts";
 
 export const OPENING = {
   /** Where the player starts: just out in front of the doorway, a little
@@ -58,7 +58,7 @@ export const OPENING_SCENE: CutsceneScript = {
     cut.face("left"); // the way out
     await cut.wait(OPENING.inDoorwayMs);
     await cut.say(OPENING.whereLine);
-    cut.receive(PACKAGE_ITEM_ID); // "Give this to..."
+    cut.receive(VOUCHER_ITEM_ID); // "Give this to..."
     await cut.voice(OPENING.voiceLine, OPENING.voiceAt, OPENING.voiceColor);
     await cut.walk(OPENING.stepOut);
     await cut.wait(OPENING.turnBackAfterMs);
@@ -71,7 +71,7 @@ export const OPENING_SCENE: CutsceneScript = {
   },
   end(host, skipped) {
     host.hideOverlay(CRYPTIC_DOOR_OVERLAY_ID);
-    host.addItem(PACKAGE_ITEM_ID);
+    host.addItem(VOUCHER_ITEM_ID);
     if (skipped) {
       host.placePlayer(OPENING_END);
       host.facePlayer("down");

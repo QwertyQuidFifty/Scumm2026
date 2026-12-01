@@ -390,64 +390,25 @@ export class ActionResponseSystem {
     console.log(`Initialized responses for ${this.responses.size} objects`);
   }
 
+  /**
+   * Inventory items' lines (Look falls back to an item's description, so
+   * only the other verbs need lines here).
+   */
   private initializeInventoryItemResponses(): void {
-    // Key Card responses
     this.responses.set(
-      "keycard",
+      "anti-rejection-meds",
       new Map([
         [
-          "look",
+          "open",
           {
-            text: "It's a plastic access card with a magnetic strip.",
+            text: "Not yet. Two a day, with food. I haven't seen food since the reboot.",
             shouldMoveCharacter: false,
           },
         ],
         [
-          "use",
+          "talk",
           {
-            text: "I need to use this on something that accepts keycards.",
-            shouldMoveCharacter: false,
-          },
-        ],
-      ]),
-    );
-
-    // Credits responses
-    this.responses.set(
-      "credits",
-      new Map([
-        [
-          "look",
-          {
-            text: "Digital currency chips worth 100 credits.",
-            shouldMoveCharacter: false,
-          },
-        ],
-        [
-          "use",
-          {
-            text: "I need to find something to spend these credits on.",
-            shouldMoveCharacter: false,
-          },
-        ],
-      ]),
-    );
-
-    // Data Pad responses
-    this.responses.set(
-      "datapad",
-      new Map([
-        [
-          "look",
-          {
-            text: "It's a small handheld device containing encrypted files.",
-            shouldMoveCharacter: false,
-          },
-        ],
-        [
-          "use",
-          {
-            text: "The files are encrypted. I need to find a way to decrypt them.",
+            text: "You and me, pills. You're all I've got.",
             shouldMoveCharacter: false,
           },
         ],

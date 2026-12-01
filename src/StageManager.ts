@@ -290,7 +290,7 @@ export class StageManager {
           ambientLines: [
             "Welcome to the Mech Store. Parts, repairs, no questions asked.",
             "My sensors indicate you require an upgrade.",
-            "Payment in credits only. Barter protocols disabled.",
+            "Credits and vouchers accepted. Excuses are not legal tender.",
             "Please do not touch the merchandise. It bites.",
           ],
           defaultAction: "talk",

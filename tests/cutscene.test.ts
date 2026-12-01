@@ -8,7 +8,7 @@ import {
 } from "../src/cutscene/Cutscene.ts";
 import { OPENING, OPENING_END, OPENING_SCENE } from "../src/OpeningSequence.ts";
 import { CRYPTIC_DOOR_OVERLAY_ID } from "../src/overlays/crypticDoorway.ts";
-import { PACKAGE_ITEM_ID } from "../src/items/package.ts";
+import { VOUCHER_ITEM_ID } from "../src/items/voucher.ts";
 import type { Position } from "../src/types";
 
 /** A game stand-in with a manual clock: records what the cutscene asks for. */
@@ -79,6 +79,11 @@ class FakeHost implements CutsceneHost {
   hideOverlay(id: string) {
     this.overlays.delete(id);
     this.log.push(`hide ${id}`);
+  }
+  flags = new Map<string, boolean | string | number>();
+  setFlag(key: string, value: boolean | string | number) {
+    this.flags.set(key, value);
+    this.log.push(`flag ${key}=${value}`);
   }
   addItem(id: string) {
     if (this.items.has(id)) return;
@@ -218,7 +223,7 @@ test("a skipped scene still gets its end state, then unlocks", async () => {
   assert.ok(!host.log.includes("player: two"));
 });
 
-test("the opening plays out: door, lines, package, walk, door shuts", async () => {
+test("the opening plays out: door, lines, voucher, walk, door shuts", async () => {
   const host = new FakeHost();
   const run = runCutscene(host, OPENING_SCENE);
   await host.advance(60_000);
@@ -230,7 +235,7 @@ test("the opening plays out: door, lines, package, walk, door shuts", async () =
     `place ${OPENING.doorway.x},${OPENING.doorway.y}`,
     "face left",
     `player: ${OPENING.whereLine}`,
-    `receive ${PACKAGE_ITEM_ID}`,
+    `receive ${VOUCHER_ITEM_ID}`,
     `voice@${OPENING.voiceAt.x},${OPENING.voiceAt.y}: ${OPENING.voiceLine}`,
     `walk to ${OPENING_END.x},${OPENING_END.y}`,
     "face right",
@@ -239,7 +244,7 @@ test("the opening plays out: door, lines, package, walk, door shuts", async () =
     "face down",
     `hide ${door}`, // end: the door is shut either way
   ]);
-  assert.ok(host.items.has(PACKAGE_ITEM_ID));
+  assert.ok(host.items.has(VOUCHER_ITEM_ID));
   assert.ok(!host.overlays.has(door));
   assert.deepEqual(host.player, OPENING_END);
   assert.equal(host.facing, "down");
@@ -252,7 +257,7 @@ test("skipping the opening leaves the same end state", async () => {
   await host.advance(50); // still in the doorway
   cut!.skip();
   await run;
-  assert.ok(host.items.has(PACKAGE_ITEM_ID), "package handed over");
+  assert.ok(host.items.has(VOUCHER_ITEM_ID), "voucher handed over");
   assert.ok(!host.overlays.has(CRYPTIC_DOOR_OVERLAY_ID), "door shut");
   assert.deepEqual(host.player, OPENING_END);
   assert.equal(host.facing, "down");

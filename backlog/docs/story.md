@@ -1,0 +1,41 @@
+# Story
+
+The tone is slapstick, in the spirit of Monkey Island: a serious cyberpunk world, played for laughs through a protagonist who has lost everything that made him cool.
+
+## The premise
+
+The protagonist was a cyberpunk badass until recently, when he was **compromised**: his true biometrics were discovered and extracted. Anyone with them can find him.
+
+So he has had a **full reboot**:
+
+- Every cybernetic implant removed.
+- A topical ablative skin graft over his real skin.
+- A bone marrow transplant.
+- Hair replaced with polyester implants, like a doll's.
+
+His real DNA and ID can't easily be extracted any more, so he can't be traced. The cost is that he's like a newborn: a **smoothskin**, with no implants, no money and no idea where he is.
+
+## Where the game starts
+
+He stumbles out of the cryptic door on the street, still coughing from the reboot. All he has is his **anti-rejection meds**, which keep the graft and the marrow from rejecting him.
+
+A voice inside hands him a **voucher** and tells him to take it to "the unit in the shop" (K-7, the shopkeeper android), which will "take care of the rest".
+
+## The voucher: three basic cybernetics
+
+Before he can do anything else he needs the basics. The voucher covers three:
+
+1. **A respirator.** The air out here is horrible. K-7 hands one over as soon as he gives it the voucher, but doesn't fit it. He'll have to get it fitted somewhere else *(later)*.
+2. **A mini drone.** It intercepts the "gnats", tiny drones that bite people and draw their blood to identify them. *(Later: needs a quest.)*
+3. **A brain implant.** It lets him understand certain NPCs and transactions. *(Later: needs a quest.)*
+
+The voucher stays with him and is punched as each one is redeemed.
+
+## Money
+
+He has none. Anything that costs credits is out of reach for now, and the dialogue knows it.
+
+## Mechanics this relies on
+
+- **Give** is done with **Use**: select an item, then use it with a person.
+- Cybernetics he has been given but not yet had fitted are inventory items.

@@ -243,6 +243,20 @@ export class InventorySystem {
     return false;
   }
 
+  /** Swap in a new version of an item already held (same id), in place. */
+  replaceItem(item: InventoryItem): boolean {
+    const slot = this.slots.find((s) => s.item?.id === item.id);
+    if (!slot) return false;
+    slot.item = item;
+    this.updateSlotVisuals(slot);
+    return true;
+  }
+
+  /** Whether an item with this id is held. */
+  hasItem(itemId: string): boolean {
+    return this.slots.some((s) => s.item?.id === itemId);
+  }
+
   removeItem(slotIndex: number): InventoryItem | undefined {
     if (slotIndex < 0 || slotIndex >= this.slots.length) {
       return undefined;

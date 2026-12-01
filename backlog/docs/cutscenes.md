@@ -37,7 +37,8 @@ Play it from Game with `this.playCutscene(MY_SCENE)`.
 | `cut.face(facing)` | (instant) the player turns `left`, `right`, `up` or `down` |
 | `cut.place(position)` | (instant) the player is put somewhere |
 | `cut.show(id)` / `cut.hide(id)` | (instant) an overlay is shown or hidden |
-| `cut.receive(itemId)` | (instant) the player is handed an item (see `Game.CUTSCENE_ITEMS`) |
+| `cut.receive(itemId)` | (instant) the player is handed an item (see `Game.cutsceneItems`) |
+| `cut.setFlag(key, value)` | (instant) a game flag is set (the same flags dialogue conditions check) |
 
 Lines stay up for the usual dialogue reading time.
 
