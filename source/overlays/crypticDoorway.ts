@@ -33,6 +33,9 @@ const PH = STREET_GRID.height;
 const snapDown = (v: number, origin: number, step: number) =>
   origin + Math.floor((v - origin) / step) * step;
 
+/** The open-door overlay's id. */
+export const CRYPTIC_DOOR_OVERLAY_ID = "cryptic-door-open";
+
 /** The door's outline (game coordinates), as painted in the background. */
 export const CRYPTIC_DOOR = {
   left: 870,

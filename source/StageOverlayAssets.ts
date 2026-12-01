@@ -1,7 +1,10 @@
-import { buildCrypticDoorway } from "./overlays/crypticDoorway";
+import {
+  buildCrypticDoorway,
+  CRYPTIC_DOOR_OVERLAY_ID,
+} from "./overlays/crypticDoorway";
 
 /** The open cryptic door shown during the opening sequence. */
-export const CRYPTIC_DOOR_OVERLAY_ID = "cryptic-door-open";
+export { CRYPTIC_DOOR_OVERLAY_ID };
 import { Graphics, RenderTexture, Renderer } from "pixi.js";
 import { Position } from "./types";
 import { buildOpenDoorway, type PixelArtImage } from "./overlays/openDoorway";

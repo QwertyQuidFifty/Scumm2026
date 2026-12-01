@@ -9,10 +9,14 @@
  *   Player: "But..."
  *   The door shuts. The player turns to face the street.
  *
- * Just the script's positions, lines and timings, so they can be checked in
- * Node; Game plays it (Game.playOpeningSequence).
+ * The script runs on the cutscene runner (cutscene/Cutscene.ts); Game
+ * starts it when the game loads. No runtime dependencies, so it can be
+ * checked in Node.
  */
 import type { Position } from "./types";
+import type { CutsceneScript } from "./cutscene/Cutscene.ts";
+import { CRYPTIC_DOOR_OVERLAY_ID } from "./overlays/crypticDoorway.ts";
+import { PACKAGE_ITEM_ID } from "./items/package.ts";
 
 export const OPENING = {
   /** Where the player starts: just out in front of the doorway, a little
@@ -44,3 +48,33 @@ export const OPENING = {
 /** Where the player ends up (also where skipping the sequence puts them). */
 export const OPENING_END: Position =
   OPENING.stepOut[OPENING.stepOut.length - 1];
+
+/** The opening, as a cutscene. */
+export const OPENING_SCENE: CutsceneScript = {
+  name: "opening",
+  async play(cut) {
+    cut.show(CRYPTIC_DOOR_OVERLAY_ID);
+    cut.place(OPENING.doorway);
+    cut.face("left"); // the way out
+    await cut.wait(OPENING.inDoorwayMs);
+    await cut.say(OPENING.whereLine);
+    cut.receive(PACKAGE_ITEM_ID); // "Give this to..."
+    await cut.voice(OPENING.voiceLine, OPENING.voiceAt, OPENING.voiceColor);
+    await cut.walk(OPENING.stepOut);
+    await cut.wait(OPENING.turnBackAfterMs);
+    cut.face("right"); // back to the door
+    await cut.say(OPENING.butLine);
+    await cut.wait(OPENING.doorClosesAfterMs);
+    cut.hide(CRYPTIC_DOOR_OVERLAY_ID); // the door shuts on them
+    await cut.wait(OPENING.faceStreetAfterMs);
+    cut.face("down"); // the street
+  },
+  end(host, skipped) {
+    host.hideOverlay(CRYPTIC_DOOR_OVERLAY_ID);
+    host.addItem(PACKAGE_ITEM_ID);
+    if (skipped) {
+      host.placePlayer(OPENING_END);
+      host.facePlayer("down");
+    }
+  },
+};
