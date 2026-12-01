@@ -238,14 +238,14 @@ export class ActionResponseSystem {
         [
           "look",
           {
-            text: "It's an ornate door without a handle, covered in strange symbols.",
+            text: "The door I stumbled out of. Ornate, covered in strange symbols, and no handle on this side.",
             shouldMoveCharacter: false,
           },
         ],
         [
           "use",
           {
-            text: "The door has no handle for me to use.",
+            text: "No handle. Whatever's in there seems happy to stay in there.",
             shouldMoveCharacter: false,
           },
         ],
@@ -263,7 +263,7 @@ export class ActionResponseSystem {
         [
           "open",
           {
-            text: "Without a handle, I cannot open the door.",
+            text: "It shut behind me, and there's no handle on this side.",
             shouldMoveCharacter: false,
           },
         ],

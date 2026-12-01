@@ -19,6 +19,9 @@ export interface StageOverlayData {
    * over a painted open doorway). Defaults to "open".
    */
   depicts?: "open" | "closed";
+  /** Stretch the sprite to width x height (pixel art drawn one texel per
+   * art pixel, scaled up crisply). */
+  fitToSize?: boolean;
 }
 
 export class StageOverlay {
@@ -40,6 +43,10 @@ export class StageOverlay {
     // Create sprite
     this.sprite = new Sprite(texture);
     this.sprite.anchor.set(0, 1); // Bottom-left anchor for proper stage positioning
+    if (data.fitToSize) {
+      this.sprite.width = data.width;
+      this.sprite.height = data.height;
+    }
 
     this.container.addChild(this.sprite);
 

@@ -1,3 +1,4 @@
+import { CRYPTIC_DOOR_POLYGON } from "./overlays/crypticDoorway";
 import { BAR_ARRIVAL, BAR_STAGE_ID, createBarStage } from "./stages/barStage";
 
 import { Sprite, Container, Renderer } from "pixi.js";
@@ -65,6 +66,13 @@ export class StageManager {
         { x: 3, y: 692 }, // 652 + 40
         { x: 387, y: 610 }, // 570 + 40
         { x: 568, y: 610 }, // 570 + 40
+        // The cryptic door's step: a strip at the threshold's height in
+        // front of the door, so the opening can walk the player straight
+        // out of it, sideways, and leave them somewhere they can walk from.
+        { x: 836, y: 674 },
+        { x: 836, y: 650 },
+        { x: 950, y: 672 },
+        { x: 950, y: 701 },
         { x: 976, y: 707 }, // 667 + 40
         { x: 1024, y: 740 },
       ],
@@ -117,12 +125,7 @@ export class StageManager {
           height: 40 * (768 / 200),
           description: "An ornate door without a handle",
           defaultAction: "open",
-          polygon: [
-            { x: 870, y: 431 }, // 391 + 40
-            { x: 947, y: 415 }, // 375 + 40
-            { x: 947, y: 670 }, // 630 + 40
-            { x: 870, y: 655 }, // 615 + 40
-          ],
+          polygon: CRYPTIC_DOOR_POLYGON, // shared with the open-door art
         },
         {
           id: "city-in-distance",

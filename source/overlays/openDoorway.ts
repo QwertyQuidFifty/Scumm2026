@@ -19,8 +19,12 @@ export interface PixelArtImage {
   /** Game-space position of the top-left corner. */
   x: number;
   y: number;
-  /** Game units per art pixel. */
+  /** Game units per art pixel (its width, and its height too unless
+   * pixelHeight says otherwise). */
   pixelSize: number;
+  /** Game units per art pixel vertically, when the pixels aren't square
+   * (to match a background whose pixels were stretched). */
+  pixelHeight?: number;
   /** One string per row; '.' is transparent. */
   rows: string[];
   palette: Record<string, PixelArtColour>;

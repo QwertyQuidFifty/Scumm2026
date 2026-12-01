@@ -72,6 +72,17 @@ export const DEBUG_SHORTCUTS: Shortcut<DebugCommand>[] = [
   },
 ];
 
+export type SystemCommand = "skipCutscene";
+
+/** Shortcuts that work in any situation. */
+export const SYSTEM_SHORTCUTS: Shortcut<SystemCommand>[] = [
+  {
+    key: "escape",
+    command: "skipCutscene",
+    description: "Skip the opening sequence",
+  },
+];
+
 /** Keys the dialogue choices use while a conversation is open (they win). */
 export const DIALOGUE_SHORTCUTS: Shortcut<string>[] = [
   { key: "arrowup", command: "previous", description: "Previous response" },
@@ -93,6 +104,10 @@ export function keyName(key: string, shiftKey: boolean): string {
   return shiftKey && /^[a-z]$/.test(name) ? `shift+${name}` : name;
 }
 
+export function systemCommandFor(key: string): SystemCommand | undefined {
+  return SYSTEM_SHORTCUTS.find((s) => s.key === key)?.command;
+}
+
 export function verbFor(key: string): VerbAction | undefined {
   return VERB_SHORTCUTS.find((s) => s.key === key)?.command;
 }
@@ -107,6 +122,7 @@ export function keyLabel(key: string): string {
     arrowup: "↑",
     arrowdown: "↓",
     enter: "Enter",
+    escape: "Esc",
     " ": "Space",
   };
   if (special[key]) return special[key];

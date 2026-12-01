@@ -400,6 +400,28 @@ export class CharacterController {
     return this.movementState.isMoving;
   }
 
+  /**
+   * Walk through the given points in order, ignoring the walkable floor
+   * (for scripted moves such as stepping out of a doorway onto the street).
+   */
+  walkPath(points: Position[]): void {
+    if (points.length === 0) return;
+    this.fireReachContact();
+    this.reach = null;
+    this.route = points.map((p) => ({ ...p }));
+    this.startNextLeg(performance.now());
+  }
+
+  /** Stop wherever the character is, standing idle. */
+  stop(): void {
+    this.route = [];
+    this.movementState.isMoving = false;
+    this.animationState.isWalking = false;
+    this.animationState.currentFrame = "idle";
+    const direction = this.animationState.currentDirection;
+    this.sprite.texture = this.sprites[direction].idle;
+  }
+
   // Calculate direction based on movement vector
   private calculateDirection(from: Position, to: Position): Direction {
     const dx = to.x - from.x;
