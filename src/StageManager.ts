@@ -329,6 +329,7 @@ export class StageManager {
       toStageId: "test-indoor",
       triggerObjectId: "building-entrance",
       targetPosition: { x: 863, y: 628 }, // Center of indoor room
+      targetFacing: "down", // into the room
     });
 
     this.addTransition({
@@ -336,6 +337,7 @@ export class StageManager {
       toStageId: "cyberpunk-street",
       triggerObjectId: "exit-door",
       targetPosition: { x: 104, y: 675 }, // Near building entrance on street
+      targetFacing: "right", // out into the street (the door is far left)
     });
 
     this.addTransition({
@@ -343,6 +345,7 @@ export class StageManager {
       toStageId: BAR_STAGE_ID,
       triggerObjectId: "bar-door",
       targetPosition: BAR_ARRIVAL,
+      targetFacing: "down", // into the bar
     });
 
     this.addTransition({
@@ -350,6 +353,7 @@ export class StageManager {
       toStageId: "cyberpunk-street",
       triggerObjectId: "bar-exit",
       targetPosition: STREET_BAR_DOOR_SPOT,
+      targetFacing: "left", // away from the bouncer, down the street
     });
 
     console.log(
