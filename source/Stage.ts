@@ -50,4 +50,6 @@ export interface StageTransition {
   toStageId: string;
   triggerObjectId: string; // Object that triggers the transition
   targetPosition?: Position; // Where to place character in new stage
+  /** Which way the character faces on arrival. */
+  targetFacing?: "left" | "right" | "up" | "down";
 }

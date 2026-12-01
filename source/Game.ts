@@ -1633,6 +1633,7 @@ export class Game {
     // Update character position and notify depth manager
     this.characterSprite.x = result.characterPosition.x;
     this.characterSprite.y = result.characterPosition.y;
+    if (transition.targetFacing) this.facePlayer(transition.targetFacing);
     this.resetCamera(result.stage.backgroundWidth);
 
     // Update depth manager with new character position
@@ -1850,15 +1851,25 @@ export class Game {
       [PACKAGE_ITEM_ID]: createPackageItem,
     };
 
-  /** What cutscenes drive: the player, NPCs, speech, overlays, inventory. */
-  private cutsceneHost(): CutsceneHost {
-    const overlays = () => this.stageManager.getStageOverlayManager();
-    const facingOffset: Record<Facing, Position> = {
+  /** Turn the player (standing still) to face a screen direction. */
+  private facePlayer(facing: Facing): void {
+    const sprite = this.characterSprite;
+    if (!sprite) return;
+    const offset: Record<Facing, Position> = {
       left: { x: -100, y: 0 },
       right: { x: 100, y: 0 },
       up: { x: 0, y: -100 },
       down: { x: 0, y: 100 },
     };
+    this.characterController?.faceTowards({
+      x: sprite.x + offset[facing].x,
+      y: sprite.y + offset[facing].y,
+    });
+  }
+
+  /** What cutscenes drive: the player, NPCs, speech, overlays, inventory. */
+  private cutsceneHost(): CutsceneHost {
+    const overlays = () => this.stageManager.getStageOverlayManager();
     return {
       setInputLocked: (locked) => this.setControlsEnabled(!locked),
       after: (ms, fn) => void setTimeout(fn, ms),
@@ -1898,15 +1909,7 @@ export class Game {
         this.characterSprite.y = p.y;
         this.depthManager?.updateSpritePosition("character", p.y);
       },
-      facePlayer: (facing) => {
-        const sprite = this.characterSprite;
-        if (!sprite) return;
-        const o = facingOffset[facing];
-        this.characterController?.faceTowards({
-          x: sprite.x + o.x,
-          y: sprite.y + o.y,
-        });
-      },
+      facePlayer: (facing) => this.facePlayer(facing),
       walkNpc: (npcId, to) => void this.npcManager.moveNPCTo(npcId, to.x, to.y),
       isNpcMoving: (npcId) =>
         this.npcManager.getNPC(npcId)?.isMoving() ?? false,
