@@ -43,6 +43,8 @@ export interface CutsceneHost {
   hideOverlay(id: string): void;
   /** Put an item in the player's inventory (no-op if it is already there). */
   addItem(itemId: string): void;
+  /** Record a game flag (the same flags dialogue conditions check). */
+  setFlag(key: string, value: boolean | string | number): void;
 }
 
 /** How often walks are checked for having arrived. */
@@ -155,6 +157,11 @@ export class Cutscene {
   /** The player is handed an item. */
   receive(itemId: string): void {
     if (!this.isSkipped) this.host.addItem(itemId);
+  }
+
+  /** Record a game flag, e.g. that something has happened. */
+  setFlag(key: string, value: boolean | string | number): void {
+    if (!this.isSkipped) this.host.setFlag(key, value);
   }
 }
 

@@ -1,5 +1,19 @@
 import { OPENING_SCENE } from "./OpeningSequence";
-import { createPackageItem, PACKAGE_ITEM_ID } from "./items/package";
+import {
+  createVoucherItem,
+  VOUCHER_ITEM_ID,
+  VOUCHER_PERKS,
+  voucherFlag,
+  type VoucherPerk,
+} from "./items/voucher";
+import { createMedsItem } from "./items/meds";
+import { giveReaction } from "./giving";
+import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
+import {
+  K7_ID,
+  K7_VOUCHER_AGAIN_SCENE,
+  K7_VOUCHER_SCENE,
+} from "./scenes/k7Voucher";
 import {
   runCutscene,
   type Cutscene,
@@ -93,7 +107,12 @@ export class Game {
     item: InventoryItem;
     object: InteractiveObject;
   };
-  private pendingNPCAction?: { action: ActionType; npc: NPC };
+  private pendingNPCAction?: {
+    action: ActionType;
+    npc: NPC;
+    /** Set when giving: the item selected with Use. */
+    item?: InventoryItem;
+  };
   private wasCharacterMoving: boolean = false;
   private isPendingWalkActionColor: boolean = false;
 
@@ -134,7 +153,7 @@ export class Game {
     await this.initializeStages();
     this.setupCharacter();
     this.setupUI();
-    this.addTestInventoryItems(); // Add test items after UI is set up
+    this.giveStartingInventory();
     this.startGameLoop();
     void this.playCutscene(OPENING_SCENE);
   }
@@ -486,14 +505,8 @@ export class Game {
             "Coming right up! That'll be 50 credits. Keep your wits about you out there.",
           responses: [
             {
-              id: "pay_drink",
-              text: "Here's your credits.",
-              nextNodeId: "jake_drink_paid",
-              conditions: [{ type: "always" }], // Could check for credits item
-            },
-            {
               id: "no_money",
-              text: "Actually, I'm a bit short on credits.",
+              text: "Ah. I don't have any credits. I don't have anything. I was rebooted this morning.",
               nextNodeId: "jake_no_money",
             },
           ],
@@ -558,17 +571,12 @@ export class Game {
         jake_no_money: {
           id: "jake_no_money",
           npcText:
-            "No credits, no service. That's the way it works. Come back when you've got something to trade.",
+            "Rebooted, huh? Then you're a smoothskin with an empty wallet. No credits, no service. Come back when you've got something to trade.",
           responses: [], // No responses - dialogue ends after NPC speaks
         },
         jake_leave_response: {
           id: "jake_leave_response",
           npcText: "Suit yourself. Come back when you need a real drink.",
-          responses: [], // No responses - dialogue ends after NPC speaks
-        },
-        jake_drink_paid: {
-          id: "jake_drink_paid",
-          npcText: "Pleasure doing business. Watch your back out there.",
           responses: [], // No responses - dialogue ends after NPC speaks
         },
         jake_advice_thanks: {
@@ -621,7 +629,6 @@ export class Game {
               id: "buy_data_chip",
               text: "I'll take a data chip.",
               nextNodeId: "maya_sell_chip",
-              conditions: [{ type: "always" }], // Could check for credits
             },
             {
               id: "ask_jammers",
@@ -663,17 +670,22 @@ export class Game {
             "Smart choice. This chip has real street intel - not the sanitized news feeds. That'll be 100 credits.",
           responses: [
             {
-              id: "pay_chip",
-              text: "Here's your payment.",
-              nextNodeId: undefined,
-              addItem: "data_chip_maya",
+              id: "no_credits",
+              text: "Ah. I don't have a single credit. Not one.",
+              nextNodeId: "maya_no_credits",
             },
             {
               id: "too_expensive",
               text: "That's pretty steep.",
-              nextNodeId: "maya_negotiate",
+              nextNodeId: "maya_no_credits",
             },
           ],
+        },
+        maya_no_credits: {
+          id: "maya_no_credits",
+          npcText:
+            "Street intel isn't charity, smoothskin. Come back when you can pay.",
+          responses: [], // ends the conversation
         },
         maya_alliance: {
           id: "maya_alliance",
@@ -837,8 +849,8 @@ export class Game {
     );
 
     if (clickedNPC && this.characterController) {
-      // Handle NPC interaction
-      this.handleNPCClick(clickedNPC);
+      // Handle NPC interaction (with an item selected, that's giving it)
+      this.handleNPCClick(clickedNPC, this.selectedInventoryItem);
     } else if (clickedObject && this.characterController) {
       // Check if we have a selected inventory item for "use with" functionality
       if (this.selectedInventoryItem) {
@@ -1198,7 +1210,7 @@ export class Game {
     console.log(`Current action changed to: ${action}`);
   }
 
-  private handleNPCClick(npc: NPC): void {
+  private handleNPCClick(npc: NPC, item?: InventoryItem): void {
     const currentAction = this.gameState.currentAction;
     console.log(
       `Clicked on NPC: ${npc.getName()} with action: ${currentAction}`,
@@ -1221,7 +1233,7 @@ export class Game {
       }
 
       // Store the pending NPC interaction to execute when movement completes
-      this.setPendingNPCAction(npc, currentAction);
+      this.setPendingNPCAction(npc, currentAction, item);
     } else {
       console.log(`Cannot reach NPC: ${npc.getName()}`);
     }
@@ -1230,7 +1242,7 @@ export class Game {
   private async executePendingNPCAction(): Promise<void> {
     if (!this.pendingNPCAction) return;
 
-    const { action, npc } = this.pendingNPCAction;
+    const { action, npc, item } = this.pendingNPCAction;
     console.log(`Executing pending NPC action: ${action} on ${npc.getName()}`);
 
     // Revert action bar color when we arrive at the NPC
@@ -1241,8 +1253,13 @@ export class Game {
     // Turn to face the NPC before interacting with them
     this.characterController?.faceTowards(npc.getPosition());
 
-    // Execute the NPC interaction
-    this.handleNPCInteraction(npc, action);
+    // Execute the NPC interaction: giving, if an item was selected
+    if (item) {
+      this.selectedInventoryItem = undefined;
+      this.giveItem(npc, item);
+    } else {
+      this.handleNPCInteraction(npc, action);
+    }
 
     // Clear the pending NPC action
     this.pendingNPCAction = undefined;
@@ -1846,10 +1863,24 @@ export class Game {
   }
 
   /** Items a cutscene can hand the player, by id. */
-  private static readonly CUTSCENE_ITEMS: Record<string, () => InventoryItem> =
-    {
-      [PACKAGE_ITEM_ID]: createPackageItem,
-    };
+  private readonly cutsceneItems: Record<string, () => InventoryItem> = {
+    [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
+    [RESPIRATOR_ITEM_ID]: createRespiratorItem,
+  };
+
+  /** The voucher perks redeemed so far (kept as dialogue flags). */
+  private voucherRedeemed(): VoucherPerk[] {
+    return VOUCHER_PERKS.map((p) => p.id).filter(
+      (id) => this.dialogueManager.getFlag(voucherFlag(id)) === true,
+    );
+  }
+
+  /** Redraw the voucher (if held) for the perks redeemed so far. */
+  private refreshVoucher(): void {
+    this.inventorySystem?.replaceItem(
+      createVoucherItem(this.voucherRedeemed()),
+    );
+  }
 
   /** Turn the player (standing still) to face a screen direction. */
   private facePlayer(facing: Facing): void {
@@ -1917,12 +1948,51 @@ export class Game {
       hideOverlay: (id) => overlays().hideOverlay(id),
       addItem: (itemId) => {
         const inventory = this.inventorySystem;
-        const make = Game.CUTSCENE_ITEMS[itemId];
+        const make = this.cutsceneItems[itemId];
         if (!inventory || !make) return;
         if (inventory.getAllItems().some((i) => i.id === itemId)) return;
         inventory.addItem(make());
       },
+      setFlag: (key, value) => {
+        this.dialogueManager.setFlag(key, value);
+        this.refreshVoucher(); // a voucher flag punches it
+      },
     };
+  }
+
+  /**
+   * Scenes for gives that do more than get a reaction, by
+   * "npcId:itemId" (e.g. K-7 redeeming the voucher).
+   */
+  private readonly giveScenes: Record<string, () => CutsceneScript> = {
+    [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () =>
+      this.voucherRedeemed().includes("respirator")
+        ? K7_VOUCHER_AGAIN_SCENE
+        : K7_VOUCHER_SCENE,
+  };
+
+  /**
+   * Give an item to a person (Use item with them): hold it out, then their
+   * reaction, or the scene that goes with it. Nothing changes hands unless
+   * a scene says so.
+   */
+  private giveItem(npc: NPC, item: InventoryItem): void {
+    console.log(`Giving ${item.name} to ${npc.getName()}`);
+    this.characterController?.playReach("reach");
+    const scene = this.giveScenes[`${npc.getId()}:${item.id}`];
+    if (scene) {
+      void this.playCutscene(scene());
+      return;
+    }
+    const reaction = giveReaction(npc.getId(), npc.getName(), item.id);
+    void this.playCutscene({
+      name: `give ${item.id} to ${npc.getId()}`,
+      async play(cut) {
+        if (reaction.playerLine) await cut.say(reaction.playerLine);
+        if (reaction.npcLine) await cut.npcSay(npc.getId(), reaction.npcLine);
+      },
+      end() {},
+    });
   }
 
   /**
@@ -2067,8 +2137,12 @@ export class Game {
     );
   }
 
-  private setPendingNPCAction(npc: NPC, action: ActionType): void {
-    this.pendingNPCAction = { action, npc };
+  private setPendingNPCAction(
+    npc: NPC,
+    action: ActionType,
+    item?: InventoryItem,
+  ): void {
+    this.pendingNPCAction = { action, npc, item };
     console.log(`Set pending NPC action: ${action} on ${npc.getName()}`);
   }
 
@@ -2249,16 +2323,7 @@ export class Game {
     let responseText;
     const combinationKey = `${item.id}-${object.id}`;
 
-    // Handle some specific known combinations
     switch (combinationKey) {
-      case "keycard-building-entrance":
-        responseText =
-          "I swipe the keycard, but nothing happens. Maybe it's not for this door.";
-        break;
-      case "keycard-cryptic-door":
-        responseText =
-          "The keycard doesn't fit. This door doesn't have a card reader.";
-        break;
       default:
         responseText = `Using the ${item.name.toLowerCase()} with the ${object.name.toLowerCase()} doesn't seem to work.`;
     }
@@ -2310,15 +2375,7 @@ export class Game {
     let responseText;
     const combinationKey = `${item1.id}-${item2.id}`;
 
-    // Handle specific known item combinations
     switch (combinationKey) {
-      case "keycard-datapad":
-        responseText =
-          "I try to use the keycard on the data pad, but nothing happens.";
-        break;
-      case "credits-datapad":
-        responseText = "The data pad doesn't have a payment slot for credits.";
-        break;
       default:
         responseText = `I can't use the ${item1.name.toLowerCase()} with the ${item2.name.toLowerCase()}.`;
     }
@@ -2360,9 +2417,11 @@ export class Game {
       }
 
       console.log(`${action.toUpperCase()} ${item.name}: ${response.text}`);
+    } else if (action === "look") {
+      this.showPlayerSpeech(item.description);
     } else {
       // Fallback for unknown item-action combinations
-      const fallbackText = `I can't ${action} the ${item.name}.`;
+      const fallbackText = `I can't ${action} the ${item.name.toLowerCase()}.`;
       if (this.speechBubble && this.characterSprite) {
         this.showPlayerSpeech(fallbackText);
       }
@@ -2722,42 +2781,8 @@ export class Game {
     return this.npcManager;
   }
 
-  // Test method to add some sample inventory items
-  addTestInventoryItems(): void {
-    if (!this.inventorySystem) return;
-
-    // Add test items as specified in the documentation
-    const testItems: InventoryItem[] = [
-      {
-        id: "keycard",
-        name: "Key Card",
-        description: "A plastic access card with a magnetic strip.",
-        color: 0x4a90e2, // blue
-        icon: "💳",
-        defaultAction: "look", // All inventory items default to Look
-      },
-      {
-        id: "credits",
-        name: "Credits",
-        description: "Digita💴currency chips worth 100 credits.",
-        color: 0xf5a623, // orange
-        icon: "💴",
-        defaultAction: "look", // All inventory items default to Look
-      },
-      {
-        id: "datapad",
-        name: "Data Pad",
-        description: "A small handheld device containing encrypted files.",
-        color: 0x7ed321, // green
-        icon: "📔",
-        defaultAction: "look", // All inventory items default to Look
-      },
-    ];
-
-    for (const item of testItems) {
-      this.inventorySystem.addItem(item);
-    }
-
-    console.log("Added test inventory items");
+  /** What the player owns at the start: just the anti-rejection meds. */
+  private giveStartingInventory(): void {
+    this.inventorySystem?.addItem(createMedsItem());
   }
 }

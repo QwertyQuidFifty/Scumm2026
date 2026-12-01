@@ -4,8 +4,8 @@
  * year.
  *
  * Every answer goes straight back to the main topics, one of which
- * leaves. Two topics only appear when you carry the right thing (the
- * keycard, the golden key).
+ * leaves. Some topics only appear when you carry the right thing (the
+ * voucher, the golden key).
  *
  * Pure data, so it can be checked in Node.
  */
@@ -27,10 +27,10 @@ const TOPICS: DialogueResponse[] = [
     nextNodeId: "k7_big_robot",
   },
   {
-    id: "k7_ask_keycard",
-    text: "Any idea what this keycard opens?",
-    nextNodeId: "k7_keycard",
-    conditions: [{ type: "inventory", key: "keycard" }],
+    id: "k7_ask_voucher",
+    text: "Someone gave me this voucher and said you'd take care of the rest.",
+    nextNodeId: "k7_voucher",
+    conditions: [{ type: "inventory", key: "voucher" }],
   },
   {
     id: "k7_ask_golden_key",
@@ -186,11 +186,11 @@ export const SHOPKEEPER_TREE: DialogueTree = {
       responses: withTopics([], "k7_big_robot"),
     },
 
-    k7_keycard: {
-      id: "k7_keycard",
+    k7_voucher: {
+      id: "k7_voucher",
       npcText:
-        "Corporate issue. It opens nothing in this store. Corporate cards only open corporate doors.",
-      responses: withTopics([], "k7_keycard"),
+        "I take care of vouchers. Present it: select it, then use it on me. I do not accept verbal vouchers.",
+      responses: withTopics([], "k7_voucher"),
     },
     k7_golden_key: {
       id: "k7_golden_key",
