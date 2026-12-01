@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   DEBUG_SHORTCUTS,
   DIALOGUE_SHORTCUTS,
+  SYSTEM_SHORTCUTS,
   VERB_SHORTCUTS,
   debugCommandFor,
   keyLabel,
@@ -12,7 +13,9 @@ import {
 } from "../src/input/keymap.ts";
 
 test("no two game shortcuts share a key", () => {
-  const keys = [...VERB_SHORTCUTS, ...DEBUG_SHORTCUTS].map((s) => s.key);
+  const keys = [...VERB_SHORTCUTS, ...DEBUG_SHORTCUTS, ...SYSTEM_SHORTCUTS].map(
+    (s) => s.key,
+  );
   assert.equal(new Set(keys).size, keys.length, keys.join(", "));
 });
 
@@ -42,7 +45,11 @@ test("key names come out the way the keymap writes them", () => {
 
 test("the shortcuts page lists every shortcut", () => {
   const doc = readFileSync("backlog/docs/keyboard-shortcuts.md", "utf8");
-  for (const s of [...VERB_SHORTCUTS, ...DEBUG_SHORTCUTS]) {
+  for (const s of [
+    ...VERB_SHORTCUTS,
+    ...DEBUG_SHORTCUTS,
+    ...SYSTEM_SHORTCUTS,
+  ]) {
     assert.ok(
       doc.includes(`| \`${keyLabel(s.key)}\` | ${s.description} |`),
       `missing ${keyLabel(s.key)}`,

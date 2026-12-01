@@ -7,6 +7,12 @@ disagree, or if two shortcuts share a key.
 Plain letters are for playing. Debug and testing tools all use
 **Shift+letter**, so they never take a verb's key.
 
+## Anytime
+
+| Key | Action |
+| --- | --- |
+| `Esc` | Skip the opening sequence |
+
 ## Verbs
 
 | Key | Action |

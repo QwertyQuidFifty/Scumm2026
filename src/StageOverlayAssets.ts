@@ -1,3 +1,7 @@
+import { buildCrypticDoorway } from "./overlays/crypticDoorway";
+
+/** The open cryptic door shown during the opening sequence. */
+export const CRYPTIC_DOOR_OVERLAY_ID = "cryptic-door-open";
 import { Graphics, RenderTexture, Renderer } from "pixi.js";
 import { Position } from "./types";
 import { buildOpenDoorway, type PixelArtImage } from "./overlays/openDoorway";
@@ -53,6 +57,9 @@ export interface OverlayAssetDefinition {
   pngPath?: string;
   // For pixel-art assets
   pixelArt?: PixelArtImage;
+  // Stretch the texture to width x height (pixel art is drawn one texel
+  // per art pixel and scaled up crisply)
+  fitToSize?: boolean;
 }
 
 export class StageOverlayAssets {
@@ -104,32 +111,45 @@ export class StageOverlayAssets {
   }
 
   /**
-   * Generate a texture from pixel-art rows (each art pixel drawn as a
-   * pixelSize square, with per-colour alpha).
+   * Generate a texture from pixel-art rows, one texel per art pixel (with
+   * per-colour alpha). The overlay stretches it to the art's game size with
+   * nearest-neighbour sampling, so the pixels stay crisp, square or not.
    */
   static createPixelArtTexture(
     renderer: Renderer,
     art: PixelArtImage,
   ): RenderTexture {
     const graphics = new Graphics();
-    const size = art.pixelSize;
     art.rows.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {
         const entry = art.palette[row[x]];
         if (!entry) continue; // '.' and unknown keys are transparent
         graphics
-          .rect(x * size, y * size, size, size)
+          .rect(x, y, 1, 1)
           .fill({ color: entry.color, alpha: entry.alpha });
       }
     });
 
     const renderTexture = RenderTexture.create({
-      width: art.rows[0].length * size,
-      height: art.rows.length * size,
+      width: art.rows[0].length,
+      height: art.rows.length,
+      resolution: 1,
     });
+    renderTexture.source.scaleMode = "nearest";
     renderer.render(graphics, { renderTexture });
     graphics.destroy();
     return renderTexture;
+  }
+
+  /** An overlay's game-space size for its pixel art. */
+  private static pixelArtSize(art: PixelArtImage): {
+    width: number;
+    height: number;
+  } {
+    return {
+      width: art.rows[0].length * art.pixelSize,
+      height: art.rows.length * (art.pixelHeight ?? art.pixelSize),
+    };
   }
 
   /**
@@ -147,8 +167,7 @@ export class StageOverlayAssets {
   /** The lit, open doorway shown when the building entrance is opened. */
   private static openDoorwayOverlay(): OverlayAssetDefinition {
     const art = buildOpenDoorway();
-    const width = art.rows[0].length * art.pixelSize;
-    const height = art.rows.length * art.pixelSize;
+    const { width, height } = this.pixelArtSize(art);
     return {
       id: "building-entrance-open-door",
       objectId: "building-entrance",
@@ -163,14 +182,40 @@ export class StageOverlayAssets {
       triggerAction: "open",
       assetType: "pixelart",
       pixelArt: art,
+      fitToSize: true,
+    };
+  }
+
+  /**
+   * The cryptic door on the street, drawn open. Only the opening sequence
+   * shows it (the player comes out, it shuts behind them); it has no
+   * trigger action, so the player can't open it themselves.
+   */
+  private static crypticDoorwayOverlay(): OverlayAssetDefinition {
+    const art = buildCrypticDoorway();
+    const { width, height } = this.pixelArtSize(art);
+    return {
+      id: CRYPTIC_DOOR_OVERLAY_ID,
+      objectId: "cryptic-door",
+      stageName: "cyberpunk-street",
+      assetKey: "cryptic_door_open",
+      // Overlays are anchored bottom-left
+      position: { x: art.x, y: art.y + height },
+      width,
+      height,
+      zIndexType: "background", // Behind the player stepping out of it
+      visible: false,
+      depicts: "open",
+      assetType: "pixelart",
+      pixelArt: art,
+      fitToSize: true,
     };
   }
 
   /** The shop's exit door drawn closed over the painted open doorway. */
   private static closedShopDoorOverlay(): OverlayAssetDefinition {
     const art = buildClosedShopDoor();
-    const width = art.rows[0].length * art.pixelSize;
-    const height = art.rows.length * art.pixelSize;
+    const { width, height } = this.pixelArtSize(art);
     return {
       id: "shop-exit-door-closed",
       objectId: "exit-door",
@@ -186,6 +231,7 @@ export class StageOverlayAssets {
       depicts: "closed",
       assetType: "pixelart",
       pixelArt: art,
+      fitToSize: true,
     };
   }
 
@@ -193,6 +239,9 @@ export class StageOverlayAssets {
     return [
       // Building entrance open door for cyberpunk-street stage
       this.openDoorwayOverlay(),
+
+      // Cryptic door, open (only during the opening sequence)
+      this.crypticDoorwayOverlay(),
 
       // Shop exit door, closed (the background paints it open)
       this.closedShopDoorOverlay(),

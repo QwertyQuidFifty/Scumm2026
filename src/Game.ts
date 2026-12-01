@@ -1,10 +1,18 @@
+import { OPENING, OPENING_END } from "./OpeningSequence";
+import { createPackageItem } from "./items/package";
+import { CRYPTIC_DOOR_OVERLAY_ID } from "./StageOverlayAssets";
 import { RESTROOM_VOICE_TREE } from "./dialogues/restroomVoice";
 import { AmbientChatter } from "./AmbientChatter";
 import { seedFrom } from "./IdleAnimation";
 import type { AmbientSource } from "./Stage";
 import { SHOPKEEPER_TREE } from "./dialogues/shopkeeper";
 import { Camera } from "./navigation/camera";
-import { debugCommandFor, verbFor, type DebugCommand } from "./input/keymap";
+import {
+  debugCommandFor,
+  systemCommandFor,
+  verbFor,
+  type DebugCommand,
+} from "./input/keymap";
 import { buildKeyArt } from "./sprites/keyArt";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
 import { GameConfig, GameState, Position } from "./types";
@@ -54,6 +62,8 @@ export class Game {
   /** Debug drawing of walkable area, obstacles and the current route (W key). */
   private navDebug?: Graphics;
   private lightDebug?: Graphics;
+  /** The cutscene playing, if any (input is ignored; Esc skips it). */
+  private cutscene: { skip: () => void } | null = null;
   /** Ambient sound sources' schedules, by "stage:source". */
   private readonly ambientChatters = new Map<string, AmbientChatter>();
   /** Scrolls stages wider than the screen to follow the player. */
@@ -120,6 +130,7 @@ export class Game {
     this.setupUI();
     this.addTestInventoryItems(); // Add test items after UI is set up
     this.startGameLoop();
+    void this.playOpeningSequence();
   }
 
   private async setupApplication(): Promise<void> {
@@ -792,6 +803,7 @@ export class Game {
   }
 
   private handleCanvasClick(position: Position): void {
+    if (this.cutscene) return; // no input during cutscenes
     console.log(
       `Canvas clicked at game coordinates: (${position.x}, ${position.y})`,
     );
@@ -926,6 +938,7 @@ export class Game {
   }
 
   private handleCanvasRightClick(position: Position): void {
+    if (this.cutscene) return;
     // Disable right-click default actions during dialogue
     if (this.dialogueManager.isDialogueActive()) {
       return;
@@ -984,6 +997,12 @@ export class Game {
 
   private handleKeyPress(key: string): void {
     console.log(`Key pressed: ${key}`);
+
+    // During a cutscene the only key is Esc, to skip it.
+    if (this.cutscene) {
+      if (systemCommandFor(key) === "skipCutscene") this.cutscene.skip();
+      return;
+    }
 
     // Handle dialogue UI input first
     if (this.dialogueUI && this.dialogueUI.handleKeyInput(key)) {
@@ -1046,6 +1065,7 @@ export class Game {
   }
 
   private handleCanvasHover(position: Position): void {
+    if (this.cutscene) return;
     // Disable hover actions and action bar changes during dialogue
     if (this.dialogueManager.isDialogueActive()) {
       return;
@@ -1740,6 +1760,7 @@ export class Game {
    */
   private updateAmbientChatter(now: number): void {
     const canSpeak =
+      !this.cutscene &&
       !this.dialogueManager.isDialogueActive() &&
       !this.speechBubble?.isShowing() &&
       !this.sceneCover?.visible;
@@ -1808,6 +1829,130 @@ export class Game {
       );
       console.log(`Sound (${source.id}): ${line}`);
     }
+  }
+
+  /** Turn the verbs, inventory and action bar on or off (e.g. for cutscenes). */
+  private setControlsEnabled(enabled: boolean): void {
+    this.commandPanel?.setDisabled(!enabled);
+    this.inventorySystem?.setDisabled(!enabled);
+    this.actionBar?.setDisabled(!enabled);
+  }
+
+  /**
+   * The opening (script in OpeningSequence): the player stands in the open
+   * cryptic door, coughing; a voice inside hands them a package for the
+   * unit in the shop; they walk out, turn back with a "But...", and the
+   * door shuts on them. Input is ignored while it plays; Esc skips to the
+   * end (package in hand).
+   */
+  private async playOpeningSequence(): Promise<void> {
+    const controller = this.characterController;
+    const sprite = this.characterSprite;
+    if (!controller || !sprite) return;
+    const overlays = this.stageManager.getStageOverlayManager();
+
+    let skipped = false;
+    let finished = false;
+    const placeAt = (p: Position) => {
+      sprite.x = p.x;
+      sprite.y = p.y;
+      this.depthManager?.updateSpritePosition("character", p.y);
+    };
+    const face = (dx: number, dy: number) =>
+      controller.faceTowards({ x: sprite.x + dx, y: sprite.y + dy });
+    let packageGiven = false;
+    const givePackage = () => {
+      if (packageGiven) return;
+      packageGiven = true;
+      this.inventorySystem?.addItem(createPackageItem());
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      overlays.hideOverlay(CRYPTIC_DOOR_OVERLAY_ID);
+      givePackage();
+      sprite.visible = true;
+      this.cutscene = null;
+      this.setControlsEnabled(true);
+      this.revertToWalkAction();
+    };
+    this.cutscene = {
+      skip: () => {
+        if (finished) return;
+        skipped = true;
+        controller.stop();
+        this.speechBubble?.hideSpeech();
+        placeAt(OPENING_END);
+        face(0, 100); // the street, as at the end
+        finish();
+        console.log("Opening sequence skipped");
+      },
+    };
+    // Waits that end early if the sequence is skipped.
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const start = performance.now();
+        const tick = () =>
+          skipped || performance.now() - start >= ms
+            ? resolve()
+            : setTimeout(tick, 30);
+        tick();
+      });
+    const arrived = () =>
+      new Promise<void>((resolve) => {
+        const tick = () =>
+          skipped || !controller.isMoving() ? resolve() : setTimeout(tick, 30);
+        tick();
+      });
+    /** The player says a line; resolves once it has been on screen long enough. */
+    const say = (line: string) => {
+      const ms = this.calculateDialogueDisplayTime(line);
+      this.showPlayerSpeech(line, ms);
+      return wait(ms);
+    };
+    /** The voice behind the door says a line, captioned over the doorway. */
+    const voiceSays = (line: string) => {
+      const ms = this.calculateDialogueDisplayTime(line);
+      this.speechBubble?.showSpeech(line, ms, OPENING.voiceColor);
+      this.speechBubble?.positionAboveCharacter(
+        OPENING.voiceAt.x,
+        // positionAboveCharacter lifts text 100px above a character's
+        // position; voiceAt is where the caption itself goes.
+        OPENING.voiceAt.y + 100,
+        this.config.gameHeight,
+      );
+      return wait(ms);
+    };
+
+    this.setControlsEnabled(false);
+    overlays.showOverlay(CRYPTIC_DOOR_OVERLAY_ID);
+    placeAt(OPENING.doorway);
+    face(-100, 0); // the way out
+    console.log("Opening sequence: standing in the open cryptic door");
+
+    await wait(OPENING.inDoorwayMs);
+    if (skipped) return;
+    await say(OPENING.whereLine);
+    if (skipped) return;
+    givePackage(); // "Give this to..."
+    await voiceSays(OPENING.voiceLine);
+    if (skipped) return;
+    controller.walkPath(OPENING.stepOut);
+    await arrived();
+    if (skipped) return;
+    await wait(OPENING.turnBackAfterMs);
+    if (skipped) return;
+    face(100, 0); // back to the door
+    await say(OPENING.butLine);
+    if (skipped) return;
+    await wait(OPENING.doorClosesAfterMs);
+    if (skipped) return;
+    overlays.hideOverlay(CRYPTIC_DOOR_OVERLAY_ID); // the door shuts on them
+    console.log("Opening sequence: the door shuts");
+    await wait(OPENING.faceStreetAfterMs);
+    if (skipped) return;
+    face(0, 100); // the street
+    finish();
   }
 
   /** Tint the player and NPCs by the light where they stand. */
