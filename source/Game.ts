@@ -70,6 +70,8 @@ export class Game {
   private objectManager: ObjectManager;
   private characterController?: CharacterController;
   private actionBar?: ActionBar;
+  /** Where the pointer last hovered over the canvas (screen coordinates). */
+  private lastHoverPosition?: Position;
   private commandPanel?: CommandPanel;
   private inventorySystem?: InventorySystem;
   private actionResponseSystem: ActionResponseSystem;
@@ -269,11 +271,13 @@ export class Game {
 
     // Set up hover handler
     this.inputManager.setHoverCallback((position: Position) => {
+      this.lastHoverPosition = position;
       this.handleCanvasHover(position);
     });
 
     // Set up hover exit handler
     this.inputManager.setHoverExitCallback(() => {
+      this.lastHoverPosition = undefined;
       this.handleCanvasHoverExit();
     });
 
@@ -1038,6 +1042,10 @@ export class Game {
       // Update the command panel selection and trigger action change
       this.commandPanel.setSelectedAction(action);
       this.handleActionChange(action);
+      // The mouse hasn't moved, so redo the hover to keep what's under it
+      // in the action bar ("Look at restroom door", not just "Look at").
+      if (this.lastHoverPosition)
+        this.handleCanvasHover(this.lastHoverPosition);
 
       console.log(`Keyboard shortcut: ${key.toUpperCase()} -> ${action}`);
     }
