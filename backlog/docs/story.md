@@ -15,6 +15,17 @@ So he has had a **full reboot**:
 
 His real DNA and ID can't easily be extracted any more, so he can't be traced. The cost is that he's like a newborn: a **smoothskin**, with no implants, no money and no idea where he is.
 
+## He doesn't know; everyone else does
+
+The protagonist is oblivious to his own reboot. He thinks he's had a rough night, or is between jobs, and his hair has always been this shiny. Everyone around him can tell at a glance what he is, and says so:
+
+- The bouncer: the reboot labs love dumping people on this street, and nobody knows why.
+- Maya: that kind of work must have cost a fortune; somebody paid a lot to turn him into nobody.
+- Jake: every week another one is pushed out of the door down the street, blinking like a newborn.
+- K-7: "Skin: factory fresh. Another one from the reboot labs."
+
+His own lines never admit it.
+
 ## Where the game starts
 
 He stumbles out of the cryptic door on the street, still coughing from the reboot. All he has is his **anti-rejection meds**, which keep the graft and the marrow from rejecting him.
@@ -25,9 +36,9 @@ A voice inside hands him a **voucher** and tells him to take it to "the unit in 
 
 Before he can do anything else he needs the basics. The voucher covers three:
 
-1. **A respirator.** The air out here is horrible. K-7 hands one over as soon as he gives it the voucher, but doesn't fit it. He'll have to get it fitted somewhere else *(later)*.
-2. **A mini drone.** It intercepts the "gnats", tiny drones that bite people and draw their blood to identify them. *(Later: needs a quest.)*
-3. **A brain implant.** It lets him understand certain NPCs and transactions. *(Later: needs a quest.)*
+1. **An ID chip.** A generic public ID, enough to get around in public. K-7 injects it as soon as he gives it the voucher, tagging him like an animal. Without it the bouncer won't let him into the bar.
+2. **A respirator.** The air out here is horrible. *(Later: needs a quest. The item and its icon exist already.)*
+3. **A mini drone.** It intercepts the "gnats", tiny drones that bite people and draw their blood to identify them. *(Later: needs a quest.)*
 
 The voucher stays with him and is punched as each one is redeemed.
 
@@ -38,4 +49,5 @@ He has none. Anything that costs credits is out of reach for now, and the dialog
 ## Mechanics this relies on
 
 - **Give** is done with **Use**: select an item, then use it with a person.
-- Cybernetics he has been given but not yet had fitted are inventory items.
+- Cybernetics he has been given but not yet had fitted are inventory items. The chip is injected on the spot, so it's a flag (`voucher_chip`), not an item.
+- The bar door checks the chip: no chip, the bouncer turns him away; chipped, he is scanned in once and walks in after that.

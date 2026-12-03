@@ -44,19 +44,23 @@ test("Look lists the three cybernetics and which are punched", () => {
   for (const p of VOUCHER_PERKS) assert.ok(fresh.includes(p.name));
   assert.match(fresh, /Nothing punched yet/);
 
-  const one = voucherDescription(["respirator"]);
-  assert.match(one, /respirator is punched/);
-  assert.match(one, /mini drone and brain implant still to come/);
+  assert.deepEqual(
+    VOUCHER_PERKS.map((p) => p.id),
+    ["chip", "respirator", "drone"],
+  );
+  const one = voucherDescription(["chip"]);
+  assert.match(one, /ID chip is punched/);
+  assert.match(one, /respirator and mini drone still to come/);
 
-  const all = voucherDescription(["respirator", "drone", "implant"]);
+  const all = voucherDescription(["chip", "respirator", "drone"]);
   assert.match(all, /punched clean through three times/);
 });
 
 test("the voucher item follows what has been redeemed", () => {
-  const item = createVoucherItem(["respirator"]);
+  const item = createVoucherItem(["chip"]);
   assert.equal(item.name, "Voucher");
-  assert.equal(item.description, voucherDescription(["respirator"]));
+  assert.equal(item.description, voucherDescription(["chip"]));
   const [x, y] = PUNCH_SPOTS[0];
   assert.equal(item.iconArt!.rows[y][x], ".");
-  assert.equal(voucherFlag("respirator"), "voucher_respirator");
+  assert.equal(voucherFlag("chip"), "voucher_chip");
 });

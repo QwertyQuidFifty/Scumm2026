@@ -1,7 +1,7 @@
 /**
- * The respirator: the first of the voucher's three basic cybernetics, which
- * K-7 hands over in the Mech Store. It isn't fitted yet (that happens
- * somewhere else, later), so for now it's an inventory item.
+ * The respirator: the second of the voucher's three basic cybernetics.
+ * Nothing hands it over yet (that needs a quest, later); the item and its
+ * icon are ready for when something does.
  */
 import type { InventoryItem } from "../InventorySystem";
 import { buildRespiratorArt } from "../sprites/respiratorArt.ts";

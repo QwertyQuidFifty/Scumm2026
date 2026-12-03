@@ -8,8 +8,14 @@ import {
 } from "./items/voucher";
 import { createMedsItem } from "./items/meds";
 import { giveReaction } from "./giving";
-import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
 import {
+  barDoorOutcome,
+  BOUNCER_LET_IN_FLAG,
+  BOUNCER_REFUSE_SCENE,
+  BOUNCER_SCAN_SCENE,
+} from "./scenes/bouncerDoor";
+import {
+  CHIP_FLAG,
   K7_ID,
   K7_VOUCHER_AGAIN_SCENE,
   K7_VOUCHER_SCENE,
@@ -457,8 +463,14 @@ export class Game {
       nodes: {
         jake_greeting: {
           id: "jake_greeting",
-          npcText: "What'll it be, stranger? First drink in this joint?",
+          npcText:
+            "What'll it be, smoothskin? Fresh out of the reboot labs, by the look of you.",
           responses: [
+            {
+              id: "ask_reboot_labs",
+              text: "Reboot labs? Smoothskin?",
+              nextNodeId: "jake_reboot",
+            },
             {
               id: "ask_about_city",
               text: "Tell me about this city.",
@@ -470,12 +482,40 @@ export class Game {
               nextNodeId: "jake_drink_order",
             },
             {
+              id: "leave",
+              text: "Just looking around, thanks.",
+              nextNodeId: "jake_leave_response",
+            },
+          ],
+        },
+        jake_reboot: {
+          id: "jake_reboot",
+          npcText:
+            "New skin, no chrome, hair like a doll's. Every week they push another one of you out of that door down the street, blinking like a newborn.",
+          responses: [
+            {
+              id: "deny_reboot",
+              text: "I think I'd remember being rebooted.",
+              nextNodeId: "jake_remember",
+            },
+          ],
+        },
+        jake_remember: {
+          id: "jake_remember",
+          npcText: "Sure you would, kid. Sure you would. So, what'll it be?",
+          responses: [
+            {
               id: "ask_trouble",
               text: "You look like someone who knows about trouble.",
               nextNodeId: "jake_trouble",
             },
             {
-              id: "leave",
+              id: "order_drink_after_reboot",
+              text: "I'll have whatever's strongest.",
+              nextNodeId: "jake_drink_order",
+            },
+            {
+              id: "leave_after_reboot",
               text: "Just looking around, thanks.",
               nextNodeId: "jake_leave_response",
             },
@@ -510,7 +550,7 @@ export class Game {
           responses: [
             {
               id: "no_money",
-              text: "Ah. I don't have any credits. I don't have anything. I was rebooted this morning.",
+              text: "Ah. I don't seem to have any credits. Or a wallet. Or pockets, come to think of it.",
               nextNodeId: "jake_no_money",
             },
           ],
@@ -575,7 +615,7 @@ export class Game {
         jake_no_money: {
           id: "jake_no_money",
           npcText:
-            "Rebooted, huh? Then you're a smoothskin with an empty wallet. No credits, no service. Come back when you've got something to trade.",
+            "Course you don't. Fresh reboots never do. No credits, no service. Come back when you've got something to trade.",
           responses: [], // No responses - dialogue ends after NPC speaks
         },
         jake_leave_response: {
@@ -599,17 +639,17 @@ export class Game {
         maya_greeting: {
           id: "maya_greeting",
           npcText:
-            "Got some rare tech here, if you're buying. Don't trust the corpo suits - they'll sell you overpriced junk.",
+            "Ooh, look at that skin. Full reboot? That kind of work must have cost a fortune. Got some rare tech here, if you're buying.",
           responses: [
+            {
+              id: "ask_skin",
+              text: "What's wrong with my skin?",
+              nextNodeId: "maya_reboot",
+            },
             {
               id: "browse_tech",
               text: "What kind of tech are you selling?",
               nextNodeId: "maya_tech_catalog",
-            },
-            {
-              id: "ask_corpo",
-              text: "Why shouldn't I trust the corporations?",
-              nextNodeId: "maya_corpo_warning",
             },
             {
               id: "ask_about_key",
@@ -619,6 +659,40 @@ export class Game {
             },
             {
               id: "not_buying",
+              text: "Just browsing, thanks.",
+              nextNodeId: "maya_browsing_response",
+            },
+          ],
+        },
+        maya_reboot: {
+          id: "maya_reboot",
+          npcText:
+            "Nothing! Not a scar, not a port, not a tattoo. Somebody paid a fortune to turn you into nobody. Was it the polyester hair? It's the hair, isn't it.",
+          responses: [
+            {
+              id: "hair_is_fine",
+              text: "My hair is fine. It's always been this... shiny.",
+              nextNodeId: "maya_shiny",
+            },
+          ],
+        },
+        maya_shiny: {
+          id: "maya_shiny",
+          npcText:
+            "Course it has, smoothskin. Course it has. Anyway, don't trust the corpo suits - they'll sell you overpriced junk.",
+          responses: [
+            {
+              id: "ask_corpo",
+              text: "Why shouldn't I trust the corporations?",
+              nextNodeId: "maya_corpo_warning",
+            },
+            {
+              id: "browse_tech_after_reboot",
+              text: "What kind of tech are you selling?",
+              nextNodeId: "maya_tech_catalog",
+            },
+            {
+              id: "not_buying_after_reboot",
               text: "Just browsing, thanks.",
               nextNodeId: "maya_browsing_response",
             },
@@ -1873,7 +1947,6 @@ export class Game {
   /** Items a cutscene can hand the player, by id. */
   private readonly cutsceneItems: Record<string, () => InventoryItem> = {
     [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
-    [RESPIRATOR_ITEM_ID]: createRespiratorItem,
   };
 
   /** The voucher perks redeemed so far (kept as dialogue flags). */
@@ -1974,7 +2047,7 @@ export class Game {
    */
   private readonly giveScenes: Record<string, () => CutsceneScript> = {
     [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () =>
-      this.voucherRedeemed().includes("respirator")
+      this.voucherRedeemed().includes("chip")
         ? K7_VOUCHER_AGAIN_SCENE
         : K7_VOUCHER_SCENE,
   };
@@ -2190,6 +2263,22 @@ export class Game {
             }
             this.revertToWalkAction();
             return;
+          }
+        }
+
+        // The bouncer only lets chipped people into the bar
+        if (object.id === "bar-door") {
+          const outcome = barDoorOutcome(
+            this.dialogueManager.getFlag(CHIP_FLAG) === true,
+            this.dialogueManager.getFlag(BOUNCER_LET_IN_FLAG) === true,
+          );
+          if (outcome !== "enter") {
+            this.pendingAction = undefined;
+            this.actionBar?.unlockFromInteraction();
+            await this.playCutscene(
+              outcome === "refuse" ? BOUNCER_REFUSE_SCENE : BOUNCER_SCAN_SCENE,
+            );
+            if (outcome === "refuse") return;
           }
         }
 
