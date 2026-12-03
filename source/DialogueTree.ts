@@ -207,6 +207,11 @@ export class DialogueManager {
     return this.gameFlags.get(key);
   }
 
+  /** Forget every flag and take these instead (loading a saved game). */
+  replaceFlags(flags: Record<string, boolean | string | number>): void {
+    this.gameFlags = new Map(Object.entries(flags));
+  }
+
   // Check if conditions are met
   private checkConditions(
     conditions?: DialogueCondition[],

@@ -6,7 +6,7 @@ import {
   voucherFlag,
   type VoucherPerk,
 } from "./items/voucher";
-import { createMedsItem } from "./items/meds";
+import { createMedsItem, MEDS_ITEM_ID } from "./items/meds";
 import { giveReaction } from "./giving";
 import {
   barDoorOutcome,
@@ -39,7 +39,15 @@ import {
   verbFor,
   type DebugCommand,
 } from "./input/keymap";
-import { buildKeyArt } from "./sprites/keyArt";
+import { createGoldenKeyItem, GOLDEN_KEY_ID } from "./items/goldenKey";
+import {
+  SAVE_GAME_ID,
+  SAVE_VERSION,
+  SaveError,
+  type SavedGame,
+} from "./save/saveFormat";
+import { SaveStore } from "./save/SaveStore";
+import { SaveMenu } from "./save/SaveMenu";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
 import { GameConfig, GameState, Position } from "./types";
 import { AssetManager } from "./AssetManager";
@@ -127,6 +135,16 @@ export class Game {
   // Inventory item selection system
   private selectedInventoryItem?: InventoryItem;
 
+  // Saving and loading
+  private readonly saveStore = new SaveStore(() => window.localStorage);
+  private saveMenu?: SaveMenu;
+  private menuButton?: HTMLButtonElement;
+  /** Whether a game is being played (not the title screen). */
+  private playing = false;
+  /** Something worth keeping has happened: autosave when next possible. */
+  private autosaveDue = false;
+  private autosaveFailed = false;
+
   private readonly config: GameConfig = {
     gameWidth: 1230, // Original 1024 + 196px UI column + 10px right padding
     gameHeight: 808, // 768 + 40px for action bar above background
@@ -161,9 +179,10 @@ export class Game {
     await this.initializeStages();
     this.setupCharacter();
     this.setupUI();
-    this.giveStartingInventory();
+    this.setupSaving();
     this.startGameLoop();
-    void this.playCutscene(OPENING_SCENE);
+    if (this.saveStore.hasAny()) this.saveMenu!.open("title");
+    else this.startNewGame();
   }
 
   private async setupApplication(): Promise<void> {
@@ -899,7 +918,8 @@ export class Game {
   }
 
   private handleCanvasClick(position: Position): void {
-    if (this.cutscene) return; // no input during cutscenes
+    // No input during cutscenes or behind the menu
+    if (this.cutscene || this.saveMenu?.isOpen()) return;
     console.log(
       `Canvas clicked at game coordinates: (${position.x}, ${position.y})`,
     );
@@ -1034,7 +1054,7 @@ export class Game {
   }
 
   private handleCanvasRightClick(position: Position): void {
-    if (this.cutscene) return;
+    if (this.cutscene || this.saveMenu?.isOpen()) return;
     // Disable right-click default actions during dialogue
     if (this.dialogueManager.isDialogueActive()) {
       return;
@@ -1094,9 +1114,18 @@ export class Game {
   private handleKeyPress(key: string): void {
     console.log(`Key pressed: ${key}`);
 
-    // During a cutscene the only key is Esc, to skip it.
+    // The menu and cutscenes only take Esc: back out, or skip.
+    const escape = systemCommandFor(key) === "skipOrMenu";
+    if (this.saveMenu?.isOpen()) {
+      if (escape) this.saveMenu.back();
+      return;
+    }
     if (this.cutscene) {
-      if (systemCommandFor(key) === "skipCutscene") this.cutscene.skip();
+      if (escape) this.cutscene.skip();
+      return;
+    }
+    if (escape) {
+      this.openMenu();
       return;
     }
 
@@ -1627,6 +1656,7 @@ export class Game {
 
     // End dialogue in manager
     this.dialogueManager.endDialogue();
+    this.autosaveDue = true;
 
     console.log("Dialogue ended, game controls restored");
   }
@@ -1639,15 +1669,7 @@ export class Game {
       this.inventorySystem
     ) {
       // Create inventory item for the key
-      const keyItem: InventoryItem = {
-        id: "golden-key",
-        name: "Golden Key",
-        description: "A shiny golden key that might unlock something important",
-        color: 0xffd700, // Gold color
-        icon: "KEY",
-        iconArt: buildKeyArt(3),
-        defaultAction: "look", // All inventory items default to Look
-      };
+      const keyItem = createGoldenKeyItem();
 
       // Try to add to inventory
       const success = this.inventorySystem.addItem(keyItem);
@@ -1665,6 +1687,7 @@ export class Game {
           this.stageManager.markObjectAsRemoved(currentStage.id, "golden-key");
         }
 
+        this.autosaveDue = true;
         console.log("Golden key picked up and added to inventory");
       } else {
         console.log("Cannot pick up key - inventory is full");
@@ -1867,6 +1890,7 @@ export class Game {
   private updateAmbientChatter(now: number): void {
     const canSpeak =
       !this.cutscene &&
+      !this.saveMenu?.isOpen() &&
       !this.dialogueManager.isDialogueActive() &&
       !this.speechBubble?.isShowing() &&
       !this.sceneCover?.visible;
@@ -1944,8 +1968,10 @@ export class Game {
     this.actionBar?.setDisabled(!enabled);
   }
 
-  /** Items a cutscene can hand the player, by id. */
-  private readonly cutsceneItems: Record<string, () => InventoryItem> = {
+  /** Items that cutscenes and saved games can put in the inventory, by id. */
+  private readonly itemMakers: Record<string, () => InventoryItem> = {
+    [MEDS_ITEM_ID]: createMedsItem,
+    [GOLDEN_KEY_ID]: createGoldenKeyItem,
     [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
   };
 
@@ -2029,7 +2055,7 @@ export class Game {
       hideOverlay: (id) => overlays().hideOverlay(id),
       addItem: (itemId) => {
         const inventory = this.inventorySystem;
-        const make = this.cutsceneItems[itemId];
+        const make = this.itemMakers[itemId];
         if (!inventory || !make) return;
         if (inventory.getAllItems().some((i) => i.id === itemId)) return;
         inventory.addItem(make());
@@ -2090,6 +2116,7 @@ export class Game {
       () => {
         this.cutscene = null;
         this.revertToWalkAction();
+        this.autosaveDue = true;
         console.log(`Cutscene over: ${script.name}`);
       },
     );
@@ -2649,6 +2676,7 @@ export class Game {
     if (this.revealPending && this.sceneCover) {
       this.sceneCover.visible = false;
       this.revealPending = false;
+      this.autosaveDue = true;
     }
 
     // Check if movement just completed and we have a pending action
@@ -2689,6 +2717,8 @@ export class Game {
 
     // Update movement tracking for next frame
     this.wasCharacterMoving = isCurrentlyMoving;
+
+    this.updateSaving();
   }
 
   private render(): void {
@@ -2881,5 +2911,133 @@ export class Game {
   /** What the player owns at the start: just the anti-rejection meds. */
   private giveStartingInventory(): void {
     this.inventorySystem?.addItem(createMedsItem());
+  }
+
+  // Saving and loading (see backlog/docs/saving.md)
+
+  private setupSaving(): void {
+    this.saveMenu = new SaveMenu(
+      document.getElementById("app")!,
+      this.saveStore,
+      {
+        capture: () => this.captureSave(),
+        restore: (save) => this.restoreSave(save),
+        newGame: () => this.startNewGame(),
+        autosaveFailed: () => this.autosaveFailed,
+        onClose: () => this.app.canvas.focus(),
+      },
+    );
+    this.menuButton = document.createElement("button");
+    this.menuButton.type = "button";
+    this.menuButton.className = "menu-button";
+    this.menuButton.textContent = "Menu";
+    this.menuButton.disabled = true;
+    this.menuButton.addEventListener("click", () => this.openMenu());
+    this.gameContainer.appendChild(this.menuButton);
+
+    // Leaving the page: keep where the player has got to.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") this.autosave();
+    });
+    window.addEventListener("pagehide", () => this.autosave());
+  }
+
+  private startNewGame(): void {
+    this.playing = true;
+    this.giveStartingInventory();
+    void this.playCutscene(OPENING_SCENE);
+  }
+
+  /** Between scenes, conversations, room changes and reaches. */
+  private canSave(): boolean {
+    return (
+      this.playing &&
+      !this.cutscene &&
+      !this.dialogueManager.isDialogueActive() &&
+      !this.sceneCover?.visible &&
+      !this.characterController?.isReaching()
+    );
+  }
+
+  private openMenu(): void {
+    if (!this.canSave() || this.saveMenu?.isOpen()) return;
+    this.cancelPlayerActions();
+    this.saveMenu?.open("menu");
+  }
+
+  /** Stop walking and forget anything the player was about to do. */
+  private cancelPlayerActions(): void {
+    this.pendingAction = undefined;
+    this.pendingItemObjectAction = undefined;
+    this.pendingNPCAction = undefined;
+    this.selectedInventoryItem = undefined;
+    this.isPendingWalkActionColor = false;
+    if (this.characterController?.isMoving()) this.characterController.stop();
+    this.actionBar?.unlockFromInteraction();
+    this.actionBar?.revertColor();
+    this.revertToWalkAction();
+  }
+
+  /** Each frame: the Menu button, and any autosave that is due. */
+  private updateSaving(): void {
+    const canSave = this.canSave();
+    if (this.menuButton && this.menuButton.disabled === canSave)
+      this.menuButton.disabled = !canSave;
+    if (this.autosaveDue) this.autosave();
+  }
+
+  private autosave(): void {
+    if (!this.canSave()) return; // if due, tried again next frame
+    this.autosaveDue = false;
+    this.autosaveFailed = !this.saveStore.write("auto", this.captureSave());
+    console.log(this.autosaveFailed ? "Autosave failed" : "Autosaved");
+  }
+
+  private captureSave(): SavedGame {
+    const stage = this.stageManager.getCurrentStage()!;
+    const controller = this.characterController!;
+    return {
+      game: SAVE_GAME_ID,
+      version: SAVE_VERSION,
+      savedAt: Date.now(),
+      stageId: stage.id,
+      place: stage.name,
+      position: controller.getCurrentPosition(),
+      facing: controller.getDirection(),
+      flags: this.dialogueManager.getAllFlags(),
+      items: this.inventorySystem!.getAllItems().map((item) => item.id),
+      removedObjects: this.stageManager.getAllRemovedObjects(),
+      overlays: this.stageManager.getStageOverlayManager().getVisibility(),
+    };
+  }
+
+  /** Replace the game in progress (if any) with a saved one. */
+  private async restoreSave(save: SavedGame): Promise<void> {
+    const stage = this.stageManager.getStage(save.stageId);
+    if (!stage) {
+      throw new SaveError("That save is in a place this game doesn't have.");
+    }
+    this.cancelPlayerActions();
+    this.speechBubble?.hideSpeech();
+    this.dialogueManager.replaceFlags(save.flags);
+    this.stageManager.replaceRemovedObjects(save.removedObjects);
+    this.inventorySystem!.setItems(
+      save.items
+        .filter((id) => Object.keys(this.itemMakers).includes(id))
+        .map((id) => this.itemMakers[id]()),
+    );
+    const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
+    await this.handleStageTransition({
+      fromStageId: save.stageId,
+      toStageId: save.stageId,
+      triggerObjectId: "",
+      targetPosition: {
+        x: clamp(save.position.x, stage.backgroundWidth),
+        y: clamp(save.position.y, this.config.gameHeight),
+      },
+      targetFacing: save.facing,
+    });
+    this.stageManager.getStageOverlayManager().setVisibility(save.overlays);
+    this.playing = true;
   }
 }

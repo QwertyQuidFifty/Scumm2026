@@ -274,6 +274,14 @@ export class InventorySystem {
     return item;
   }
 
+  /** Empty the inventory, then hold these items. */
+  setItems(items: InventoryItem[]): void {
+    this.slots.forEach((slot, i) => {
+      slot.item = items[i];
+      this.updateSlotVisuals(slot);
+    });
+  }
+
   getItem(slotIndex: number): InventoryItem | undefined {
     if (slotIndex < 0 || slotIndex >= this.slots.length) {
       return undefined;

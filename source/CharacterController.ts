@@ -483,6 +483,11 @@ export class CharacterController {
     this.reach = { kind, start: null, onContact };
   }
 
+  /** Whether a reach (use / get / open) is in progress. */
+  isReaching(): boolean {
+    return this.reach !== null;
+  }
+
   private fireReachContact(): void {
     const effect = this.reach?.onContact;
     if (this.reach) this.reach.onContact = undefined;
