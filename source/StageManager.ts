@@ -178,7 +178,7 @@ export class StageManager {
           description:
             "A wall of muscle in a long coat and mirrored shades, minding the bar door.",
           dialogues: [
-            "Bar's open. Behave yourself in there.",
+            "No chip, no entry. House rules.",
             "Jake's inside. Don't make me come in after you.",
             "Seen a skinny guy with a cable habit? Owes some people money.",
             "Keep it moving.",

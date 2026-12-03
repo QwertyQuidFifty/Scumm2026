@@ -14,9 +14,9 @@ export const VOUCHER_ITEM_ID = "voucher";
 
 /** What the voucher covers, in the order of its punch spots. */
 export const VOUCHER_PERKS = [
+  { id: "chip", name: "ID chip" },
   { id: "respirator", name: "respirator" },
   { id: "drone", name: "mini drone" },
-  { id: "implant", name: "brain implant" },
 ] as const;
 
 export type VoucherPerk = (typeof VOUCHER_PERKS)[number]["id"];
@@ -38,7 +38,7 @@ export function voucherDescription(redeemed: VoucherPerk[]): string {
     (p) => p.name,
   );
   const intro =
-    "A voucher for three basic cybernetics: a respirator, a mini drone and a brain implant.";
+    "A voucher for three basic cybernetics: an ID chip, a respirator and a mini drone.";
   if (done.length === 0) return `${intro} Nothing punched yet.`;
   if (left.length === 0) return "A voucher, punched clean through three times.";
   return `${intro} The ${list(done)} ${done.length === 1 ? "is" : "are"} punched; the ${list(left)} still to come.`;

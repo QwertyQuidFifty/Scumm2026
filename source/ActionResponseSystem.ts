@@ -401,7 +401,7 @@ export class ActionResponseSystem {
         [
           "open",
           {
-            text: "Not yet. Two a day, with food. I haven't seen food since the reboot.",
+            text: "Not yet. Two a day, with food. I can't remember the last time I saw food. Or much else.",
             shouldMoveCharacter: false,
           },
         ],
