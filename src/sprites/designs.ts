@@ -1088,6 +1088,436 @@ export const HEAVY_DESIGN: CharacterDesign = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Passers-by on the street (see navigation/passersby.ts). They walk towards
+// and away from us, so their fronts and backs carry the detail.
+// ---------------------------------------------------------------------------
+
+const COURIER_SLEEVE: ArmStyle = { base: "J", shade: "j", hand: ["kk", "kk"] };
+
+/** Full-visor helmet, orange riding suit and a big glowing pack. */
+export const COURIER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  blinkSwap: { V: "v" },
+  talkSwap: { r: "R" },
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    W: 0xf2efe6, // helmet
+    w: 0xa9a59c,
+    V: 0x35e0ff, // visor
+    v: 0x1b7d94,
+    r: 0x22262e, // chin vent
+    R: 0x35e0ff,
+    G: 0xffa04a, // suit
+    J: 0xd9662a,
+    j: 0x8c3c1a,
+    N: 0xf2efe6, // piping
+    T: 0x2c303a,
+    t: 0x1c2028,
+    Y: 0x35e0ff,
+    P: 0x2c303a,
+    p: 0x1c2028,
+    B: 0xd9662a,
+    b: 0x5e2c16,
+    k: 0x22262e, // gloves
+    Q: 0x3a4456, // pack
+    q: 0x252c3a,
+    E: 0x9cff5a, // pack lights
+  },
+  head: {
+    y: 4,
+    sideX: 9,
+    front: [
+      "...WWWWWw...",
+      "..WWJJWWWw..",
+      ".WWWJJWWWWw.",
+      ".WWWJJWWWWw.",
+      ".wkkkkkkkkw.",
+      ".kVVVVVVVVk.",
+      ".kVVVVVVVvk.",
+      ".kVVVVVVvvk.",
+      ".wkkkkkkkkw.",
+      ".WWkrrrrkWw.",
+      "..WWrrrrww..",
+      "...wwwwww...",
+      "....kkkk....",
+    ],
+    back: [
+      "...WWWWWw...",
+      "..WWJJWWWw..",
+      ".WWWJJWWWWw.",
+      ".WWWJJWWWWw.",
+      ".WWWJJWWWww.",
+      ".WWWJJWWWww.",
+      ".WWWJJWWwww.",
+      ".WWWWWWWwww.",
+      ".wWkkkkkWww.",
+      "..wWWWWwww..",
+      "..wwwwwwww..",
+      "...wwwwww...",
+      "....kkkk....",
+    ],
+    side: [
+      "...WWWWWw...",
+      "..WWJJJWWw..",
+      ".WWJJWWWWWw.",
+      ".WWWWWkkkkk.",
+      ".WWWWkVVVVV.",
+      ".WWWWkVVVVV.",
+      ".WwWWkVVVVv.",
+      ".WwWWWkkkkk.",
+      ".wWWWWWWrr..",
+      "..wWWWWWrr..",
+      "...wwwwww...",
+      "....kkkk....",
+      "....kkkk....",
+    ],
+  },
+  torso: {
+    ...PLAYER_DESIGN.torso,
+    sideX: 5,
+    back: [
+      ".QQQQQQQQQQQQq.",
+      "QQQQQQQQQQQQQqq",
+      "QQEEEEQQQEEEQqq",
+      "QQQQQQQQQQQQQqq",
+      "QQqqqqqqqqqqQqq",
+      "QQqQQQEEQQQqQqq",
+      "QQqQQQEEQQQqQqq",
+      "QQqqqqqqqqqqQqq",
+      "QQQQQQQQQQQQQqq",
+      "QQEQEQEQEQEQQqq",
+      "QQQQQQQQQQQQqqq",
+      ".qqqqqqqqqqqqq.",
+    ],
+    side: [
+      ".QQQQ....GJJJNt.",
+      "QQQQQQ..GJJJJNTt",
+      "QEQQQQqGJJJJJNTT",
+      "QQQQQQqJJJJJJNTT",
+      "QEQQQQqJJJJJJNTt",
+      "QQQQQQqJJJJJJNTT",
+      "QEQQQQqJJJJJJNTT",
+      "QQQQQQqJJJJJJNKY",
+      "QQQQQQqJJJJJjjNP",
+      ".qqqqqqJJJJJjjNP",
+      "......GJJJJjjjjN",
+      "......GJJjjjjjj.",
+    ],
+  },
+  arms: { ...PLAYER_DESIGN.arms, right: COURIER_SLEEVE, left: COURIER_SLEEVE },
+};
+
+const GUARD_ARM: ArmStyle = { base: "G", shade: "j", hand: ["TTT", "TTT"] };
+
+/** White corporate armour with a blank black faceplate. */
+export const GUARD_DESIGN: CharacterDesign = {
+  ...BOUNCER_DESIGN,
+  blinkSwap: { V: "v" },
+  talkSwap: { r: "R" },
+  palette: {
+    ...BOUNCER_DESIGN.palette,
+    W: 0xffffff, // helmet shine
+    G: 0xe8edf4, // armour
+    J: 0xcbd3de,
+    j: 0x8490a2,
+    C: 0x3a4250, // collar
+    T: 0x20252e, // undersuit
+    t: 0x14181e,
+    V: 0x4a6cff, // the one light on the faceplate
+    v: 0x22306e,
+    r: 0x20252e,
+    R: 0x4a6cff,
+    N: 0x4a6cff, // company stripe
+    Y: 0x4a6cff,
+    P: 0xcbd3de,
+    p: 0x8490a2,
+    B: 0x3a4250,
+    b: 0x20252e,
+  },
+  head: {
+    y: 4,
+    sideX: 10,
+    front: [
+      "....WGGJ....",
+      "..WWGGGGJj..",
+      ".WGGGGGGGJj.",
+      ".GGGGGGGGJj.",
+      ".GTTTTTTTTj.",
+      ".TTTTTTTTTT.",
+      ".TTTTVVTTTT.",
+      ".TTTTTTTTTT.",
+      ".GTTTTTTTTj.",
+      ".GJTrrrrTjj.",
+      "..GJTTTTjj..",
+      "..CCCCCCCC..",
+      "..CCCCCCCC..",
+    ],
+    back: [
+      "....WGGJ....",
+      "..WWGGGGJj..",
+      ".WGGGGGGGJj.",
+      ".GGGGNNGGJj.",
+      ".GGGGNNGGJj.",
+      ".GGGGNNGGJj.",
+      ".GGGGNNGGJj.",
+      ".GGGGGGGJJj.",
+      ".GGTTTTTTJj.",
+      ".jJJJJJJJjj.",
+      "..jjjjjjjj..",
+      "..CCCCCCCC..",
+      "..CCCCCCCC..",
+    ],
+    side: [
+      "....WGGJ....",
+      "..WWGGGGJ...",
+      ".WGGGGGGGG..",
+      ".GGGGGGGTTT.",
+      ".GGGNGGTTTT.",
+      ".GGNNGGTTTV.",
+      ".GGGNGGTTTV.",
+      ".GGGGGGTTTT.",
+      ".jGGGGGGTTT.",
+      ".jJGGGGGrrT.",
+      "..jjJJJJjj..",
+      "..CCCCCCCC..",
+      "..CCCCCCCC..",
+    ],
+  },
+  arms: { ...BOUNCER_DESIGN.arms, right: GUARD_ARM, left: GUARD_ARM },
+};
+
+/** Mohawk, welded jaw, rags and one enormous mechanical arm. */
+export const SCRAPPER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    L: 0xb8ff5a, // mohawk
+    H: 0x6fd02c,
+    h: 0x3a7a1a,
+    S: 0xc88e68,
+    s: 0x8c5a40,
+    M: 0xa8b0bc, // metal
+    m: 0x5a6270,
+    r: 0x3a3f4a, // jaw grille
+    O: 0xe06a20, // rust
+    o: 0x8c3c14,
+    G: 0x6c5a4c, // rags
+    J: 0x4a3c34,
+    j: 0x2e2622,
+    T: 0xa83a30, // vest
+    t: 0x6c221e,
+    N: 0x8a8f98, // chains
+    P: 0x3c4038,
+    p: 0x272a24,
+    B: 0x55504c,
+    b: 0x2c2a28,
+  },
+  head: {
+    y: 2,
+    sideX: 9,
+    front: [
+      ".....LHh....",
+      ".....LHh....",
+      ".....LHh....",
+      "..SSSLHhSs..",
+      ".SSSSLHhSSs.",
+      ".SSSSSSSSSs.",
+      ".SMMSSSSSSs.",
+      ".SMeSSSeSSs.",
+      ".sMeSSSeSss.",
+      ".SMMSssSSSs.",
+      ".MMMMMMMMMm.",
+      ".MMMrrrrMmm.",
+      "..MMrrrrmm..",
+      "...MMMMmm...",
+      "....ssss....",
+    ],
+    back: [
+      ".....LHh....",
+      ".....LHh....",
+      ".....LHh....",
+      "..SSSLHhSs..",
+      ".SSSSLHhSSs.",
+      ".SSSSLHhSSs.",
+      ".SSSSLHhSSs.",
+      ".SSSSLHhSSs.",
+      ".sSSSLHhSss.",
+      ".sSSSLHhSss.",
+      ".MMSSSSSSmm.",
+      ".MMMsssssmm.",
+      "..MMsssssm..",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "...LLHHHh...",
+      "..LHHHHHHh..",
+      "..LHHHHHHh..",
+      "..hHHHHHSs..",
+      ".SSSSSSSSSs.",
+      ".SSSSSSSSSS.",
+      ".SSSSSSSSSS.",
+      ".SSsSSSSeSS.",
+      ".sSsSSSSeSSs",
+      ".sSSSSSSSSS.",
+      "..sSMMMMMMM.",
+      "..sMMMMMrrM.",
+      "...MMMMMrr..",
+      "....mmmmm...",
+      "....ssss....",
+    ],
+  },
+  arms: {
+    ...PLAYER_DESIGN.arms,
+    width: 4,
+    frontX: 9,
+    right: { base: "S", shade: "s", hand: ["SSS", "sss"] },
+    left: { base: "M", shade: "O", hand: ["MMMM", "MOOm", "M..m"] },
+  },
+};
+
+const GOWN_ARM: ArmStyle = { base: "G", shade: "j", hand: ["SS", "ss"] };
+
+/** Fresh from the reboot labs: shaved head, paper gown, bare feet. */
+export const REBOOT_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    S: 0xffdcc4, // brand-new skin
+    s: 0xe0a88c,
+    h: 0xc8987c, // stubble
+    N: 0x52f0d8, // lab tag
+    G: 0xe6f4ee, // gown
+    J: 0xc4ded4,
+    j: 0x90b4a8,
+    T: 0xc4ded4,
+    t: 0x90b4a8,
+    Y: 0x52f0d8,
+    P: 0xc4ded4,
+    p: 0x90b4a8,
+    B: 0xffdcc4, // bare feet
+    b: 0xe0a88c,
+  },
+  head: {
+    y: 4,
+    sideX: 9,
+    front: [
+      "............",
+      "............",
+      "...hhhhhh...",
+      "..hSSSSSSh..",
+      ".hSSSSSSSSh.",
+      ".SSSSSSSSSs.",
+      ".SSeSSSSeSs.",
+      ".SSeSSSSeSs.",
+      ".sSSSSsSSSs.",
+      "..SSSrrSSs..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+    ],
+    back: [
+      "............",
+      "............",
+      "...hhhhhh...",
+      "..hSSSSSSh..",
+      ".hSSSSSSSSh.",
+      ".SSSSSSSSSs.",
+      ".SSSSSSSSSs.",
+      ".SSShhhhSSs.",
+      ".sSSNhhNSSs.",
+      "..SShhhhSs..",
+      "...sssssss..",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "............",
+      "............",
+      "...hhhhhh...",
+      "..hSSSSSSh..",
+      ".hSSSSSSSSh.",
+      ".SSSSSSSSSs.",
+      ".SSsSSSSeSS.",
+      ".NSssSSSeSSS",
+      ".sSSSSSSSSs.",
+      "..SSSSSrrS..",
+      "..hsSSSSSs..",
+      "...ssSSs....",
+      "....sss.....",
+    ],
+  },
+  torso: {
+    ...PLAYER_DESIGN.torso,
+    front: [
+      "..GGGGssGGjj..",
+      ".GGGGGGGGGJjj.",
+      "GGGGGGGGGGJJjj",
+      "GGGGGGNNGGJJjj",
+      "GGGGGGNNGGJJjj",
+      "GGGGGGGGGGJJjj",
+      "GGGGGGGGGGJJjj",
+      "GJGGGGGGGJJJjj",
+      "GJGGGGGGGJJJjj",
+      "GJGGGGJGGJJjjj",
+      "GJJGGGJGJJJjjj",
+      "GJJGGJJGJJjjjj",
+      ".GJGGJGGJJjjj.",
+      ".GJGGJGGJJjjj.",
+      ".GJGJJGGJJjjj.",
+      ".GJGJJGJJJjjj.",
+      ".jjjjjjjjjjjj.",
+    ],
+    back: [
+      "..GGGGSSGGjj..",
+      ".GGGGJSSJGJjj.",
+      "GGGGGJNNJGJJjj",
+      "GGGGGJSSJGJJjj",
+      "GGGGGJSSJGJJjj",
+      "GGGGGJNNJGJJjj",
+      "GGGGGJJJJGJJjj",
+      "GJGGGGJGGJJJjj",
+      "GJGGGGJGGJJJjj",
+      "GJGGGGJGGJJjjj",
+      "GJJGGGJGJJJjjj",
+      "GJJGGJJGJJjjjj",
+      ".GJGGGJGJJjjj.",
+      ".GJGGGJGJJjjj.",
+      ".GJGGJJGJJjjj.",
+      ".GJGGJJGJJjjj.",
+      ".jjjjjjjjjjjj.",
+    ],
+    side: [
+      "...GGGGGG.",
+      "..GGGGGGGJ",
+      ".GGGGGGGGJ",
+      "GGGGGGGGNJ",
+      "GGGGGGGGGJ",
+      "GGGGGGGGGJ",
+      "GGGGGGGGGJ",
+      "GJGGGGGGJJ",
+      "GJGGGGGJJj",
+      "GJJGGGGJJj",
+      "GJJGGGJJjj",
+      "GJJGGJJjjj",
+      "GJJGGJJjjj",
+      "GJJGGJJjjj",
+      "GJJGJJJjjj",
+      "GJJGJJJjjj",
+      ".jjjjjjjj.",
+    ],
+  },
+  arms: { ...PLAYER_DESIGN.arms, right: GOWN_ARM, left: GOWN_ARM },
+  legs: {
+    ...PLAYER_DESIGN.legs,
+    base: "S",
+    shade: "s",
+    bootFront: ["BBb..", "BBBb."],
+    bootSide: ["BBb..", "BBBBb"],
+  },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -1097,4 +1527,8 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   android: ANDROID_DESIGN,
   bouncer: BOUNCER_DESIGN,
   heavy: HEAVY_DESIGN,
+  courier: COURIER_DESIGN,
+  guard: GUARD_DESIGN,
+  scrapper: SCRAPPER_DESIGN,
+  reboot: REBOOT_DESIGN,
 };

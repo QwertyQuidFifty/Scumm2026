@@ -48,6 +48,9 @@ import {
 } from "./save/saveFormat";
 import { SaveStore } from "./save/SaveStore";
 import { SaveMenu } from "./save/SaveMenu";
+import { PassersByLayer } from "./PassersByLayer";
+import { PASSERS_BY } from "./passersByLines";
+import type { PasserBy } from "./navigation/passersby";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
 import { GameConfig, GameState, Position } from "./types";
 import { AssetManager } from "./AssetManager";
@@ -135,6 +138,13 @@ export class Game {
   // Inventory item selection system
   private selectedInventoryItem?: InventoryItem;
 
+  /** People walking along the street. */
+  private passersBy?: PassersByLayer;
+  /** The pointer was last over a passer-by (who may have moved on since). */
+  private overPasserBy = false;
+  /** A passer-by whose line is showing (it follows them as they walk). */
+  private passerBySpeaking?: { id: number; line: string };
+
   // Saving and loading
   private readonly saveStore = new SaveStore(() => window.localStorage);
   private saveMenu?: SaveMenu;
@@ -179,6 +189,7 @@ export class Game {
     await this.initializeStages();
     this.setupCharacter();
     this.setupUI();
+    this.setupPassersBy();
     this.setupSaving();
     this.startGameLoop();
     if (this.saveStore.hasAny()) this.saveMenu!.open("title");
@@ -946,6 +957,17 @@ export class Game {
       position.y,
     );
 
+    // A passer-by answers on the move; the player stays put. (With Walk
+    // selected they are ignored, so they never get in the way.)
+    const passerBy =
+      clickedNPC || this.gameState.currentAction === "walk"
+        ? undefined
+        : this.passersBy?.at(position.x, position.y);
+    if (passerBy) {
+      this.botherPasserBy(passerBy, this.gameState.currentAction as ActionType);
+      return;
+    }
+
     if (clickedNPC && this.characterController) {
       // Handle NPC interaction (with an item selected, that's giving it)
       this.handleNPCClick(clickedNPC, this.selectedInventoryItem);
@@ -1073,6 +1095,14 @@ export class Game {
       position.x,
       position.y,
     );
+
+    const passerBy = clickedNPC
+      ? undefined
+      : this.passersBy?.at(position.x, position.y);
+    if (passerBy) {
+      this.botherPasserBy(passerBy, "talk");
+      return;
+    }
 
     if (clickedNPC && this.characterController) {
       console.log(
@@ -1225,9 +1255,30 @@ export class Game {
       }
     }
 
+    // Passers-by only matter to the other verbs: walking ignores them.
+    const passerBy =
+      hoveredNPC || this.gameState.currentAction === "walk"
+        ? undefined
+        : this.passersBy?.at(position.x, position.y);
+    this.overPasserBy = passerBy !== undefined;
+    if (passerBy) {
+      this.objectManager.clearHover();
+      this.inputManager?.setCursor("pointer");
+    }
+
     // Update action bar text and highlight default actions
     if (this.actionBar && this.commandPanel) {
-      if (hoveredNPC) {
+      if (passerBy) {
+        const { name } = PASSERS_BY[passerBy.type];
+        this.commandPanel.setDefaultActionHighlight("talk");
+        if (this.selectedInventoryItem) {
+          this.actionBar.updateText(
+            `Use ${this.selectedInventoryItem.name.toLowerCase()} with ${name}`,
+          );
+        } else {
+          this.actionBar.showObjectHover(name);
+        }
+      } else if (hoveredNPC) {
         // Handle NPC hover
         this.commandPanel.setDefaultActionHighlight(
           hoveredNPC.getDefaultAction() as ActionType,
@@ -1827,6 +1878,8 @@ export class Game {
       );
     });
 
+    this.passersBy?.enterStage(result.stage.id, true);
+
     console.log(`Stage transition completed to: ${result.stage.name}`);
     console.log(
       `Character positioned at: (${result.characterPosition.x}, ${result.characterPosition.y})`,
@@ -2128,6 +2181,7 @@ export class Game {
     const lighting = stage ? lightingForStage(stage.id) : undefined;
     const sprites = this.npcManager.getAllNPCs().map((npc) => npc.getSprite());
     if (this.characterSprite) sprites.push(this.characterSprite);
+    sprites.push(...(this.passersBy?.getSprites() ?? []));
     for (const sprite of sprites) {
       sprite.tint = lighting ? lightAt(lighting, sprite.x, sprite.y) : 0xffffff;
     }
@@ -2644,6 +2698,7 @@ export class Game {
 
     // Update NPCs
     this.npcManager.update(currentTime);
+    this.updatePassersBy(currentTime);
 
     // Animate background effects (neon signs)
     this.stageManager.updateEffects(currentTime);
@@ -2911,6 +2966,74 @@ export class Game {
   /** What the player owns at the start: just the anti-rejection meds. */
   private giveStartingInventory(): void {
     this.inventorySystem?.addItem(createMedsItem());
+  }
+
+  // Passers-by (see navigation/passersby.ts)
+
+  private setupPassersBy(): void {
+    const stage = this.stageManager.getCurrentStage();
+    if (!stage?.passersBy || !this.depthManager) return;
+    this.passersBy = new PassersByLayer(
+      stage.id,
+      stage.passersBy,
+      this.depthManager,
+      this.spriteGenerator,
+      this.app.renderer,
+    );
+    // Nobody about at first: the opening has the street to itself.
+    this.passersBy.enterStage(stage.id, false);
+  }
+
+  private updatePassersBy(now: number): void {
+    const canSpawn = this.playing && !this.cutscene && !this.saveMenu?.isOpen();
+    const player = this.characterController?.getCurrentPosition();
+    this.passersBy?.update(now, canSpawn, player);
+    this.followPasserBySpeech();
+
+    // Someone walked away from under a still pointer: look again.
+    if (!this.overPasserBy || !this.lastHoverPosition) return;
+    const { x, y } = this.toWorld(this.lastHoverPosition);
+    const walking = this.gameState.currentAction === "walk";
+    if (walking || !this.passersBy?.at(x, y))
+      this.handleCanvasHover(this.lastHoverPosition);
+  }
+
+  /** Talk, look and so on at someone who isn't going to stop. */
+  private botherPasserBy(person: PasserBy, action: ActionType): void {
+    const hadItem = this.selectedInventoryItem !== undefined;
+    this.cancelPlayerActions();
+    const sprite = this.passersBy?.spriteOf(person.id);
+    if (!sprite) return;
+    this.characterController?.faceTowards({
+      x: sprite.x,
+      y: sprite.y,
+    });
+    if (action === "look" && !hadItem) {
+      this.showPlayerSpeech(PASSERS_BY[person.type].description);
+      return;
+    }
+    const line = this.passersBy!.brushOff(person.type);
+    const duration = this.calculateDialogueDisplayTime(line);
+    this.speechBubble?.showSpeech(line, duration, 0x00ff00); // NPC green
+    this.passerBySpeaking = { id: person.id, line };
+    this.followPasserBySpeech();
+    console.log(`${PASSERS_BY[person.type].name} (walking by): "${line}"`);
+  }
+
+  /** Keep a passer-by's line above their head while they walk. */
+  private followPasserBySpeech(): void {
+    const speaking = this.passerBySpeaking;
+    if (!speaking || !this.speechBubble) return;
+    const sprite = this.passersBy?.spriteOf(speaking.id);
+    if (!sprite || !this.speechBubble.isShowingLine(speaking.line)) {
+      this.passerBySpeaking = undefined;
+      return;
+    }
+    this.speechBubble.positionAboveCharacter(
+      sprite.x,
+      speechAnchorY(sprite),
+      this.config.gameHeight,
+    );
   }
 
   // Saving and loading (see backlog/docs/saving.md)
