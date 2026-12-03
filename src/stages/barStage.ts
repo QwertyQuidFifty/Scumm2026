@@ -33,6 +33,17 @@ export const BAR_FLOOR_BOTTOM = 792;
  */
 export const JAKE_BEHIND_BAR = { x: 620, y: 560 };
 
+/**
+ * Where the regular sits: on the sixth stool, right of Jake and left of the
+ * till. y puts the hips on the painted seat and the boots on its footrest
+ * (the sprite is drawn at the bar's smallest scale), just in front of the
+ * counter's depth line.
+ */
+export const REGULAR_ON_STOOL = { x: 858, y: 598 };
+
+/** Standing to the right of the jukebox, facing it. */
+export const HEAVY_AT_JUKEBOX = { x: 1225, y: BAR_FLOOR_TOP + 8 };
+
 export const BAR_ARRIVAL = {
   x: Math.round(
     ((BAR_LAYOUT.entrance.x0 + BAR_LAYOUT.entrance.x1 + 1) / 2) * BAR_PIXEL,
@@ -171,6 +182,56 @@ export function createBarStage(): Stage {
         facingDirection: "down",
         // On the floor in front of the counter, facing him across it.
         interactionPoint: { x: JAKE_BEHIND_BAR.x, y: BAR_FLOOR_TOP + 12 },
+      },
+      {
+        // Scenery with opinions: never turns round.
+        id: "stool-regular",
+        name: "armoured regular",
+        position: { ...REGULAR_ON_STOOL },
+        description:
+          "The back of someone in heavy plate. The stool is doing its best.",
+        dialogues: [
+          "I'd turn round, but the neck servo's jammed. Since March.",
+          "Don't need to look, smoothskin. My helmet says you're mostly water.",
+          "First reboot's free. It's the rest of them that get you.",
+          "No, the armour doesn't come off. It's load-bearing.",
+        ],
+        ambientLines: [
+          "*tries to drink through the helmet. Again*",
+          "*a vent on their back hisses*",
+          "Same again, Jake. And a longer straw.",
+        ],
+        defaultAction: "talk",
+        spriteType: "stoolRegular",
+        facingDirection: "up",
+        seated: true,
+        interactionPoint: { x: REGULAR_ON_STOOL.x - 70, y: BAR_FLOOR_TOP + 12 },
+      },
+      {
+        // Waiting for the jukebox to be fixed.
+        id: "jukebox-heavy",
+        name: "heavy",
+        position: { ...HEAVY_AT_JUKEBOX },
+        description:
+          "A full combat suit, sealed from boots to visor. It's tapping one foot.",
+        dialogues: [
+          "I have selected track B7. I have been waiting for nine days.",
+          "Kicking voids the warranty. I am considering it.",
+          "You are fresh out of the lab. You still have your own knees. Cherish them.",
+          "I am ninety-four percent suit. The other six percent likes jazz.",
+        ],
+        ambientLines: [
+          "*breathes heavily through the filter*",
+          "*a knee joint hisses*",
+          "B7. Play B7.",
+        ],
+        defaultAction: "talk",
+        spriteType: "heavy",
+        facingDirection: "left",
+        interactionPoint: {
+          x: HEAVY_AT_JUKEBOX.x + 120,
+          y: HEAVY_AT_JUKEBOX.y + 8,
+        },
       },
     ],
     ambientSources: [

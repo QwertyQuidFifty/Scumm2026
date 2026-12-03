@@ -9,6 +9,7 @@ import {
   type SpriteDirection,
 } from "./sprites/compositor";
 import { CHARACTER_DESIGNS, PLAYER_DESIGN } from "./sprites/designs";
+import { SEATED_DESIGNS } from "./sprites/seated";
 
 export type SpriteFrame = PixelFrame;
 export type Direction = SpriteDirection;
@@ -130,6 +131,10 @@ export class SpriteGenerator {
     renderer: Renderer,
     npcType: string = "basic",
   ): CharacterSprites {
+    const seated = SEATED_DESIGNS[npcType];
+    if (seated) {
+      return this.texturesFor(seated.frames, seated.palette, renderer);
+    }
     const design: CharacterDesign =
       CHARACTER_DESIGNS[npcType] ?? CHARACTER_DESIGNS.basic;
     const frames =

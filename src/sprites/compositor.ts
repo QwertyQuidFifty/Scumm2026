@@ -129,7 +129,7 @@ type Point = [number, number];
 type Joints = [Point, Point, Point];
 
 /** A part drawn as a character grid; '.' is transparent. */
-function grid(rows: string[], ox: number, oy: number): Layer {
+export function grid(rows: string[], ox: number, oy: number): Layer {
   const pixels: Layer = [];
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
@@ -176,7 +176,7 @@ function limb(
   return pixels;
 }
 
-class Canvas {
+export class Canvas {
   private readonly px: string[][];
 
   constructor() {
