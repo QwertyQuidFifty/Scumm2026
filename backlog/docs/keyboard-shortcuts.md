@@ -11,7 +11,7 @@ Plain letters are for playing. Debug and testing tools all use
 
 | Key | Action |
 | --- | --- |
-| `Esc` | Skip the opening sequence |
+| `Esc` | Skip a scene, or open and close the menu |
 
 ## Verbs
 

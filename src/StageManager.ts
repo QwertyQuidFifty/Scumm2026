@@ -985,6 +985,20 @@ export class StageManager {
     return removedSet ? Array.from(removedSet) : [];
   }
 
+  /** Every picked-up object, by stage. */
+  getAllRemovedObjects(): Record<string, string[]> {
+    return Object.fromEntries(
+      [...this.removedObjects].map(([stageId, ids]) => [stageId, [...ids]]),
+    );
+  }
+
+  /** Forget the picked-up objects and take these instead (loading). */
+  replaceRemovedObjects(removed: Record<string, string[]>): void {
+    this.removedObjects = new Map(
+      Object.entries(removed).map(([stageId, ids]) => [stageId, new Set(ids)]),
+    );
+  }
+
   destroy(): void {
     this.cleanupCurrentStage();
     this.stageContainer.destroy();

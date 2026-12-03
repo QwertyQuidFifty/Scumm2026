@@ -230,6 +230,21 @@ export class StageOverlayManager {
     return isDoorOpen(overlay.getDepicts(), overlay.isVisible());
   }
 
+  /** Which overlays are shown, by id. */
+  getVisibility(): Record<string, boolean> {
+    return Object.fromEntries(
+      [...this.overlays].map(([id, overlay]) => [id, overlay.isVisible()]),
+    );
+  }
+
+  /** Show and hide overlays as recorded (unknown ids are ignored). */
+  setVisibility(visibility: Record<string, boolean>): void {
+    for (const [id, visible] of Object.entries(visibility)) {
+      if (visible) this.showOverlay(id);
+      else this.hideOverlay(id);
+    }
+  }
+
   clearAll(): void {
     for (const overlay of this.overlays.values()) {
       overlay.destroy();

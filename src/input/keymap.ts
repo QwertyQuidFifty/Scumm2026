@@ -72,14 +72,14 @@ export const DEBUG_SHORTCUTS: Shortcut<DebugCommand>[] = [
   },
 ];
 
-export type SystemCommand = "skipCutscene";
+export type SystemCommand = "skipOrMenu";
 
 /** Shortcuts that work in any situation. */
 export const SYSTEM_SHORTCUTS: Shortcut<SystemCommand>[] = [
   {
     key: "escape",
-    command: "skipCutscene",
-    description: "Skip the opening sequence",
+    command: "skipOrMenu",
+    description: "Skip a scene, or open and close the menu",
   },
 ];
 
