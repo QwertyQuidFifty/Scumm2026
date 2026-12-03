@@ -27,6 +27,22 @@ export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
         "A K-7 voucher? I pour drinks, I don't bolt on parts. Try the Mech Store.",
     },
   },
+  "jukebox-heavy": {
+    "anti-rejection-meds": {
+      npcLine: "There is very little of me left to reject.",
+    },
+    voucher: {
+      npcLine: "Is it valid for jukebox repairs? Then no.",
+    },
+  },
+  "stool-regular": {
+    "anti-rejection-meds": {
+      npcLine: "Pills? I run on diesel, kid.",
+    },
+    voucher: {
+      npcLine: "Had one of those. Spent it on the neck. Regret the neck.",
+    },
+  },
   bouncer: {
     "anti-rejection-meds": {
       npcLine: "Bribing me with pharmaceuticals? Cute. No.",

@@ -25,6 +25,7 @@ export interface NPCData {
   spriteType?: string; // Type of sprite to use (basic, bartender, customer, mechanic, android)
   interactionPoint?: Position; // Where the character should stand to interact with this NPC
   facingDirection?: Direction; // Which direction the NPC should face (default: down)
+  seated?: boolean; // Sitting down: never walks anywhere
 }
 
 interface NPCMovementState {
@@ -290,6 +291,8 @@ export class NPC {
 
   // Move NPC to a target position
   moveTo(targetX: number, targetY: number): boolean {
+    if (this.data.seated) return false;
+
     // Check if target position is walkable
     if (!this.isPositionWalkable(targetX, targetY)) {
       console.log(
@@ -467,13 +470,10 @@ export class NPC {
 
   // Get bounding box for click detection
   getBounds(): { x: number; y: number; width: number; height: number } {
-    const bounds = this.sprite.getBounds();
-    return {
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.width,
-      height: bounds.height,
-    };
+    // In world coordinates, like clicks (the sprite's own getBounds() is in
+    // screen coordinates, which differ once the stage has scrolled).
+    const { x, y, width, height, anchor } = this.sprite;
+    return { x: x - width * anchor.x, y: y - height * anchor.y, width, height };
   }
 
   /**

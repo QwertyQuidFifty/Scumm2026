@@ -936,6 +936,158 @@ export const BOUNCER_DESIGN: CharacterDesign = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// The heavy: a full combat suit. Sealed helmet with a red visor slit and a
+// breather, big shoulder plates, a power pack on the back and hoses.
+// ---------------------------------------------------------------------------
+
+const HEAVY_ARM: ArmStyle = {
+  base: "G",
+  shade: "g",
+  hand: ["ddd", "dkd"],
+};
+
+export const HEAVY_DESIGN: CharacterDesign = {
+  // The visor dims to blink; the breather lights up when talking.
+  blinkSwap: { V: "v" },
+  talkSwap: { r: "R" },
+  palette: {
+    K: 0x0b0d10, // outline
+    e: 0x0b0d10, // eyes (unused: the visor blinks instead)
+    W: 0x98a888, // plate highlight
+    G: 0x66765c, // plate: worn military green
+    g: 0x3c4a3a, // plate shade
+    d: 0x2a2e34, // dark undersuit
+    k: 0x16181c,
+    V: 0xff3048, // visor
+    v: 0x781828, // visor dimmed
+    r: 0x4a4e58, // breather
+    R: 0xffb040, // breather lit (talking)
+    H: 0xb8bcc4, // hoses
+    Y: 0xf0c030, // hazard yellow
+    y: 0x8c6c14,
+    N: 0xff5a30, // power pack glow
+    P: 0x56644e, // leg plates
+    p: 0x323e30,
+    B: 0x3e444c, // boots
+    b: 0x1e2226,
+  },
+  head: {
+    y: 3,
+    sideX: 9,
+    front: [
+      "...WWGGGGgg...",
+      "..WGGGYYGGgg..",
+      ".WGGGGYYGGGgg.",
+      ".WGGGGGGGGGgg.",
+      ".GddddddddddG.",
+      "HGdVVVVVVVVdgH",
+      "HGdddVVVVdddgH",
+      ".GGGddddddGgg.",
+      "..GGdrrrrdgg..",
+      ".HGddrkkrddgH.",
+      ".HHGdrrrrdgHH.",
+      "..HHddddddHH..",
+      "...dddddddd...",
+    ],
+    back: [
+      "...WWGGGGgg...",
+      "..WGGGYYGGgg..",
+      ".WGGGGYYGGGgg.",
+      ".WGGGGYYGGGgg.",
+      ".GGGGGGGGGGgg.",
+      "HGGGddddddGggH",
+      "HGGGdkkkkdGggH",
+      ".GGGddddddGgg.",
+      "..GGGGGGGGgg..",
+      ".HGGGGGGGGggH.",
+      ".HHgggggggGHH.",
+      "..HHddddddHH..",
+      "...dddddddd...",
+    ],
+    side: [
+      "...WWGGGGg....",
+      "..WGGGYYGGg...",
+      ".WGGGGYYGGGg..",
+      ".WGGGGGGGGGg..",
+      ".GGGGdddddddd.",
+      ".GGddGdVVVVVd.",
+      ".GGdkdGddVVVd.",
+      ".GGddGGGddddg.",
+      "..GGGGGHrrrd..",
+      "..gGGGHHrkrr..",
+      "...ggHHdrrrd..",
+      "...dHHdddd....",
+      "...dddddd.....",
+    ],
+  },
+  torso: {
+    y: 16,
+    sideX: 8,
+    front: [
+      ".WWGG.GGGG.GGgg.",
+      "WGGGGGGGGGGGGGgg",
+      "WGGGGGGYYGGGGGgg",
+      "GGGGdGGYYGGdGGgg",
+      "GGGdHdGGGGdHdGgg",
+      ".GGdHdddddddHgg.",
+      ".GGdHGGGGGGdHgg.",
+      "..GddGddddGddg..",
+      "..dddGGGGGGddd..",
+      "..YyYyYyYyYyYy..",
+      "..dGGGdddGGGgd..",
+      "..dGGgdddGGggd..",
+    ],
+    back: [
+      ".WWGddddddddGgg.",
+      "WGGddWGGGGgddGgg",
+      "WGGdWGGGGGGgdGgg",
+      "GGGdGGdNNdGgdGgg",
+      "GGGdGGdNNdGgdGgg",
+      ".GGdGGddddGgdgg.",
+      ".GGdGGdNNdGgdgg.",
+      "..GdGGGGGGggdg..",
+      "..dddggggggddd..",
+      "..YyYyYyYyYyYy..",
+      "..dGGGdddGGGgd..",
+      "..dGGgdddGGggd..",
+    ],
+    side: [
+      "dddd.WGGGg....",
+      "dWGgdWGGGGGg..",
+      "dGGgdGGGGGGGg.",
+      "dGNgdGGGGGGYg.",
+      "dGNgdGGGGGGYg.",
+      "dGGgdGGGGGGGg.",
+      "dGNgddGGGGGdg.",
+      "dgggddGGGGddg.",
+      ".ddddddddddd..",
+      "...YyYyYyYy...",
+      "...GGGGddGg...",
+      "...GGGgddgg...",
+    ],
+  },
+  arms: {
+    width: 5,
+    shoulderY: 18,
+    wristY: 26,
+    frontX: 8,
+    sideX: 15,
+    right: HEAVY_ARM,
+    left: HEAVY_ARM,
+  },
+  legs: {
+    width: 5,
+    hipY: 27,
+    frontX: 12,
+    sideX: 15,
+    base: "P",
+    shade: "p",
+    bootFront: ["BBBBb", "BBBBBb", "bbbbbb"],
+    bootSide: ["BBBBb..", "BBBBBBb", "bbbbbbb"],
+  },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -944,4 +1096,5 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   mechanic: MECHANIC_DESIGN,
   android: ANDROID_DESIGN,
   bouncer: BOUNCER_DESIGN,
+  heavy: HEAVY_DESIGN,
 };
