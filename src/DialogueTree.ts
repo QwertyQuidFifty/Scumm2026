@@ -1,4 +1,4 @@
-import { Position } from "./types";
+import type { Position } from "./types";
 
 // Condition for showing dialogue options or branches
 export interface DialogueCondition {

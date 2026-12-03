@@ -6,6 +6,7 @@ import { Stage, StageTransition } from "./Stage";
 import { AssetManager } from "./AssetManager";
 import { ObjectManager } from "./ObjectManager";
 import { KeySprite } from "./KeySprite";
+import { FALLEN_GNAT_ID, GNATS_ID, SWARM } from "./scenes/gnats";
 import { NPCManager } from "./NPCManager";
 import { DepthManager } from "./DepthManager";
 import { StageOverlayManager } from "./StageOverlay";
@@ -167,6 +168,15 @@ export class StageManager {
             "A shiny golden key that might unlock something important",
           defaultAction: "get",
         },
+        {
+          id: GNATS_ID,
+          name: "gnats",
+          position: { x: SWARM.x - 52, y: SWARM.y - 40 },
+          width: 104,
+          height: 80,
+          description: "A swarm of tiny drones",
+          defaultAction: "look",
+        },
       ],
       npcs: [
         {
@@ -216,6 +226,8 @@ export class StageManager {
         ["hotel-sign", { x: 202, y: 657 }], // Near hotel sign, on street (617 + 40)
         ["bar-sign", { x: 689, y: 656 }], // Near bar sign, on street (616 + 40)
         ["building-entrance", { x: 108, y: 686 }], // Near building entrance, on street (646 + 40)
+        [GNATS_ID, { x: 410, y: 676 }], // Beside the swarm
+        [FALLEN_GNAT_ID, { x: 395, y: 680 }],
         ["bar-door", STREET_BAR_DOOR_SPOT], // On the street in front of the bar door
         ["cryptic-door", { x: 896, y: 713 }], // Right side of the street below bar entrance (673 + 40)
         ["city-in-distance", { x: 470, y: 616 }], // City in distance, on street (576 + 40)

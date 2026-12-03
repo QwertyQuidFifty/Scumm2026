@@ -18,6 +18,7 @@ import {
   CHIP_FLAG,
   K7_ID,
   K7_VOUCHER_AGAIN_SCENE,
+  K7_VOUCHER_RESPIRATOR_SCENE,
   K7_VOUCHER_SCENE,
 } from "./scenes/k7Voucher";
 import {
@@ -48,6 +49,26 @@ import {
 } from "./save/saveFormat";
 import { SaveStore } from "./save/SaveStore";
 import { SaveMenu } from "./save/SaveMenu";
+import { GnatLayer } from "./GnatLayer";
+import {
+  createDroneItem,
+  createGnatItem,
+  DRONE_ITEM_ID,
+  GNAT_ITEM_ID,
+} from "./items/gnat";
+import {
+  biteScene,
+  FALLEN_GNAT_ID,
+  GNAT_FLAGS,
+  GNAT_LINES,
+  GNATS_ID,
+  k7DroneScene,
+  LANDING,
+  MAYA_DRONE_SCENE,
+  MAYA_ID,
+  takePill,
+} from "./scenes/gnats";
+import { MAYA_DRONE_NODES, MAYA_DRONE_TOPICS } from "./dialogues/mayaDrone";
 import { PassersByLayer } from "./PassersByLayer";
 import { PASSERS_BY } from "./passersByLines";
 import type { PasserBy } from "./navigation/passersby";
@@ -138,6 +159,8 @@ export class Game {
   // Inventory item selection system
   private selectedInventoryItem?: InventoryItem;
 
+  /** The gnats on the street. */
+  private gnats?: GnatLayer;
   /** People walking along the street. */
   private passersBy?: PassersByLayer;
   /** The pointer was last over a passer-by (who may have moved on since). */
@@ -190,6 +213,7 @@ export class Game {
     this.setupCharacter();
     this.setupUI();
     this.setupPassersBy();
+    this.setupGnats();
     this.setupSaving();
     this.startGameLoop();
     if (this.saveStore.hasAny()) this.saveMenu!.open("title");
@@ -676,6 +700,7 @@ export class Game {
               text: "What's wrong with my skin?",
               nextNodeId: "maya_reboot",
             },
+            ...MAYA_DRONE_TOPICS,
             {
               id: "browse_tech",
               text: "What kind of tech are you selling?",
@@ -694,6 +719,7 @@ export class Game {
             },
           ],
         },
+        ...MAYA_DRONE_NODES,
         maya_reboot: {
           id: "maya_reboot",
           npcText:
@@ -965,6 +991,16 @@ export class Game {
         : this.passersBy?.at(position.x, position.y);
     if (passerBy) {
       this.botherPasserBy(passerBy, this.gameState.currentAction as ActionType);
+      return;
+    }
+
+    // Use the meds on himself: take one
+    if (
+      !clickedNPC &&
+      this.selectedInventoryItem?.id === MEDS_ITEM_ID &&
+      this.isOnPlayer(position)
+    ) {
+      this.takeMeds();
       return;
     }
 
@@ -1879,6 +1915,7 @@ export class Game {
     });
 
     this.passersBy?.enterStage(result.stage.id, true);
+    this.syncGnats();
 
     console.log(`Stage transition completed to: ${result.stage.name}`);
     console.log(
@@ -2026,6 +2063,8 @@ export class Game {
     [MEDS_ITEM_ID]: createMedsItem,
     [GOLDEN_KEY_ID]: createGoldenKeyItem,
     [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
+    [GNAT_ITEM_ID]: createGnatItem,
+    [DRONE_ITEM_ID]: createDroneItem,
   };
 
   /** The voucher perks redeemed so far (kept as dialogue flags). */
@@ -2113,9 +2152,17 @@ export class Game {
         if (inventory.getAllItems().some((i) => i.id === itemId)) return;
         inventory.addItem(make());
       },
+      removeItem: (itemId) => this.takeItem(itemId),
+      effect: (id) => {
+        const sprite = this.characterSprite;
+        if (!sprite) return;
+        const neck = { x: sprite.x, y: sprite.y - sprite.height * 0.72 };
+        this.gnats?.play(id, neck);
+      },
       setFlag: (key, value) => {
         this.dialogueManager.setFlag(key, value);
         this.refreshVoucher(); // a voucher flag punches it
+        this.syncGnats(); // a gnat flag lays one out cold
       },
     };
   }
@@ -2125,10 +2172,16 @@ export class Game {
    * "npcId:itemId" (e.g. K-7 redeeming the voucher).
    */
   private readonly giveScenes: Record<string, () => CutsceneScript> = {
-    [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () =>
-      this.voucherRedeemed().includes("chip")
-        ? K7_VOUCHER_AGAIN_SCENE
-        : K7_VOUCHER_SCENE,
+    [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () => {
+      const redeemed = this.voucherRedeemed();
+      if (!redeemed.includes("chip")) return K7_VOUCHER_SCENE;
+      if (redeemed.includes("drone")) return K7_VOUCHER_RESPIRATOR_SCENE;
+      return this.inventorySystem?.hasItem(DRONE_ITEM_ID)
+        ? k7DroneScene(redeemed)
+        : K7_VOUCHER_AGAIN_SCENE;
+    },
+    [`${K7_ID}:${DRONE_ITEM_ID}`]: () => k7DroneScene(this.voucherRedeemed()),
+    [`${MAYA_ID}:${GNAT_ITEM_ID}`]: () => MAYA_DRONE_SCENE,
   };
 
   /**
@@ -2319,6 +2372,13 @@ export class Game {
       this.actionBar.revertColor();
     }
 
+    if (this.reachForGnats(action, object)) {
+      this.pendingAction = undefined;
+      this.actionBar?.unlockFromInteraction();
+      this.revertToWalkAction();
+      return;
+    }
+
     // Check for stage transitions first (for walk actions only)
     const currentStage = this.stageManager.getCurrentStage();
     if (currentStage && action === "walk") {
@@ -2502,6 +2562,9 @@ export class Game {
     const combinationKey = `${item.id}-${object.id}`;
 
     switch (combinationKey) {
+      case `${MEDS_ITEM_ID}-${GNATS_ID}`:
+        responseText = "They won't swallow pills. Only blood. Mine, usually.";
+        break;
       default:
         responseText = `Using the ${item.name.toLowerCase()} with the ${object.name.toLowerCase()} doesn't seem to work.`;
     }
@@ -2517,6 +2580,14 @@ export class Game {
   private handleInventoryClick(slotIndex: number, item?: InventoryItem): void {
     if (item) {
       console.log(`Clicked inventory item: ${item.name} in slot ${slotIndex}`);
+
+      // Use meds, then the meds again: take one
+      if (this.selectedInventoryItem && item.id === MEDS_ITEM_ID) {
+        if (this.selectedInventoryItem.id === MEDS_ITEM_ID) {
+          this.takeMeds();
+          return;
+        }
+      }
 
       // Check if we have a selected item for "use with" functionality
       if (
@@ -2585,6 +2656,11 @@ export class Game {
     item: InventoryItem,
     action: ActionType,
   ): void {
+    if (item.id === MEDS_ITEM_ID && action === "open") {
+      this.takeMeds();
+      return;
+    }
+
     // Get the appropriate response for this inventory item-action combination
     const response = this.actionResponseSystem.getResponse(item.id, action);
 
@@ -2699,6 +2775,7 @@ export class Game {
     // Update NPCs
     this.npcManager.update(currentTime);
     this.updatePassersBy(currentTime);
+    this.gnats?.update(currentTime);
 
     // Animate background effects (neon signs)
     this.stageManager.updateEffects(currentTime);
@@ -2966,6 +3043,98 @@ export class Game {
   /** What the player owns at the start: just the anti-rejection meds. */
   private giveStartingInventory(): void {
     this.inventorySystem?.addItem(createMedsItem());
+  }
+
+  // Gnats (see scenes/gnats.ts)
+
+  private setupGnats(): void {
+    const stage = this.stageManager.getCurrentStage();
+    if (!stage || !this.depthManager) return;
+    this.gnats = new GnatLayer(stage.id, this.depthManager);
+    this.syncGnats();
+  }
+
+  /** Show the gnats, and the one asleep on the ground, where they belong. */
+  private syncGnats(): void {
+    const stage = this.stageManager.getCurrentStage();
+    const down = this.dialogueManager.getFlag(GNAT_FLAGS.down) === true;
+    this.gnats?.sync(stage?.id, down);
+
+    const there = this.objectManager.getObject(FALLEN_GNAT_ID) !== undefined;
+    const wanted = down && this.objectManager.getObject(GNATS_ID) !== undefined;
+    if (there && !wanted) {
+      this.objectManager.clearHover();
+      this.objectManager.removeObject(FALLEN_GNAT_ID);
+    } else if (!there && wanted) {
+      this.objectManager.addObject({
+        id: FALLEN_GNAT_ID,
+        name: "sleeping gnat",
+        position: { x: LANDING.x - 26, y: LANDING.y - 38 },
+        width: 52,
+        height: 42,
+        description: "A gnat, asleep",
+        defaultAction: "get",
+      });
+    }
+  }
+
+  /** Reaching for the gnats, or the fallen one; false if it's neither. */
+  private reachForGnats(
+    action: ActionType,
+    object: InteractiveObject,
+  ): boolean {
+    if (action === "look" || action === "talk") return false;
+    if (object.id === GNATS_ID) {
+      this.facePlayer("left"); // he stands to the right of them
+      if (this.dialogueManager.getFlag(GNAT_FLAGS.caught) === true) {
+        this.showPlayerSpeech(GNAT_LINES.wary);
+        return true;
+      }
+      const drowsy = this.dialogueManager.getFlag(GNAT_FLAGS.drowsy) === true;
+      void this.playCutscene(biteScene(drowsy));
+      return true;
+    }
+    if (object.id === FALLEN_GNAT_ID && action === "get") {
+      this.characterController?.faceTowards(object.getCenter());
+      const pickUp = () => {
+        if (!this.inventorySystem?.addItem(createGnatItem())) return;
+        this.dialogueManager.setFlag(GNAT_FLAGS.down, false);
+        this.syncGnats();
+        this.showPlayerSpeech(GNAT_LINES.pickUp);
+        this.autosaveDue = true;
+      };
+      this.characterController?.playReach("reachLow", pickUp);
+      return true;
+    }
+    return false;
+  }
+
+  /** He takes a pill. (The bottle never runs out.) */
+  private takeMeds(): void {
+    this.cancelPlayerActions();
+    const { line, drowsy } = takePill((key) =>
+      this.dialogueManager.getFlag(key),
+    );
+    this.dialogueManager.setFlag(GNAT_FLAGS.drowsy, drowsy);
+    this.showPlayerSpeech(line);
+    this.autosaveDue = true;
+  }
+
+  private isOnPlayer({ x, y }: Position): boolean {
+    const sprite = this.characterSprite;
+    if (!sprite) return false;
+    return (
+      Math.abs(x - sprite.x) < sprite.width * 0.25 &&
+      y < sprite.y &&
+      y > sprite.y - sprite.height * 0.95
+    );
+  }
+
+  private takeItem(itemId: string): void {
+    const inventory = this.inventorySystem;
+    if (!inventory) return;
+    const left = inventory.getAllItems().filter((i) => i.id !== itemId);
+    if (inventory.hasItem(itemId)) inventory.setItems(left);
   }
 
   // Passers-by (see navigation/passersby.ts)

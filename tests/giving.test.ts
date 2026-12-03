@@ -17,7 +17,13 @@ test("anything else gets the default refusal from the player", () => {
 });
 
 test("every reaction is for an item the player can hold, and says something", () => {
-  const items = new Set([MEDS_ITEM_ID, VOUCHER_ITEM_ID, "golden-key"]);
+  const items = new Set([
+    MEDS_ITEM_ID,
+    VOUCHER_ITEM_ID,
+    "golden-key",
+    "dozy-gnat",
+    "mini-drone",
+  ]);
   for (const [npc, byItem] of Object.entries(GIVE_REACTIONS)) {
     for (const [item, reaction] of Object.entries(byItem)) {
       assert.ok(items.has(item), `${npc}: unknown item ${item}`);

@@ -62,6 +62,13 @@ test("K-7 scans the player, chips him and punches the voucher; no item", async (
     `${K7_ID}: ${L.tagged}`,
     `player: ${L.pet}`,
     `${K7_ID}: ${L.punch}`,
+    `player: ${L.others}`,
+    `${K7_ID}: ${L.transit}`,
+    `${K7_ID}: ${L.courier}`,
+    `${K7_ID}: ${L.recalled}`,
+    `player: ${L.soWhere}`,
+    `${K7_ID}: ${L.forbidden}`,
+    `player: ${L.thanks}`,
     `flag ${CHIP_FLAG}`, // end: already done, harmless
   ]);
   assert.equal(CHIP_FLAG, voucherFlag("chip"));
@@ -79,9 +86,10 @@ test("skipping K-7's scene still chips the player", async () => {
   assert.equal(items.size, 0);
 });
 
-test("given again, K-7 says the rest aren't available yet", async () => {
+test("given again, K-7 repeats both hints", async () => {
   const { h, log, items } = host();
   await runCutscene(h, K7_VOUCHER_AGAIN_SCENE);
   assert.deepEqual(log, [`${K7_ID}: ${K7_VOUCHER_LINES.again}`]);
+  assert.match(K7_VOUCHER_LINES.again, /courier.*bar.*Maya/);
   assert.equal(items.size, 0);
 });
