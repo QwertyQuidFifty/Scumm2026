@@ -220,6 +220,18 @@ export class StageManager {
         ["cryptic-door", { x: 896, y: 713 }], // Right side of the street below bar entrance (673 + 40)
         ["city-in-distance", { x: 470, y: 616 }], // City in distance, on street (576 + 40)
       ]),
+      passersBy: {
+        far: { x: 477, y: 597 }, // where the road runs out of sight
+        frontY: 740,
+        lanes: { minX: 200, maxX: 570 }, // clear of Maya and the bouncer
+        exitY: 1040,
+        perspective: {
+          minY: 600,
+          maxY: 740,
+          minScale: 50 / 144,
+          maxScale: 236 / 144,
+        },
+      },
       perspectiveScale: {
         minY: 600, // At bar door position (background)
         maxY: 740, // Front edge of the walkable floor

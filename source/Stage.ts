@@ -1,6 +1,7 @@
 import { Position } from "./types";
 import { InteractiveObjectData } from "./InteractiveObject";
 import { NPCData } from "./NPC";
+import type { StreetPath } from "./navigation/passersby";
 
 export interface PerspectiveScale {
   minY: number; // Y coordinate for minimum scale (background/far)
@@ -41,6 +42,8 @@ export interface Stage {
   interactionPoints?: Map<string, Position>; // objectId -> interaction position
   perspectiveScale?: PerspectiveScale; // Optional perspective scaling configuration
   perspectiveMovement?: PerspectiveMovement; // Optional perspective movement configuration
+  /** People walk through, along this path, without stopping. */
+  passersBy?: StreetPath;
   /** Things that make noises now and then (sound captions). */
   ambientSources?: AmbientSource[];
 }

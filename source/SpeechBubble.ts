@@ -109,6 +109,11 @@ export class SpeechBubble extends Container {
     }
   }
 
+  /** Whether this particular line is on screen. */
+  isShowingLine(line: string): boolean {
+    return this.isVisible && this.speechText.text === line;
+  }
+
   isShowing(): boolean {
     return this.isVisible;
   }
