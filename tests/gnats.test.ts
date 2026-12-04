@@ -22,10 +22,13 @@ import {
   biteScene,
   BITE_EFFECT,
   DOZE_EFFECT,
+  DRONE_EFFECT,
   GNAT_FLAGS,
   k7DroneScene,
   K7_DRONE_LINES,
+  MAYA_DRONE_LINES,
   MAYA_DRONE_SCENE,
+  TEST_SPOTS,
   takePill,
 } from "../src/scenes/gnats.ts";
 import { buildDroneArt, buildGnatArt } from "../src/sprites/gnatArt.ts";
@@ -37,6 +40,7 @@ async function play(script: CutsceneScript, held: string[] = [], skip = false) {
   const items = new Set(held);
   const effects: string[] = [];
   const said: string[] = [];
+  const walks: string[] = [];
   const nothing = () => {};
   const host: CutsceneHost = {
     setInputLocked: nothing,
@@ -46,12 +50,12 @@ async function play(script: CutsceneScript, held: string[] = [], skip = false) {
     npcSay: (_id, line) => said.push(line),
     voiceSay: (line) => said.push(line),
     hideSpeech: nothing,
-    walkPlayer: nothing,
+    walkPlayer: (path) => walks.push(`player ${JSON.stringify(path.at(-1))}`),
     isPlayerMoving: () => false,
     stopPlayer: nothing,
     placePlayer: nothing,
     facePlayer: nothing,
-    walkNpc: nothing,
+    walkNpc: (id, to) => walks.push(`${id} ${JSON.stringify(to)}`),
     isNpcMoving: () => false,
     showOverlay: nothing,
     hideOverlay: nothing,
@@ -64,7 +68,7 @@ async function play(script: CutsceneScript, held: string[] = [], skip = false) {
   const run = runCutscene(host, script, (c) => (cut = c));
   if (skip) cut!.skip();
   await run;
-  return { flags, items: [...items], effects, said };
+  return { flags, items: [...items], effects, said, walks };
 }
 
 test("sober, the gnat bites and gets away: nothing changes", async () => {
@@ -158,4 +162,19 @@ test("the gnat and drone icons are whole grids that fit a slot", () => {
   }
   assert.equal(createGnatItem().id, GNAT_ITEM_ID);
   assert.equal(createDroneItem().id, DRONE_ITEM_ID);
+});
+
+test("Maya switches moth mode off, then they both try the drone on the swarm", async () => {
+  const { effects, said, walks } = await play(MAYA_DRONE_SCENE, [GNAT_ITEM_ID]);
+  assert.match(said.join(" "), /moth mode off/);
+  assert.ok(said.includes(MAYA_DRONE_LINES.pocket));
+  assert.ok(!/drunk|sideways/.test(said.join(" ")));
+  assert.deepEqual(walks.sort(), [
+    `player ${JSON.stringify(TEST_SPOTS.player)}`,
+    `street-vendor ${JSON.stringify(TEST_SPOTS.maya)}`,
+  ]);
+  assert.deepEqual(effects, [DRONE_EFFECT]);
+  // Skipped, nobody goes anywhere and nothing flies.
+  const skipped = await play(MAYA_DRONE_SCENE, [GNAT_ITEM_ID], true);
+  assert.deepEqual([skipped.walks, skipped.effects], [[], []]);
 });

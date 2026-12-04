@@ -38,7 +38,7 @@ Before he can do anything else he needs the basics. The voucher covers three:
 
 1. **An ID chip.** A generic public ID, enough to get around in public. K-7 injects it as soon as he gives it the voucher, tagging him like an animal. Without it the bouncer won't let him into the bar.
 2. **A respirator.** The air out here is horrible. K-7 can't hand it over: its courier went into the bar nine days ago, hid, and never came out. *(The quest itself comes later. The item and its icon exist already.)*
-3. **A mini drone.** It intercepts the "gnats", tiny drones that bite people and draw their blood to identify them. Luckily they were designed to pass for real bugs, so they can't leave a light to report home. K-7's were recalled after they joined the gnats. K-7 is forbidden to recommend Maya instead, and does so anyway. The player takes his drowsy meds and lets a gnat bite him; it falls asleep, Maya rewires it into his drone, and K-7 takes the credit.
+3. **A mini drone.** It intercepts the "gnats", tiny drones that bite people and draw their blood to identify them. Luckily they were designed to pass for real bugs, so they can't leave a light to report home. K-7's were recalled after they joined the gnats. K-7 is forbidden to recommend Maya instead, and does so anyway. The player takes his drowsy meds and lets a gnat bite him; it falls asleep, and Maya rewires it into his drone, switching off its "moth mode". They try it out on the swarm and it shoots one down; she tells him to keep it in his front pocket. K-7 takes the credit.
 
 The voucher stays with him and is punched as each one is redeemed.
 

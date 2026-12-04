@@ -5,8 +5,8 @@
  * player: they were built to pass for real bugs, so they can't leave the
  * light, and nobody ever gets the report. They are too quick to grab,
  * unless he has taken his drowsy meds first: then the one that bites him
- * falls asleep. Maya turns it into a drone (and turns the fault off), and
- * K-7 punches the voucher for it.
+ * falls asleep. Maya turns it into a drone (and turns the fault off), they
+ * try it out on the swarm, and K-7 punches the voucher for it.
  *
  * Where it has got to is kept in flags, so it is saved with the game.
  * No runtime dependencies, so it can be checked in Node.
@@ -38,9 +38,14 @@ export const LANDING = { x: 335, y: 676 };
 /** What the gnats layer draws when a scene asks. */
 export const BITE_EFFECT = "gnat-bite";
 export const DOZE_EFFECT = "gnat-doze";
+/** The new drone's test flight: out of his pocket, and one gnat less. */
+export const DRONE_EFFECT = "drone-test";
 /** How long each takes, start to finish. */
 export const BITE_MS = 2800;
 export const DOZE_MS = 3600;
+export const DRONE_MS = 3600;
+/** When, in the test flight, the drone fires. */
+export const ZAP_MS = 1500;
 /** When, in either, the needle goes in. */
 export const STING_MS = 600;
 
@@ -62,16 +67,19 @@ export const MAYA_DRONE_LINES = {
   look: "Is that a whole gnat? Alive? Nobody catches those! How did you do it?",
   how: "It drank me and passed out.",
   work: "I've had dates like that. Hold my soldering iron.",
-  snip: "Wipe your blood off its drive... snip the snitch wire... there. It's yours.",
-  moth: "It's flying straight at that sign.",
-  fix: "Oh, moth mode! They're built to pass for real bugs, so they can't resist a light. Off it goes.",
-  wobble: "Now it's flying sideways.",
-  still: "It's still a bit drunk on you. It'll wear off. Probably.",
+  snip: "Wipe your blood off its drive... snip the snitch wire... and moth mode off, or it'll stare at that sign forever. There. It's yours.",
+  test: "Come on. Let's see if it bites back.",
+  go: "Go get 'em, little guy.",
+  zap: "TARGET: GNAT. *PEW*",
+  hit: "Ha! One less snitch on this street.",
+  pocket:
+    "Keep it in your front pocket. Anything buzzes at you, it buzzes back.",
+  ok: "Front pocket. Got it.",
 } as const;
 
 export const K7_DRONE_LINES = {
   first: "Item one comes first. Please present your voucher.",
-  detect: "Scanning. One mini drone, handmade, slightly drunk.",
+  detect: "Scanning. One mini drone, handmade, one confirmed kill.",
   credit: "I am pleased with how well I have provided this drone.",
   you: "You? You didn't do anything!",
   punch: "I did not mention Maya. Repeatedly. Punching voucher.",
@@ -102,7 +110,18 @@ export function biteScene(drowsy: boolean): CutsceneScript {
 /** Where gnat captions go: over the swarm. */
 const GNAT_VOICE = { x: SWARM.x, y: SWARM.y - 60 };
 
-/** Give Maya the gnat: she makes the drone. */
+/** Where they stand to try the drone out: either side of the swarm. */
+export const TEST_SPOTS = {
+  player: { x: 410, y: 676 },
+  maya: { x: 225, y: 695 },
+};
+/** Where the drone's caption goes: just off the swarm, on his side. */
+const DRONE_VOICE = { x: SWARM.x + 60, y: SWARM.y - 50 };
+
+/**
+ * Give Maya the gnat: she makes the drone, and they try it out on the
+ * swarm. She stays there until he leaves the street.
+ */
 export const MAYA_DRONE_SCENE: CutsceneScript = {
   name: "maya-drone",
   async play(cut) {
@@ -113,10 +132,19 @@ export const MAYA_DRONE_SCENE: CutsceneScript = {
     cut.give(GNAT_ITEM_ID);
     await cut.npcSay(MAYA_ID, L.snip);
     cut.receive(DRONE_ITEM_ID);
-    await cut.say(L.moth);
-    await cut.npcSay(MAYA_ID, L.fix);
-    await cut.say(L.wobble);
-    await cut.npcSay(MAYA_ID, L.still);
+    await cut.npcSay(MAYA_ID, L.test);
+    await Promise.all([
+      cut.walk([TEST_SPOTS.player]),
+      cut.npcWalk(MAYA_ID, TEST_SPOTS.maya),
+    ]);
+    cut.face("left");
+    await cut.say(L.go);
+    cut.effect(DRONE_EFFECT);
+    await cut.wait(ZAP_MS);
+    await cut.voice(L.zap, DRONE_VOICE, 0x45e6e6);
+    await cut.npcSay(MAYA_ID, L.hit);
+    await cut.npcSay(MAYA_ID, L.pocket);
+    await cut.say(L.ok);
   },
   end(host) {
     host.removeItem(GNAT_ITEM_ID);

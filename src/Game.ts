@@ -59,6 +59,7 @@ import {
 import {
   biteScene,
   FALLEN_GNAT_ID,
+  DRONE_EFFECT,
   GNAT_FLAGS,
   GNAT_LINES,
   GNATS_ID,
@@ -92,7 +93,12 @@ import { PerspectiveScaler } from "./PerspectiveScaler";
 import { NPCManager } from "./NPCManager";
 import { NPC } from "./NPC";
 import { DepthManager } from "./DepthManager";
-import { DialogueManager, DialogueTree, DialogueNode } from "./DialogueTree";
+import {
+  DialogueManager,
+  DialogueTree,
+  DialogueNode,
+  DialogueResponse,
+} from "./DialogueTree";
 import { DialogueUI } from "./DialogueUI";
 import { lightAt, lightingForStage } from "./effects/lighting";
 
@@ -686,9 +692,31 @@ export class Game {
     };
 
     // Maya (Street Vendor) dialogue tree
+    const MAYA_SKIN_ASKED = "maya_skin_asked";
+    /** What you can raise with Maya, besides your skin. */
+    const mayaTopics: DialogueResponse[] = [
+      ...MAYA_DRONE_TOPICS,
+      {
+        id: "browse_tech",
+        text: "What kind of tech are you selling?",
+        nextNodeId: "maya_tech_catalog",
+      },
+      {
+        id: "ask_about_key",
+        text: "Is this your key I found on the ground over there?",
+        nextNodeId: "maya_key_response",
+        conditions: [{ type: "inventory", key: "golden-key" }],
+      },
+      {
+        id: "not_buying",
+        text: "Just browsing, thanks.",
+        nextNodeId: "maya_browsing_response",
+      },
+    ];
     const mayaTree: DialogueTree = {
       npcId: "street-vendor",
       startNodeId: "maya_greeting",
+      returnNodeId: "maya_hello", // the skin remark is for the first meeting
       nodes: {
         maya_greeting: {
           id: "maya_greeting",
@@ -699,24 +727,25 @@ export class Game {
               id: "ask_skin",
               text: "What's wrong with my skin?",
               nextNodeId: "maya_reboot",
+              setFlag: { key: MAYA_SKIN_ASKED, value: true },
             },
-            ...MAYA_DRONE_TOPICS,
+            ...mayaTopics,
+          ],
+        },
+        maya_hello: {
+          id: "maya_hello",
+          npcText: "Smoothskin's back! Still got rare tech, if you're buying.",
+          responses: [
             {
-              id: "browse_tech",
-              text: "What kind of tech are you selling?",
-              nextNodeId: "maya_tech_catalog",
+              id: "ask_skin_later",
+              text: "What did you mean about my skin?",
+              nextNodeId: "maya_reboot",
+              setFlag: { key: MAYA_SKIN_ASKED, value: true },
+              conditions: [
+                { type: "flag", key: MAYA_SKIN_ASKED, value: undefined },
+              ],
             },
-            {
-              id: "ask_about_key",
-              text: "Is this your key I found on the ground over there?",
-              nextNodeId: "maya_key_response",
-              conditions: [{ type: "inventory", key: "golden-key" }],
-            },
-            {
-              id: "not_buying",
-              text: "Just browsing, thanks.",
-              nextNodeId: "maya_browsing_response",
-            },
+            ...mayaTopics,
           ],
         },
         ...MAYA_DRONE_NODES,
@@ -2156,8 +2185,10 @@ export class Game {
       effect: (id) => {
         const sprite = this.characterSprite;
         if (!sprite) return;
-        const neck = { x: sprite.x, y: sprite.y - sprite.height * 0.72 };
-        this.gnats?.play(id, neck);
+        // The bites go for his neck; the drone comes out of his pocket.
+        const high = id === DRONE_EFFECT ? 0.55 : 0.72;
+        const at = { x: sprite.x, y: sprite.y - sprite.height * high };
+        this.gnats?.play(id, at);
       },
       setFlag: (key, value) => {
         this.dialogueManager.setFlag(key, value);
@@ -3058,7 +3089,8 @@ export class Game {
   private syncGnats(): void {
     const stage = this.stageManager.getCurrentStage();
     const down = this.dialogueManager.getFlag(GNAT_FLAGS.down) === true;
-    this.gnats?.sync(stage?.id, down);
+    const drone = this.dialogueManager.getFlag(GNAT_FLAGS.drone) === true;
+    this.gnats?.sync(stage?.id, down, drone);
 
     const there = this.objectManager.getObject(FALLEN_GNAT_ID) !== undefined;
     const wanted = down && this.objectManager.getObject(GNATS_ID) !== undefined;

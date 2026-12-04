@@ -11,6 +11,7 @@ export function checkDialogueTree(name: string, tree: DialogueTree): void {
       assert.equal(node.id, key);
     }
     assert.ok(tree.nodes[tree.startNodeId]);
+    if (tree.returnNodeId) assert.ok(tree.nodes[tree.returnNodeId]);
   });
 
   test(`${name}: every response leads to a node that exists`, () => {
@@ -25,7 +26,7 @@ export function checkDialogueTree(name: string, tree: DialogueTree): void {
 
   test(`${name}: every node can be reached from the start`, () => {
     const seen = new Set<string>();
-    const queue = [tree.startNodeId];
+    const queue = [tree.startNodeId, tree.returnNodeId ?? tree.startNodeId];
     while (queue.length) {
       const id = queue.shift()!;
       if (seen.has(id)) continue;

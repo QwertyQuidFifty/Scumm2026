@@ -26,7 +26,7 @@ export function createDroneItem(): InventoryItem {
     id: DRONE_ITEM_ID,
     name: "Mini Drone",
     description:
-      "My own mini drone. It chases gnats, when it can fly in a straight line.",
+      "My own mini drone. It lives in my front pocket and shoots gnats.",
     color: 0x45e6e6,
     icon: "DRONE",
     iconArt: buildDroneArt(4),
