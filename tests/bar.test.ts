@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { COURIER_RESPONSES } from "../src/scenes/courierResponses.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -77,7 +78,8 @@ test("click areas match the picture and sit inside the room", () => {
 
 test("everything in the bar has something to say when looked at", () => {
   for (const object of stage.objects) {
-    assert.ok(BAR_RESPONSES[object.id]?.look, `${object.id} look`);
+    const lines = BAR_RESPONSES[object.id] ?? COURIER_RESPONSES[object.id];
+    assert.ok(lines?.look, `${object.id} look`);
   }
 });
 

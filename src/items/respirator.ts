@@ -1,7 +1,6 @@
 /**
  * The respirator: the second of the voucher's three basic cybernetics.
- * Nothing hands it over yet (that needs a quest, later); the item and its
- * icon are ready for when something does.
+ * It's in the courier's crate on the street (see scenes/courier.ts).
  */
 import type { InventoryItem } from "../InventorySystem";
 import { buildRespiratorArt } from "../sprites/respiratorArt.ts";

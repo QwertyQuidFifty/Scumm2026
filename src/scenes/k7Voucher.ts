@@ -7,7 +7,7 @@
  * inventory: the chip is in him. Then K-7 explains why it can't hand over
  * the other two: the respirator's courier went into the bar and never came
  * out, and the drones were recalled (Maya may help, though K-7 can't say
- * so). Given again, K-7 repeats both hints.
+ * so). Given again, K-7 says where things stand (scenes/courier.ts).
  *
  * No runtime dependencies, so it can be checked in Node.
  */
@@ -41,10 +41,6 @@ export const K7_VOUCHER_LINES = {
   forbidden:
     "I am forbidden to recommend other sellers. I am therefore not saying 'Maya, outside, pink hair'.",
   thanks: "Thanks for not saying it.",
-  again:
-    "Item one: redeemed. Item two: the courier is still in the bar. Item three: I am still not saying 'Maya'.",
-  againNoDrone:
-    "Items one and three: redeemed. Item two: the courier is still in the bar.",
 };
 
 /** K-7 redeems the voucher's first punch: it chips the player. */
@@ -72,22 +68,4 @@ export const K7_VOUCHER_SCENE: CutsceneScript = {
   end(host) {
     host.setFlag(CHIP_FLAG, true);
   },
-};
-
-/** Giving K-7 the voucher once the chip and the drone are redeemed. */
-export const K7_VOUCHER_RESPIRATOR_SCENE: CutsceneScript = {
-  name: "k7-voucher-respirator",
-  async play(cut) {
-    await cut.npcSay(K7_ID, K7_VOUCHER_LINES.againNoDrone);
-  },
-  end() {},
-};
-
-/** Giving K-7 the voucher once the chip has been redeemed. */
-export const K7_VOUCHER_AGAIN_SCENE: CutsceneScript = {
-  name: "k7-voucher-again",
-  async play(cut) {
-    await cut.npcSay(K7_ID, K7_VOUCHER_LINES.again);
-  },
-  end() {},
 };

@@ -18,6 +18,7 @@ import {
   artRowBottom,
   type ArtRect,
 } from "./barLayout.ts";
+import { DRYER_SOCKET_ID, SOCKET_AT } from "../scenes/courier.ts";
 
 export const BAR_STAGE_ID = "bar";
 
@@ -138,6 +139,15 @@ export function createBarStage(): Stage {
         "The restroom",
         "open",
       ),
+      {
+        id: DRYER_SOCKET_ID,
+        name: "service socket",
+        position: { x: SOCKET_AT.x - 6, y: SOCKET_AT.y - 6 },
+        width: 36,
+        height: 52,
+        description: "The hand dryer's service socket",
+        defaultAction: "use",
+      },
     ],
     characterStartPosition: BAR_ARRIVAL,
     interactionPoints: new Map([
@@ -150,6 +160,7 @@ export function createBarStage(): Stage {
       ["big-window", infront(L.bigWindow)],
       ["booths", infront(L.booths)],
       ["restroom-door", infront(L.restroom)],
+      [DRYER_SOCKET_ID, { x: SOCKET_AT.x + 4, y: BAR_FLOOR_TOP + 12 }],
     ]),
     perspectiveScale: {
       // A side-on room: a little smaller at the back of the floor.

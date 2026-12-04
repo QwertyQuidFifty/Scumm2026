@@ -8,7 +8,6 @@ import {
 import {
   CHIP_FLAG,
   K7_ID,
-  K7_VOUCHER_AGAIN_SCENE,
   K7_VOUCHER_LINES,
   K7_VOUCHER_SCENE,
 } from "../src/scenes/k7Voucher.ts";
@@ -83,13 +82,5 @@ test("skipping K-7's scene still chips the player", async () => {
   cut!.skip();
   await run;
   assert.equal(flags.get("voucher_chip"), true);
-  assert.equal(items.size, 0);
-});
-
-test("given again, K-7 repeats both hints", async () => {
-  const { h, log, items } = host();
-  await runCutscene(h, K7_VOUCHER_AGAIN_SCENE);
-  assert.deepEqual(log, [`${K7_ID}: ${K7_VOUCHER_LINES.again}`]);
-  assert.match(K7_VOUCHER_LINES.again, /courier.*bar.*Maya/);
   assert.equal(items.size, 0);
 });

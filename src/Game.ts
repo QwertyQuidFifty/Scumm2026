@@ -14,13 +14,27 @@ import {
   BOUNCER_REFUSE_SCENE,
   BOUNCER_SCAN_SCENE,
 } from "./scenes/bouncerDoor";
+import { CHIP_FLAG, K7_ID, K7_VOUCHER_SCENE } from "./scenes/k7Voucher";
 import {
-  CHIP_FLAG,
-  K7_ID,
-  K7_VOUCHER_AGAIN_SCENE,
-  K7_VOUCHER_RESPIRATOR_SCENE,
-  K7_VOUCHER_SCENE,
-} from "./scenes/k7Voucher";
+  COURIER_FLAGS,
+  COURIER_ID_SCENE,
+  courierOverlays,
+  CRATE_ID,
+  crateScene,
+  DRYER_SOCKET_ID,
+  JOLT_EFFECT,
+  JOLT_MS,
+  k7RespiratorScene,
+  k7StatusLine,
+  PLUG_SCENE,
+  SAMPLE_BOWL_ID,
+  sampleScene,
+  SOCKET_LINES,
+  socketOutcome,
+} from "./scenes/courier";
+import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
+import { COUPLER_ITEM_ID, createCouplerItem } from "./items/coupler";
+import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
 import {
   runCutscene,
   type Cutscene,
@@ -64,6 +78,7 @@ import {
   GNAT_LINES,
   GNATS_ID,
   k7DroneScene,
+  k7Says,
   LANDING,
   MAYA_DRONE_SCENE,
   MAYA_ID,
@@ -1945,6 +1960,7 @@ export class Game {
 
     this.passersBy?.enterStage(result.stage.id, true);
     this.syncGnats();
+    this.syncCourier();
 
     console.log(`Stage transition completed to: ${result.stage.name}`);
     console.log(
@@ -2094,6 +2110,8 @@ export class Game {
     [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
     [GNAT_ITEM_ID]: createGnatItem,
     [DRONE_ITEM_ID]: createDroneItem,
+    [COUPLER_ITEM_ID]: createCouplerItem,
+    [RESPIRATOR_ITEM_ID]: createRespiratorItem,
   };
 
   /** The voucher perks redeemed so far (kept as dialogue flags). */
@@ -2185,6 +2203,10 @@ export class Game {
       effect: (id) => {
         const sprite = this.characterSprite;
         if (!sprite) return;
+        if (id === JOLT_EFFECT) {
+          this.joltPlayer();
+          return;
+        }
         // The bites go for his neck; the drone comes out of his pocket.
         const high = id === DRONE_EFFECT ? 0.55 : 0.72;
         const at = { x: sprite.x, y: sprite.y - sprite.height * high };
@@ -2194,6 +2216,7 @@ export class Game {
         this.dialogueManager.setFlag(key, value);
         this.refreshVoucher(); // a voucher flag punches it
         this.syncGnats(); // a gnat flag lays one out cold
+        this.syncCourier(); // a courier flag opens the crate
       },
     };
   }
@@ -2206,12 +2229,17 @@ export class Game {
     [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () => {
       const redeemed = this.voucherRedeemed();
       if (!redeemed.includes("chip")) return K7_VOUCHER_SCENE;
-      if (redeemed.includes("drone")) return K7_VOUCHER_RESPIRATOR_SCENE;
-      return this.inventorySystem?.hasItem(DRONE_ITEM_ID)
-        ? k7DroneScene(redeemed)
-        : K7_VOUCHER_AGAIN_SCENE;
+      // Carrying something to redeem: that's what the voucher is for.
+      const has = (id: string) => this.inventorySystem?.hasItem(id) ?? false;
+      if (has(DRONE_ITEM_ID) && !redeemed.includes("drone"))
+        return k7DroneScene(redeemed);
+      if (has(RESPIRATOR_ITEM_ID) && !redeemed.includes("respirator"))
+        return k7RespiratorScene(redeemed);
+      return k7Says(k7StatusLine(redeemed));
     },
     [`${K7_ID}:${DRONE_ITEM_ID}`]: () => k7DroneScene(this.voucherRedeemed()),
+    [`${K7_ID}:${RESPIRATOR_ITEM_ID}`]: () =>
+      k7RespiratorScene(this.voucherRedeemed()),
     [`${MAYA_ID}:${GNAT_ITEM_ID}`]: () => MAYA_DRONE_SCENE,
   };
 
@@ -2403,7 +2431,10 @@ export class Game {
       this.actionBar.revertColor();
     }
 
-    if (this.reachForGnats(action, object)) {
+    if (
+      this.reachForGnats(action, object) ||
+      this.useCourierThing(action, object)
+    ) {
       this.pendingAction = undefined;
       this.actionBar?.unlockFromInteraction();
       this.revertToWalkAction();
@@ -2590,6 +2621,15 @@ export class Game {
     // In a full game, this would have specific logic for each combination
 
     let responseText;
+    if (object.id === DRYER_SOCKET_ID) {
+      if (item.id === COUPLER_ITEM_ID) {
+        void this.playCutscene(PLUG_SCENE);
+        return;
+      }
+      this.showPlayerSpeech(SOCKET_LINES.wrongItem);
+      return;
+    }
+
     const combinationKey = `${item.id}-${object.id}`;
 
     switch (combinationKey) {
@@ -3169,6 +3209,82 @@ export class Game {
     if (inventory.hasItem(itemId)) inventory.setItems(left);
   }
 
+  // The courier puzzle (see scenes/courier.ts)
+
+  /** Show the crate, shut or open, and the coupler in its socket. */
+  private syncCourier(): void {
+    const overlays = this.stageManager.getStageOverlayManager();
+    const flag = (key: string) => this.dialogueManager.getFlag(key);
+    for (const { id, visible } of courierOverlays(flag)) {
+      if (visible) overlays.showOverlay(id);
+      else overlays.hideOverlay(id);
+    }
+  }
+
+  /** The sample bowl, the dryer socket and the crate; false if not those. */
+  private useCourierThing(
+    action: ActionType,
+    object: InteractiveObject,
+  ): boolean {
+    const flag = (key: string) => this.dialogueManager.getFlag(key);
+    const reachThen = (scene: CutsceneScript) => {
+      const controller = this.characterController;
+      if (!controller) return void this.playCutscene(scene);
+      controller.faceTowards(object.getCenter());
+      controller.playReach("reach", () => void this.playCutscene(scene));
+    };
+    const doing = action === "use" || action === "get" || action === "open";
+
+    if (
+      object.id === SAMPLE_BOWL_ID &&
+      (action === "get" || action === "use")
+    ) {
+      const chipped = flag(CHIP_FLAG) === true;
+      reachThen(sampleScene(chipped, flag(COURIER_FLAGS.sample) === true));
+      return true;
+    }
+    if (object.id === DRYER_SOCKET_ID) {
+      const outcome = socketOutcome(flag);
+      if (action === "look" && outcome !== "empty") {
+        this.showPlayerSpeech(COURIER_LATER_LOOKS.plugged);
+        return true;
+      }
+      if (action !== "use" && action !== "get") return false;
+      this.characterController?.faceTowards(object.getCenter());
+      if (outcome === "transfer") reachThen(COURIER_ID_SCENE);
+      else this.showPlayerSpeech(SOCKET_LINES[outcome]);
+      return true;
+    }
+    if (object.id === CRATE_ID) {
+      const open = flag(COURIER_FLAGS.crate) === true;
+      if (action === "look" && open) {
+        this.showPlayerSpeech(COURIER_LATER_LOOKS.crateOpen);
+        return true;
+      }
+      if (!doing || action === "get") return false;
+      reachThen(crateScene(flag));
+      return true;
+    }
+    return false;
+  }
+
+  /** The dryer's roar shakes him about. */
+  private joltPlayer(): void {
+    const sprite = this.characterSprite;
+    if (!sprite) return;
+    const home = sprite.x;
+    const start = performance.now();
+    const shake = () => {
+      if (performance.now() - start >= JOLT_MS) {
+        sprite.x = home;
+        return;
+      }
+      sprite.x = home + (Math.random() < 0.5 ? -3 : 3);
+      setTimeout(shake, 40);
+    };
+    shake();
+  }
+
   // Passers-by (see navigation/passersby.ts)
 
   private setupPassersBy(): void {
@@ -3362,6 +3478,7 @@ export class Game {
       targetFacing: save.facing,
     });
     this.stageManager.getStageOverlayManager().setVisibility(save.overlays);
+    this.syncCourier(); // the flags have the last word
     this.playing = true;
   }
 }

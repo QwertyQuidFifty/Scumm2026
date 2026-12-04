@@ -228,7 +228,7 @@ export const SHOPKEEPER_TREE: DialogueTree = {
     k7_respirator: {
       id: "k7_respirator",
       npcText:
-        "Still in transit. The courier entered the bar nine days ago. I assume the drinks are large.",
+        "Still in transit. The courier entered the bar nine days ago, and his crate is still outside it, locked. I assume the drinks are large.",
       responses: withTopics(
         [
           {
