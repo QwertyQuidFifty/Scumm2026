@@ -115,7 +115,7 @@ import {
   DialogueResponse,
 } from "./DialogueTree";
 import { DialogueUI } from "./DialogueUI";
-import { lightAt, lightingForStage } from "./effects/lighting";
+import { lightForFeet, lightingForStage } from "./effects/lighting";
 
 export class Game {
   private app!: Application;
@@ -2295,7 +2295,10 @@ export class Game {
     if (this.characterSprite) sprites.push(this.characterSprite);
     sprites.push(...(this.passersBy?.getSprites() ?? []));
     for (const sprite of sprites) {
-      sprite.tint = lighting ? lightAt(lighting, sprite.x, sprite.y) : 0xffffff;
+      sprite.tint =
+        lighting && stage
+          ? lightForFeet(lighting, sprite.x, sprite.y, stage.backgroundHeight)
+          : 0xffffff;
     }
   }
 

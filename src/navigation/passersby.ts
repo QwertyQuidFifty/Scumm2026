@@ -1,8 +1,10 @@
 /**
  * Passers-by: people who walk the length of the street and never stop.
  *
- * Each follows a straight line through the street's vanishing point. Going
- * away, they shrink and fade into the dark at the far end; coming nearer,
+ * Each follows a straight line through the street's vanishing point. They
+ * follow the same perspective as the player, so anyone standing at the
+ * same distance is the same size. Going away, past the end of the floor,
+ * they fade into the dark; coming nearer,
  * they walk off past the bottom of the screen. They step around the player.
  *
  * This decides where everyone is; PassersByLayer draws them. No runtime
@@ -24,12 +26,8 @@ export interface StreetPath {
 
 /** Height of a character sprite at scale 1. */
 const SPRITE_HEIGHT_PX = 144;
-/** Below this y, people shrink faster than the floor says, to vanish. */
-const VANISH_Y = 640;
-/** Their size at the far end, as a fraction of what the floor says. */
-const VANISH_SCALE = 0.35;
-/** They fade over this much of the far end. */
-const FADE_PX = 14;
+/** They fade over this much of the far end (beyond the walkable floor). */
+const FADE_PX = 18;
 /** They grow to this much of full size while walking off the bottom. */
 const EXIT_GROWTH = 1.2;
 
@@ -63,12 +61,10 @@ export interface PasserBy {
 
 export function scaleAt(path: StreetPath, y: number): number {
   const { minY, maxY, minScale, maxScale } = path.perspective;
-  const t = Math.max(0, Math.min(1, (y - minY) / (maxY - minY)));
-  const floor = minScale + t * (maxScale - minScale);
-  if (y < VANISH_Y) {
-    const v = Math.max(0, (y - path.far.y) / (VANISH_Y - path.far.y));
-    return floor * (VANISH_SCALE + (1 - VANISH_SCALE) * v);
-  }
+  // The floor's perspective, carried on past its far edge to the end of
+  // the road (still well short of the vanishing point).
+  const t = Math.min(1, (y - minY) / (maxY - minY));
+  const floor = Math.max(0, minScale + t * (maxScale - minScale));
   if (y > path.frontY) {
     const n = Math.min(1, (y - path.frontY) / (path.exitY - path.frontY));
     return floor * (1 + (EXIT_GROWTH - 1) * n);

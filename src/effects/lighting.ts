@@ -67,6 +67,21 @@ export function lightAt(lighting: StageLighting, x: number, y: number): number {
 }
 
 /**
+ * The tint for someone whose feet are at (x, y) in a picture `bottom` units
+ * tall. Feet below the picture (people walking off past the camera) take
+ * the light at its bottom edge, so they don't step out of the zones there
+ * and light up while their heads are still on screen.
+ */
+export function lightForFeet(
+  lighting: StageLighting,
+  x: number,
+  y: number,
+  bottom: number,
+): number {
+  return lightAt(lighting, x, Math.min(y, bottom));
+}
+
+/**
  * The street at night: a cool blue ambient; pink from the HOTEL and BAR
  * signs pooling on the cobbles below them; cyan from the tall signs on
  * the right; the far end and the near corners in shadow.

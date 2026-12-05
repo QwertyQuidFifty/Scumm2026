@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   lightAt,
+  lightForFeet,
   lightingForStage,
   SHOP_LIGHTING,
   STREET_LIGHTING,
@@ -89,4 +90,16 @@ test("lighting never brightens a character past how they were drawn", () => {
       }
     }
   }
+});
+
+test("walking off the bottom of the street, people keep the light at its edge", () => {
+  const edge = lightAt(STREET_LIGHTING, 500, 768);
+  for (let y = 768; y <= 1040; y += 8) {
+    assert.equal(lightForFeet(STREET_LIGHTING, 500, y, 768), edge, `at ${y}`);
+  }
+  // On screen, nothing changes.
+  assert.equal(
+    lightForFeet(STREET_LIGHTING, 500, 700, 768),
+    lightAt(STREET_LIGHTING, 500, 700),
+  );
 });

@@ -67,13 +67,21 @@ test("both directions happen", () => {
   assert.equal(headings.size, 2);
 });
 
-test("they fade and shrink away at the far end, with no sudden jumps", () => {
+test("they fade away at the far end, with no sudden jumps", () => {
   assert.equal(alphaAt(PATH, PATH.far.y), 0);
-  assert.equal(alphaAt(PATH, 660), 1);
-  assert.ok(scaleAt(PATH, PATH.far.y) * 144 < 20);
+  assert.equal(alphaAt(PATH, 620), 1);
   for (let y = PATH.far.y; y < PATH.exitY; y++) {
     const growth = scaleAt(PATH, y + 1) - scaleAt(PATH, y);
     assert.ok(growth >= 0 && growth < 0.03, `at ${y}: ${growth}`);
+  }
+});
+
+test("they are the player's size wherever the player can stand", () => {
+  const { minY, maxY, minScale, maxScale } = PATH.perspective;
+  for (let y = 610; y <= PATH.frontY; y += 5) {
+    const t = Math.min(1, (y - minY) / (maxY - minY));
+    const player = minScale + t * (maxScale - minScale);
+    assert.ok(Math.abs(scaleAt(PATH, y) - player) < 1e-9, `at ${y}`);
   }
 });
 
