@@ -196,17 +196,6 @@ export class ObjectManager {
       ],
     });
 
-    // Add interactive key object that can be picked up
-    this.addObject({
-      id: "golden-key",
-      name: "golden key",
-      position: { x: 500, y: 640 }, // Position on the street - adjusted for background move
-      width: 48, // 16 * 3 scale
-      height: 24, // 8 * 3 scale
-      description: "A shiny golden key that might unlock something important",
-      defaultAction: "get", // Items should be picked up
-    });
-
     console.log(`Initialized ${this.objects.size} interactive objects`);
   }
 

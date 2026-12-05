@@ -6,6 +6,14 @@ import { Stage, StageTransition } from "./Stage";
 import { AssetManager } from "./AssetManager";
 import { ObjectManager } from "./ObjectManager";
 import { KeySprite } from "./KeySprite";
+import { FALLEN_GNAT_ID, GNATS_ID, SWARM } from "./scenes/gnats";
+import {
+  BOWL_FOOT,
+  CRATE,
+  CRATE_ID,
+  CRATE_SIZE,
+  SAMPLE_BOWL_ID,
+} from "./scenes/courier";
 import { NPCManager } from "./NPCManager";
 import { DepthManager } from "./DepthManager";
 import { StageOverlayManager } from "./StageOverlay";
@@ -158,14 +166,25 @@ export class StageManager {
           ],
         },
         {
-          id: "golden-key",
-          name: "golden key",
-          position: { x: 500, y: 640 },
-          width: 48,
-          height: 24,
-          description:
-            "A shiny golden key that might unlock something important",
-          defaultAction: "get",
+          id: CRATE_ID,
+          name: "delivery crate",
+          position: {
+            x: CRATE.x - CRATE_SIZE.w / 2,
+            y: CRATE.y - CRATE_SIZE.h,
+          },
+          width: 78,
+          height: 72,
+          description: "A locked delivery crate on a dolly",
+          defaultAction: "open",
+        },
+        {
+          id: GNATS_ID,
+          name: "gnats",
+          position: { x: SWARM.x - 52, y: SWARM.y - 40 },
+          width: 104,
+          height: 80,
+          description: "A swarm of tiny drones",
+          defaultAction: "look",
         },
       ],
       npcs: [
@@ -211,11 +230,13 @@ export class StageManager {
         },
       ],
       characterStartPosition: { x: 400, y: 690 },
-      keyPosition: { x: 500, y: 640 },
       interactionPoints: new Map([
         ["hotel-sign", { x: 202, y: 657 }], // Near hotel sign, on street (617 + 40)
         ["bar-sign", { x: 689, y: 656 }], // Near bar sign, on street (616 + 40)
         ["building-entrance", { x: 108, y: 686 }], // Near building entrance, on street (646 + 40)
+        [GNATS_ID, { x: 410, y: 676 }], // Beside the swarm
+        [FALLEN_GNAT_ID, { x: 395, y: 680 }],
+        [CRATE_ID, { x: CRATE.x - 22, y: CRATE.y + 14 }], // on the floor, in front
         ["bar-door", STREET_BAR_DOOR_SPOT], // On the street in front of the bar door
         ["cryptic-door", { x: 896, y: 713 }], // Right side of the street below bar entrance (673 + 40)
         ["city-in-distance", { x: 470, y: 616 }], // City in distance, on street (576 + 40)
@@ -274,6 +295,15 @@ export class StageManager {
           polygon: SHOP_EXIT_POLYGON, // shared with the closed-door art
         },
         {
+          id: SAMPLE_BOWL_ID,
+          name: "free samples",
+          position: { x: BOWL_FOOT.x - 32, y: BOWL_FOOT.y - 34 },
+          width: 64,
+          height: 36,
+          description: "A bowl of free samples",
+          defaultAction: "get",
+        },
+        {
           id: "stool-small",
           name: "small stool",
           position: { x: 500, y: 650 }, // Match overlay position
@@ -304,6 +334,7 @@ export class StageManager {
             "My sensors indicate you require an upgrade.",
             "Credits and vouchers accepted. Excuses are not legal tender.",
             "Please do not touch the merchandise. It bites.",
+            "Free samples on the counter. One per customer. Customers have ID.",
           ],
           defaultAction: "talk",
           spriteType: "android",
@@ -317,6 +348,7 @@ export class StageManager {
       interactionPoints: new Map([
         ["exit-door", { x: 850, y: 620 }], // Near the exit door, within walkable area
         ["stool-small", { x: 500, y: 680 }], // In front of the stool, within walkable area
+        [SAMPLE_BOWL_ID, { x: 640, y: 625 }], // at the counter's right end
       ]),
       obstacles: [STOOL_FOOTPRINT], // Walk around the stool's legs
       perspectiveScale: {

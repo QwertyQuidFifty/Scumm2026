@@ -19,7 +19,10 @@ export class DialogueUI {
   private readonly textColor = 0xffffff;
   private readonly selectedTextColor = 0xffff00;
 
+  private readonly gameHeight: number;
+
   constructor(_gameWidth: number, gameHeight: number) {
+    this.gameHeight = gameHeight;
     this.container = new Container();
 
     // Create background
@@ -188,6 +191,13 @@ export class DialogueUI {
       this.responses.length * this.responseHeight + this.padding * 2,
       60,
     );
+
+    // Long lists start higher up, so the last choice stays on screen.
+    const usual =
+      this.gameHeight -
+      (this.maxResponses * this.responseHeight + this.padding * 2) -
+      40;
+    this.container.y = Math.min(usual, this.gameHeight - height);
 
     this.background.clear();
 

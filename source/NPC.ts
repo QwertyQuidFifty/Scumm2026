@@ -68,9 +68,13 @@ export class NPC {
   private facingDirection: Direction; // Which direction this NPC faces
   /** Says ambientLines now and then (undefined if the NPC has none). */
   private chatter?: AmbientChatter;
+  /** Where the stage put them. */
+  private readonly home: Position;
 
   constructor(data: NPCData, sprites: CharacterSprites) {
-    this.data = data;
+    // A copy, so walking about doesn't move them in the stage's own list.
+    this.data = { ...data, position: { ...data.position } };
+    this.home = { ...data.position };
     this.sprites = sprites;
     this.facingDirection = data.facingDirection || "down"; // Use specified direction or default to down
     this.idle = new IdleAnimator(NPC_IDLE, seedFrom(data.id));
@@ -154,13 +158,14 @@ export class NPC {
     return this.data.defaultAction || "talk";
   }
 
+  /** Where the player stands to deal with them; it moves when they do. */
   getInteractionPoint(): Position {
-    return (
-      this.data.interactionPoint || {
-        x: this.sprite.x,
-        y: this.sprite.y + 30, // Default: stand slightly below NPC
-      }
-    );
+    const point = this.data.interactionPoint;
+    if (!point) return { x: this.sprite.x, y: this.sprite.y + 30 }; // just below
+    return {
+      x: point.x + this.sprite.x - this.home.x,
+      y: point.y + this.sprite.y - this.home.y,
+    };
   }
 
   // Get available dialogues

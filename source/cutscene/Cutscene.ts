@@ -43,6 +43,10 @@ export interface CutsceneHost {
   hideOverlay(id: string): void;
   /** Put an item in the player's inventory (no-op if it is already there). */
   addItem(itemId: string): void;
+  /** Take an item away (no-op if it isn't there). */
+  removeItem(itemId: string): void;
+  /** Play something visual the scene is about (a bite, say). */
+  effect(id: string): void;
   /** Record a game flag (the same flags dialogue conditions check). */
   setFlag(key: string, value: boolean | string | number): void;
 }
@@ -152,6 +156,16 @@ export class Cutscene {
 
   hide(overlayId: string): void {
     if (!this.isSkipped) this.host.hideOverlay(overlayId);
+  }
+
+  /** The player hands an item over. */
+  give(itemId: string): void {
+    if (!this.isSkipped) this.host.removeItem(itemId);
+  }
+
+  /** Play something visual (see the host); doesn't wait for it. */
+  effect(id: string): void {
+    if (!this.isSkipped) this.host.effect(id);
   }
 
   /** The player is handed an item. */

@@ -18,6 +18,9 @@ export interface GiveReaction {
 /** Reactions by person id, then item id. */
 export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
   bartender: {
+    "dozy-gnat": {
+      npcLine: "No pets. Especially not ones that drink more than my regulars.",
+    },
     "anti-rejection-meds": {
       npcLine:
         "Keep your pills, pal. I don't serve those and I don't take them.",
@@ -44,6 +47,7 @@ export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
     },
   },
   bouncer: {
+    "dozy-gnat": { npcLine: "Keep that thing away from my neck." },
     "anti-rejection-meds": {
       npcLine: "Bribing me with pharmaceuticals? Cute. No.",
     },
@@ -52,12 +56,22 @@ export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
     },
   },
   "street-vendor": {
+    "anti-rejection-meds": {
+      npcLine: "I'll pass. Those knock out anything with a pulse. Or a needle.",
+    },
+    "mini-drone": {
+      npcLine: "It's yours now. No returns, no refunds, no leash.",
+    },
     voucher: {
       npcLine:
         "Starter cybernetics? That's a Mech Store voucher. K-7 takes those. I take credits.",
     },
   },
   shopkeeper: {
+    "dozy-gnat": {
+      npcLine:
+        "That is one of ours. Was. I do not work on gnats. Others, whom I will not name, might.",
+    },
     "anti-rejection-meds": {
       npcLine:
         "Biological maintenance supplies. Not my department. Please keep them away from the merchandise.",

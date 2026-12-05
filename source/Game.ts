@@ -14,12 +14,27 @@ import {
   BOUNCER_REFUSE_SCENE,
   BOUNCER_SCAN_SCENE,
 } from "./scenes/bouncerDoor";
+import { CHIP_FLAG, K7_ID, K7_VOUCHER_SCENE } from "./scenes/k7Voucher";
 import {
-  CHIP_FLAG,
-  K7_ID,
-  K7_VOUCHER_AGAIN_SCENE,
-  K7_VOUCHER_SCENE,
-} from "./scenes/k7Voucher";
+  COURIER_FLAGS,
+  COURIER_ID_SCENE,
+  courierOverlays,
+  CRATE_ID,
+  crateScene,
+  DRYER_SOCKET_ID,
+  JOLT_EFFECT,
+  JOLT_MS,
+  k7RespiratorScene,
+  k7StatusLine,
+  PLUG_SCENE,
+  SAMPLE_BOWL_ID,
+  sampleScene,
+  SOCKET_LINES,
+  socketOutcome,
+} from "./scenes/courier";
+import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
+import { COUPLER_ITEM_ID, createCouplerItem } from "./items/coupler";
+import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
 import {
   runCutscene,
   type Cutscene,
@@ -48,6 +63,28 @@ import {
 } from "./save/saveFormat";
 import { SaveStore } from "./save/SaveStore";
 import { SaveMenu } from "./save/SaveMenu";
+import { GnatLayer } from "./GnatLayer";
+import {
+  createDroneItem,
+  createGnatItem,
+  DRONE_ITEM_ID,
+  GNAT_ITEM_ID,
+} from "./items/gnat";
+import {
+  biteScene,
+  FALLEN_GNAT_ID,
+  DRONE_EFFECT,
+  GNAT_FLAGS,
+  GNAT_LINES,
+  GNATS_ID,
+  k7DroneScene,
+  k7Says,
+  LANDING,
+  MAYA_DRONE_SCENE,
+  MAYA_ID,
+  takePill,
+} from "./scenes/gnats";
+import { MAYA_DRONE_NODES, MAYA_DRONE_TOPICS } from "./dialogues/mayaDrone";
 import { PassersByLayer } from "./PassersByLayer";
 import { PASSERS_BY } from "./passersByLines";
 import type { PasserBy } from "./navigation/passersby";
@@ -71,9 +108,14 @@ import { PerspectiveScaler } from "./PerspectiveScaler";
 import { NPCManager } from "./NPCManager";
 import { NPC } from "./NPC";
 import { DepthManager } from "./DepthManager";
-import { DialogueManager, DialogueTree, DialogueNode } from "./DialogueTree";
+import {
+  DialogueManager,
+  DialogueTree,
+  DialogueNode,
+  DialogueResponse,
+} from "./DialogueTree";
 import { DialogueUI } from "./DialogueUI";
-import { lightAt, lightingForStage } from "./effects/lighting";
+import { lightForFeet, lightingForStage } from "./effects/lighting";
 
 export class Game {
   private app!: Application;
@@ -138,6 +180,8 @@ export class Game {
   // Inventory item selection system
   private selectedInventoryItem?: InventoryItem;
 
+  /** The gnats on the street. */
+  private gnats?: GnatLayer;
   /** People walking along the street. */
   private passersBy?: PassersByLayer;
   /** The pointer was last over a passer-by (who may have moved on since). */
@@ -190,6 +234,7 @@ export class Game {
     this.setupCharacter();
     this.setupUI();
     this.setupPassersBy();
+    this.setupGnats();
     this.setupSaving();
     this.startGameLoop();
     if (this.saveStore.hasAny()) this.saveMenu!.open("title");
@@ -662,9 +707,31 @@ export class Game {
     };
 
     // Maya (Street Vendor) dialogue tree
+    const MAYA_SKIN_ASKED = "maya_skin_asked";
+    /** What you can raise with Maya, besides your skin. */
+    const mayaTopics: DialogueResponse[] = [
+      ...MAYA_DRONE_TOPICS,
+      {
+        id: "browse_tech",
+        text: "What kind of tech are you selling?",
+        nextNodeId: "maya_tech_catalog",
+      },
+      {
+        id: "ask_about_key",
+        text: "Is this your key I found on the ground over there?",
+        nextNodeId: "maya_key_response",
+        conditions: [{ type: "inventory", key: "golden-key" }],
+      },
+      {
+        id: "not_buying",
+        text: "Just browsing, thanks.",
+        nextNodeId: "maya_browsing_response",
+      },
+    ];
     const mayaTree: DialogueTree = {
       npcId: "street-vendor",
       startNodeId: "maya_greeting",
+      returnNodeId: "maya_hello", // the skin remark is for the first meeting
       nodes: {
         maya_greeting: {
           id: "maya_greeting",
@@ -675,25 +742,28 @@ export class Game {
               id: "ask_skin",
               text: "What's wrong with my skin?",
               nextNodeId: "maya_reboot",
+              setFlag: { key: MAYA_SKIN_ASKED, value: true },
             },
-            {
-              id: "browse_tech",
-              text: "What kind of tech are you selling?",
-              nextNodeId: "maya_tech_catalog",
-            },
-            {
-              id: "ask_about_key",
-              text: "Is this your key I found on the ground over there?",
-              nextNodeId: "maya_key_response",
-              conditions: [{ type: "inventory", key: "golden-key" }],
-            },
-            {
-              id: "not_buying",
-              text: "Just browsing, thanks.",
-              nextNodeId: "maya_browsing_response",
-            },
+            ...mayaTopics,
           ],
         },
+        maya_hello: {
+          id: "maya_hello",
+          npcText: "Smoothskin's back! Still got rare tech, if you're buying.",
+          responses: [
+            {
+              id: "ask_skin_later",
+              text: "What did you mean about my skin?",
+              nextNodeId: "maya_reboot",
+              setFlag: { key: MAYA_SKIN_ASKED, value: true },
+              conditions: [
+                { type: "flag", key: MAYA_SKIN_ASKED, value: undefined },
+              ],
+            },
+            ...mayaTopics,
+          ],
+        },
+        ...MAYA_DRONE_NODES,
         maya_reboot: {
           id: "maya_reboot",
           npcText:
@@ -965,6 +1035,16 @@ export class Game {
         : this.passersBy?.at(position.x, position.y);
     if (passerBy) {
       this.botherPasserBy(passerBy, this.gameState.currentAction as ActionType);
+      return;
+    }
+
+    // Use the meds on himself: take one
+    if (
+      !clickedNPC &&
+      this.selectedInventoryItem?.id === MEDS_ITEM_ID &&
+      this.isOnPlayer(position)
+    ) {
+      this.takeMeds();
       return;
     }
 
@@ -1879,6 +1959,8 @@ export class Game {
     });
 
     this.passersBy?.enterStage(result.stage.id, true);
+    this.syncGnats();
+    this.syncCourier();
 
     console.log(`Stage transition completed to: ${result.stage.name}`);
     console.log(
@@ -2026,6 +2108,10 @@ export class Game {
     [MEDS_ITEM_ID]: createMedsItem,
     [GOLDEN_KEY_ID]: createGoldenKeyItem,
     [VOUCHER_ITEM_ID]: () => createVoucherItem(this.voucherRedeemed()),
+    [GNAT_ITEM_ID]: createGnatItem,
+    [DRONE_ITEM_ID]: createDroneItem,
+    [COUPLER_ITEM_ID]: createCouplerItem,
+    [RESPIRATOR_ITEM_ID]: createRespiratorItem,
   };
 
   /** The voucher perks redeemed so far (kept as dialogue flags). */
@@ -2113,9 +2199,24 @@ export class Game {
         if (inventory.getAllItems().some((i) => i.id === itemId)) return;
         inventory.addItem(make());
       },
+      removeItem: (itemId) => this.takeItem(itemId),
+      effect: (id) => {
+        const sprite = this.characterSprite;
+        if (!sprite) return;
+        if (id === JOLT_EFFECT) {
+          this.joltPlayer();
+          return;
+        }
+        // The bites go for his neck; the drone comes out of his pocket.
+        const high = id === DRONE_EFFECT ? 0.55 : 0.72;
+        const at = { x: sprite.x, y: sprite.y - sprite.height * high };
+        this.gnats?.play(id, at);
+      },
       setFlag: (key, value) => {
         this.dialogueManager.setFlag(key, value);
         this.refreshVoucher(); // a voucher flag punches it
+        this.syncGnats(); // a gnat flag lays one out cold
+        this.syncCourier(); // a courier flag opens the crate
       },
     };
   }
@@ -2125,10 +2226,21 @@ export class Game {
    * "npcId:itemId" (e.g. K-7 redeeming the voucher).
    */
   private readonly giveScenes: Record<string, () => CutsceneScript> = {
-    [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () =>
-      this.voucherRedeemed().includes("chip")
-        ? K7_VOUCHER_AGAIN_SCENE
-        : K7_VOUCHER_SCENE,
+    [`${K7_ID}:${VOUCHER_ITEM_ID}`]: () => {
+      const redeemed = this.voucherRedeemed();
+      if (!redeemed.includes("chip")) return K7_VOUCHER_SCENE;
+      // Carrying something to redeem: that's what the voucher is for.
+      const has = (id: string) => this.inventorySystem?.hasItem(id) ?? false;
+      if (has(DRONE_ITEM_ID) && !redeemed.includes("drone"))
+        return k7DroneScene(redeemed);
+      if (has(RESPIRATOR_ITEM_ID) && !redeemed.includes("respirator"))
+        return k7RespiratorScene(redeemed);
+      return k7Says(k7StatusLine(redeemed));
+    },
+    [`${K7_ID}:${DRONE_ITEM_ID}`]: () => k7DroneScene(this.voucherRedeemed()),
+    [`${K7_ID}:${RESPIRATOR_ITEM_ID}`]: () =>
+      k7RespiratorScene(this.voucherRedeemed()),
+    [`${MAYA_ID}:${GNAT_ITEM_ID}`]: () => MAYA_DRONE_SCENE,
   };
 
   /**
@@ -2183,7 +2295,10 @@ export class Game {
     if (this.characterSprite) sprites.push(this.characterSprite);
     sprites.push(...(this.passersBy?.getSprites() ?? []));
     for (const sprite of sprites) {
-      sprite.tint = lighting ? lightAt(lighting, sprite.x, sprite.y) : 0xffffff;
+      sprite.tint =
+        lighting && stage
+          ? lightForFeet(lighting, sprite.x, sprite.y, stage.backgroundHeight)
+          : 0xffffff;
     }
   }
 
@@ -2317,6 +2432,16 @@ export class Game {
     // Revert action bar color when we arrive at the object (before executing the action)
     if (this.actionBar) {
       this.actionBar.revertColor();
+    }
+
+    if (
+      this.reachForGnats(action, object) ||
+      this.useCourierThing(action, object)
+    ) {
+      this.pendingAction = undefined;
+      this.actionBar?.unlockFromInteraction();
+      this.revertToWalkAction();
+      return;
     }
 
     // Check for stage transitions first (for walk actions only)
@@ -2499,9 +2624,21 @@ export class Game {
     // In a full game, this would have specific logic for each combination
 
     let responseText;
+    if (object.id === DRYER_SOCKET_ID) {
+      if (item.id === COUPLER_ITEM_ID) {
+        void this.playCutscene(PLUG_SCENE);
+        return;
+      }
+      this.showPlayerSpeech(SOCKET_LINES.wrongItem);
+      return;
+    }
+
     const combinationKey = `${item.id}-${object.id}`;
 
     switch (combinationKey) {
+      case `${MEDS_ITEM_ID}-${GNATS_ID}`:
+        responseText = "They won't swallow pills. Only blood. Mine, usually.";
+        break;
       default:
         responseText = `Using the ${item.name.toLowerCase()} with the ${object.name.toLowerCase()} doesn't seem to work.`;
     }
@@ -2517,6 +2654,14 @@ export class Game {
   private handleInventoryClick(slotIndex: number, item?: InventoryItem): void {
     if (item) {
       console.log(`Clicked inventory item: ${item.name} in slot ${slotIndex}`);
+
+      // Use meds, then the meds again: take one
+      if (this.selectedInventoryItem && item.id === MEDS_ITEM_ID) {
+        if (this.selectedInventoryItem.id === MEDS_ITEM_ID) {
+          this.takeMeds();
+          return;
+        }
+      }
 
       // Check if we have a selected item for "use with" functionality
       if (
@@ -2585,6 +2730,11 @@ export class Game {
     item: InventoryItem,
     action: ActionType,
   ): void {
+    if (item.id === MEDS_ITEM_ID && action === "open") {
+      this.takeMeds();
+      return;
+    }
+
     // Get the appropriate response for this inventory item-action combination
     const response = this.actionResponseSystem.getResponse(item.id, action);
 
@@ -2699,6 +2849,7 @@ export class Game {
     // Update NPCs
     this.npcManager.update(currentTime);
     this.updatePassersBy(currentTime);
+    this.gnats?.update(currentTime);
 
     // Animate background effects (neon signs)
     this.stageManager.updateEffects(currentTime);
@@ -2968,6 +3119,175 @@ export class Game {
     this.inventorySystem?.addItem(createMedsItem());
   }
 
+  // Gnats (see scenes/gnats.ts)
+
+  private setupGnats(): void {
+    const stage = this.stageManager.getCurrentStage();
+    if (!stage || !this.depthManager) return;
+    this.gnats = new GnatLayer(stage.id, this.depthManager);
+    this.syncGnats();
+  }
+
+  /** Show the gnats, and the one asleep on the ground, where they belong. */
+  private syncGnats(): void {
+    const stage = this.stageManager.getCurrentStage();
+    const down = this.dialogueManager.getFlag(GNAT_FLAGS.down) === true;
+    const drone = this.dialogueManager.getFlag(GNAT_FLAGS.drone) === true;
+    this.gnats?.sync(stage?.id, down, drone);
+
+    const there = this.objectManager.getObject(FALLEN_GNAT_ID) !== undefined;
+    const wanted = down && this.objectManager.getObject(GNATS_ID) !== undefined;
+    if (there && !wanted) {
+      this.objectManager.clearHover();
+      this.objectManager.removeObject(FALLEN_GNAT_ID);
+    } else if (!there && wanted) {
+      this.objectManager.addObject({
+        id: FALLEN_GNAT_ID,
+        name: "sleeping gnat",
+        position: { x: LANDING.x - 26, y: LANDING.y - 38 },
+        width: 52,
+        height: 42,
+        description: "A gnat, asleep",
+        defaultAction: "get",
+      });
+    }
+  }
+
+  /** Reaching for the gnats, or the fallen one; false if it's neither. */
+  private reachForGnats(
+    action: ActionType,
+    object: InteractiveObject,
+  ): boolean {
+    if (action === "look" || action === "talk") return false;
+    if (object.id === GNATS_ID) {
+      this.facePlayer("left"); // he stands to the right of them
+      if (this.dialogueManager.getFlag(GNAT_FLAGS.caught) === true) {
+        this.showPlayerSpeech(GNAT_LINES.wary);
+        return true;
+      }
+      const drowsy = this.dialogueManager.getFlag(GNAT_FLAGS.drowsy) === true;
+      void this.playCutscene(biteScene(drowsy));
+      return true;
+    }
+    if (object.id === FALLEN_GNAT_ID && action === "get") {
+      this.characterController?.faceTowards(object.getCenter());
+      const pickUp = () => {
+        if (!this.inventorySystem?.addItem(createGnatItem())) return;
+        this.dialogueManager.setFlag(GNAT_FLAGS.down, false);
+        this.syncGnats();
+        this.showPlayerSpeech(GNAT_LINES.pickUp);
+        this.autosaveDue = true;
+      };
+      this.characterController?.playReach("reachLow", pickUp);
+      return true;
+    }
+    return false;
+  }
+
+  /** He takes a pill. (The bottle never runs out.) */
+  private takeMeds(): void {
+    this.cancelPlayerActions();
+    const { line, drowsy } = takePill((key) =>
+      this.dialogueManager.getFlag(key),
+    );
+    this.dialogueManager.setFlag(GNAT_FLAGS.drowsy, drowsy);
+    this.showPlayerSpeech(line);
+    this.autosaveDue = true;
+  }
+
+  private isOnPlayer({ x, y }: Position): boolean {
+    const sprite = this.characterSprite;
+    if (!sprite) return false;
+    return (
+      Math.abs(x - sprite.x) < sprite.width * 0.25 &&
+      y < sprite.y &&
+      y > sprite.y - sprite.height * 0.95
+    );
+  }
+
+  private takeItem(itemId: string): void {
+    const inventory = this.inventorySystem;
+    if (!inventory) return;
+    const left = inventory.getAllItems().filter((i) => i.id !== itemId);
+    if (inventory.hasItem(itemId)) inventory.setItems(left);
+  }
+
+  // The courier puzzle (see scenes/courier.ts)
+
+  /** Show the crate, shut or open, and the coupler in its socket. */
+  private syncCourier(): void {
+    const overlays = this.stageManager.getStageOverlayManager();
+    const flag = (key: string) => this.dialogueManager.getFlag(key);
+    for (const { id, visible } of courierOverlays(flag)) {
+      if (visible) overlays.showOverlay(id);
+      else overlays.hideOverlay(id);
+    }
+  }
+
+  /** The sample bowl, the dryer socket and the crate; false if not those. */
+  private useCourierThing(
+    action: ActionType,
+    object: InteractiveObject,
+  ): boolean {
+    const flag = (key: string) => this.dialogueManager.getFlag(key);
+    const reachThen = (scene: CutsceneScript) => {
+      const controller = this.characterController;
+      if (!controller) return void this.playCutscene(scene);
+      controller.faceTowards(object.getCenter());
+      controller.playReach("reach", () => void this.playCutscene(scene));
+    };
+    const doing = action === "use" || action === "get" || action === "open";
+
+    if (
+      object.id === SAMPLE_BOWL_ID &&
+      (action === "get" || action === "use")
+    ) {
+      const chipped = flag(CHIP_FLAG) === true;
+      reachThen(sampleScene(chipped, flag(COURIER_FLAGS.sample) === true));
+      return true;
+    }
+    if (object.id === DRYER_SOCKET_ID) {
+      const outcome = socketOutcome(flag);
+      if (action === "look" && outcome !== "empty") {
+        this.showPlayerSpeech(COURIER_LATER_LOOKS.plugged);
+        return true;
+      }
+      if (action !== "use" && action !== "get") return false;
+      this.characterController?.faceTowards(object.getCenter());
+      if (outcome === "transfer") reachThen(COURIER_ID_SCENE);
+      else this.showPlayerSpeech(SOCKET_LINES[outcome]);
+      return true;
+    }
+    if (object.id === CRATE_ID) {
+      const open = flag(COURIER_FLAGS.crate) === true;
+      if (action === "look" && open) {
+        this.showPlayerSpeech(COURIER_LATER_LOOKS.crateOpen);
+        return true;
+      }
+      if (!doing || action === "get") return false;
+      reachThen(crateScene(flag));
+      return true;
+    }
+    return false;
+  }
+
+  /** The dryer's roar shakes him about. */
+  private joltPlayer(): void {
+    const sprite = this.characterSprite;
+    if (!sprite) return;
+    const home = sprite.x;
+    const start = performance.now();
+    const shake = () => {
+      if (performance.now() - start >= JOLT_MS) {
+        sprite.x = home;
+        return;
+      }
+      sprite.x = home + (Math.random() < 0.5 ? -3 : 3);
+      setTimeout(shake, 40);
+    };
+    shake();
+  }
+
   // Passers-by (see navigation/passersby.ts)
 
   private setupPassersBy(): void {
@@ -3161,6 +3481,7 @@ export class Game {
       targetFacing: save.facing,
     });
     this.stageManager.getStageOverlayManager().setVisibility(save.overlays);
+    this.syncCourier(); // the flags have the last word
     this.playing = true;
   }
 }

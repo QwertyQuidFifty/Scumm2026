@@ -1,14 +1,17 @@
 /**
- * Whoever is locked in the bar's restroom: a jumpy netrunner hiding from
- * someone, jacked into the hand dryer ("the only secure terminal in the
- * district"), who would rather live in there than come out. You only ever
- * hear them through the door, so their lines are a muffled yellow rather
- * than NPC green.
+ * Whoever is locked in the bar's restroom: K-7's courier, nine days late
+ * with the respirator, hiding from the bouncer (whose new arm he got wrong,
+ * twice). He's jacked into the hand dryer ("the only secure terminal in the
+ * district") and would rather live in there than come out. You only ever
+ * hear him through the door, so his lines are a muffled yellow rather than
+ * NPC green. Asked about the respirator, he hints at the dryer's service
+ * socket (see scenes/courier.ts).
  *
  * Every answer goes straight back to the main topics, one of which leaves.
  * Pure data, so it can be checked in Node.
  */
 import type { DialogueResponse, DialogueTree } from "../DialogueTree";
+import { COURIER_FLAGS } from "../scenes/courier.ts";
 
 /** The restroom door object in the bar: talking to it talks to the voice. */
 export const RESTROOM_DOOR_ID = "restroom-door";
@@ -20,6 +23,18 @@ const TOPICS: DialogueResponse[] = [
     nextNodeId: "rv_ok",
   },
   { id: "rv_ask_who", text: "Who's in there?", nextNodeId: "rv_who" },
+  {
+    id: "rv_ask_respirator",
+    text: "K-7 sent me for my respirator.",
+    nextNodeId: "rv_respirator",
+    conditions: [{ type: "flag", key: COURIER_FLAGS.id, value: undefined }],
+  },
+  {
+    id: "rv_ask_courier",
+    text: "So I'm a courier now?",
+    nextNodeId: "rv_courier",
+    conditions: [{ type: "flag", key: COURIER_FLAGS.id, value: true }],
+  },
   {
     id: "rv_ask_how_long",
     text: "How long have you been in there?",
@@ -82,7 +97,7 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
     rv_who: {
       id: "rv_who",
       npcText:
-        "Nobody. A customer. A paying customer. Tell Jake I'll pay on Tuesday.",
+        "Nobody. A courier. An EX-courier. A paying customer. Tell Jake I'll pay on Tuesday.",
       responses: withTopics(
         [
           {
@@ -133,6 +148,34 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
       id: "rv_not_funny",
       npcText: "Not funny. My heart rate is on a public dashboard, you know.",
       responses: withTopics([], "rv_who"),
+    },
+
+    rv_respirator: {
+      id: "rv_respirator",
+      npcText:
+        "It's in my crate, on the dolly, up the street from the bar. Where HE can see it. Only my courier ID opens it, and I am not coming out.",
+      responses: withTopics(
+        [
+          {
+            id: "rv_ask_pass",
+            text: "Can't you pass me the ID?",
+            nextNodeId: "rv_pass",
+          },
+        ],
+        "rv_respirator",
+      ),
+    },
+    rv_pass: {
+      id: "rv_pass",
+      npcText:
+        "Under the door? It's a chip, not a flyer. If something were plugged into the dryer's service socket out there, I could reach you. But nobody carries couplers.",
+      responses: withTopics([], "rv_respirator"),
+    },
+    rv_courier: {
+      id: "rv_courier",
+      npcText:
+        "Congratulations. Don't open any parcels addressed to a man in a long coat. Or any parcels. Or the door.",
+      responses: withTopics([], "rv_courier"),
     },
 
     rv_how_long: {

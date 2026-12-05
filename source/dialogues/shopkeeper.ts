@@ -5,13 +5,31 @@
  *
  * Every answer goes straight back to the main topics, one of which
  * leaves. Some topics only appear when you carry the right thing (the
- * voucher, the golden key).
+ * voucher, the golden key). Once you have the ID chip, the voucher topic
+ * gives way to the respirator and the drone, until you have those.
  *
  * Pure data, so it can be checked in Node.
  */
-import type { DialogueResponse, DialogueTree } from "../DialogueTree";
+import type {
+  DialogueCondition,
+  DialogueResponse,
+  DialogueTree,
+} from "../DialogueTree";
+import { voucherFlag, type VoucherPerk } from "../items/voucher.ts";
 
 export const SHOPKEEPER_ID = "shopkeeper";
+
+const redeemed = (perk: VoucherPerk): DialogueCondition => ({
+  type: "flag",
+  key: voucherFlag(perk),
+  value: true,
+});
+/** An unset flag: no value. */
+const notYet = (perk: VoucherPerk): DialogueCondition => ({
+  type: "flag",
+  key: voucherFlag(perk),
+  value: undefined,
+});
 
 /** The topics you can raise, offered at the start and after each answer. */
 const TOPICS: DialogueResponse[] = [
@@ -30,7 +48,22 @@ const TOPICS: DialogueResponse[] = [
     id: "k7_ask_voucher",
     text: "Someone gave me this voucher and said you'd take care of the rest.",
     nextNodeId: "k7_voucher",
-    conditions: [{ type: "inventory", key: "voucher" }],
+    conditions: [
+      { type: "inventory", key: "voucher" },
+      notYet("chip"), // K-7 has it covered after that
+    ],
+  },
+  {
+    id: "k7_ask_respirator",
+    text: "Any sign of my respirator?",
+    nextNodeId: "k7_respirator",
+    conditions: [redeemed("chip"), notYet("respirator")],
+  },
+  {
+    id: "k7_ask_drone",
+    text: "About that drone...",
+    nextNodeId: "k7_drone",
+    conditions: [redeemed("chip"), notYet("drone")],
   },
   {
     id: "k7_ask_golden_key",
@@ -191,6 +224,48 @@ export const SHOPKEEPER_TREE: DialogueTree = {
       npcText:
         "I take care of vouchers. Present it: select it, then use it on me. I do not accept verbal vouchers.",
       responses: withTopics([], "k7_voucher"),
+    },
+    k7_respirator: {
+      id: "k7_respirator",
+      npcText:
+        "Still in transit. The courier entered the bar nine days ago, and his crate is still outside it, locked. I assume the drinks are large.",
+      responses: withTopics(
+        [
+          {
+            id: "k7_ask_find_courier",
+            text: "How would I know the courier?",
+            nextNodeId: "k7_courier",
+          },
+        ],
+        "k7_respirator",
+      ),
+    },
+    k7_courier: {
+      id: "k7_courier",
+      npcText:
+        "Last message received: 'Can't talk. Hiding. Is there a toilet?' Courier training covers this situation poorly.",
+      responses: withTopics([], "k7_respirator"),
+    },
+    k7_drone: {
+      id: "k7_drone",
+      npcText:
+        "Recalled. I am still forbidden to mention Maya, outside, pink hair. Please do not go and ask her.",
+      responses: withTopics(
+        [
+          {
+            id: "k7_ask_gnats",
+            text: "What are gnats?",
+            nextNodeId: "k7_gnats",
+          },
+        ],
+        "k7_drone",
+      ),
+    },
+    k7_gnats: {
+      id: "k7_gnats",
+      npcText:
+        "Tiny drones. They bite you, read your blood and fly home to report it. They were made to resemble insects. Too well. None has ever got past a street sign.",
+      responses: withTopics([], "k7_drone"),
     },
     k7_golden_key: {
       id: "k7_golden_key",

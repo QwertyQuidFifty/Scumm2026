@@ -1,4 +1,4 @@
-import { Position } from "./types";
+import type { Position } from "./types";
 
 // Condition for showing dialogue options or branches
 export interface DialogueCondition {
@@ -33,6 +33,8 @@ export interface DialogueTree {
   /** Colour of the speaker's lines (default: NPC green). */
   textColor?: number;
   startNodeId: string;
+  /** Where later conversations start, once you have met (default: the start). */
+  returnNodeId?: string;
   nodes: { [nodeId: string]: DialogueNode };
 }
 
@@ -44,6 +46,9 @@ export interface DialogueState {
   npcId?: string;
   npcPosition?: Position;
 }
+
+/** The flag that records you have talked to someone (saved with the game). */
+export const metFlag = (npcId: string): string => `met_${npcId}`;
 
 export class DialogueManager {
   private dialogueTrees: Map<string, DialogueTree> = new Map();
@@ -69,10 +74,15 @@ export class DialogueManager {
       return null;
     }
 
-    const startNode = tree.nodes[tree.startNodeId];
+    const met = metFlag(npcId);
+    const startNodeId =
+      tree.returnNodeId && this.getFlag(met) === true
+        ? tree.returnNodeId
+        : tree.startNodeId;
+    const startNode = tree.nodes[startNodeId];
     if (!startNode) {
       console.error(
-        `Start node ${tree.startNodeId} not found in dialogue tree for NPC: ${npcId}`,
+        `Start node ${startNodeId} not found in dialogue tree for NPC: ${npcId}`,
       );
       return null;
     }
@@ -86,12 +96,13 @@ export class DialogueManager {
     this.currentState = {
       isActive: true,
       currentTree: tree,
-      currentNodeId: tree.startNodeId,
+      currentNodeId: startNodeId,
       npcId: npcId,
       npcPosition: npcPosition,
     };
+    this.setFlag(met, true);
 
-    console.log(`Started dialogue with ${npcId} at node ${tree.startNodeId}`);
+    console.log(`Started dialogue with ${npcId} at node ${startNodeId}`);
     return startNode;
   }
 

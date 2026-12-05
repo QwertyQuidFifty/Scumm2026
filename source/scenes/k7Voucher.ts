@@ -4,8 +4,10 @@
  * The first time, K-7 scans the voucher and the player (and sees exactly
  * what he is, which he doesn't), tags him with a generic public ID chip
  * like an animal, and punches the first spot. Nothing goes in the
- * inventory: the chip is in him. Given again, K-7 says the other two
- * aren't available yet.
+ * inventory: the chip is in him. Then K-7 explains why it can't hand over
+ * the other two: the respirator's courier went into the bar and never came
+ * out, and the drones were recalled (Maya may help, though K-7 can't say
+ * so). Given again, K-7 says where things stand (scenes/courier.ts).
  *
  * No runtime dependencies, so it can be checked in Node.
  */
@@ -28,8 +30,17 @@ export const K7_VOUCHER_LINES = {
     "Generic public ID chip, as fitted to livestock, couriers and you. You may now be counted, scanned and refused entry by name.",
   pet: "Like a pet?",
   punch: "Pets are better behaved. Punching voucher.",
-  again:
-    "Item one of three: redeemed. Items two and three: not yet authorised. Please come back when you are more eligible.",
+  others: "And the other two? The respirator and the drone?",
+  transit:
+    "Item two, respirator: in transit. It has been four minutes from this store for nine days.",
+  courier:
+    "The courier entered the bar. The courier has not exited the bar. Without the courier, there is no respirator.",
+  recalled:
+    "Item three, mini drone: recalled. Our drones were built to fight the gnats. They joined the gnats.",
+  soWhere: "So where do I get one?",
+  forbidden:
+    "I am forbidden to recommend other sellers. I am therefore not saying 'Maya, outside, pink hair'.",
+  thanks: "Thanks for not saying it.",
 };
 
 /** K-7 redeems the voucher's first punch: it chips the player. */
@@ -46,17 +57,15 @@ export const K7_VOUCHER_SCENE: CutsceneScript = {
     await cut.npcSay(K7_ID, L.tagged);
     await cut.say(L.pet);
     await cut.npcSay(K7_ID, L.punch);
+    await cut.say(L.others);
+    await cut.npcSay(K7_ID, L.transit);
+    await cut.npcSay(K7_ID, L.courier);
+    await cut.npcSay(K7_ID, L.recalled);
+    await cut.say(L.soWhere);
+    await cut.npcSay(K7_ID, L.forbidden);
+    await cut.say(L.thanks);
   },
   end(host) {
     host.setFlag(CHIP_FLAG, true);
   },
-};
-
-/** Giving K-7 the voucher once the chip has been redeemed. */
-export const K7_VOUCHER_AGAIN_SCENE: CutsceneScript = {
-  name: "k7-voucher-again",
-  async play(cut) {
-    await cut.npcSay(K7_ID, K7_VOUCHER_LINES.again);
-  },
-  end() {},
 };

@@ -9,6 +9,21 @@ import { Graphics, RenderTexture, Renderer } from "pixi.js";
 import { Position } from "./types";
 import { buildOpenDoorway, type PixelArtImage } from "./overlays/openDoorway";
 import { buildClosedShopDoor } from "./overlays/closedDoor";
+import {
+  BOWL_FOOT,
+  COURIER_OVERLAYS,
+  CRATE,
+  CRATE_PIXEL,
+  CRATE_ID,
+  DRYER_SOCKET_ID,
+  SAMPLE_BOWL_ID,
+  SOCKET_AT,
+} from "./scenes/courier";
+import {
+  buildBowlArt,
+  buildCrateArt,
+  buildSocketArt,
+} from "./sprites/courierArt";
 
 export type OverlayZIndexType = "foreground" | "inline" | "background";
 
@@ -238,8 +253,87 @@ export class StageOverlayAssets {
     };
   }
 
+  /** A pixel-art prop, drawn where its art says. */
+  private static prop(
+    id: string,
+    objectId: string,
+    stageName: string,
+    art: PixelArtImage,
+    visible: boolean,
+    zIndexType: OverlayZIndexType,
+    depthY?: number,
+  ): OverlayAssetDefinition {
+    const { width, height } = this.pixelArtSize(art);
+    return {
+      id,
+      objectId,
+      stageName,
+      assetKey: id,
+      position: { x: art.x, y: art.y + height }, // anchored bottom-left
+      width,
+      height,
+      zIndexType,
+      depthY,
+      visible,
+      assetType: "pixelart",
+      pixelArt: art,
+      fitToSize: true,
+    };
+  }
+
+  /** The courier puzzle's props (scenes/courier.ts shows the right ones). */
+  private static courierOverlays(): OverlayAssetDefinition[] {
+    const O = COURIER_OVERLAYS;
+    const street = "cyberpunk-street";
+    return [
+      this.prop(
+        O.crateShut,
+        CRATE_ID,
+        street,
+        buildCrateArt(false, CRATE, CRATE_PIXEL),
+        true,
+        "inline",
+        CRATE.y,
+      ),
+      this.prop(
+        O.crateOpen,
+        CRATE_ID,
+        street,
+        buildCrateArt(true, CRATE, CRATE_PIXEL),
+        false,
+        "inline",
+        CRATE.y,
+      ),
+      this.prop(
+        O.socket,
+        DRYER_SOCKET_ID,
+        "bar",
+        buildSocketArt(false, SOCKET_AT),
+        true,
+        "background",
+      ),
+      this.prop(
+        O.plugged,
+        DRYER_SOCKET_ID,
+        "bar",
+        buildSocketArt(true, SOCKET_AT),
+        false,
+        "background",
+      ),
+      this.prop(
+        "sample-bowl",
+        SAMPLE_BOWL_ID,
+        "test-indoor",
+        buildBowlArt(BOWL_FOOT),
+        true,
+        "background",
+      ),
+    ];
+  }
+
   static getAllOverlayAssets(): OverlayAssetDefinition[] {
     return [
+      ...this.courierOverlays(),
       // Building entrance open door for cyberpunk-street stage
       this.openDoorwayOverlay(),
 

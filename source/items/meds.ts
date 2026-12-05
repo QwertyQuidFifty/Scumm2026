@@ -13,7 +13,7 @@ export function createMedsItem(): InventoryItem {
     id: MEDS_ITEM_ID,
     name: "Anti-rejection Meds",
     description:
-      "Anti-rejection meds. Two a day keeps my new skin from sliding off.",
+      "Anti-rejection meds. Two a day keeps my new skin from sliding off. 'May cause drowsiness in patients, and anything that bites them.'",
     color: 0xe08a28,
     icon: "MEDS",
     iconArt: buildMedsArt(4),
