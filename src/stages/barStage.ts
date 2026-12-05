@@ -19,6 +19,7 @@ import {
   type ArtRect,
 } from "./barLayout.ts";
 import { DRYER_SOCKET_ID, SOCKET_AT } from "../scenes/courier.ts";
+import type { Stop } from "../navigation/rounds.ts";
 
 export const BAR_STAGE_ID = "bar";
 
@@ -33,6 +34,18 @@ export const BAR_FLOOR_BOTTOM = 792;
  * shoulders above the counter top.
  */
 export const JAKE_BEHIND_BAR = { x: 620, y: 560 };
+
+/**
+ * Jake's spots along the counter: under the left lamp, his usual place by
+ * the sign, and towards the regular. Mostly he faces the room; now and then
+ * he turns to the back shelves. Sideways only while walking.
+ */
+const JAKE_FACINGS: Stop["facings"] = ["down", "down", "up"];
+export const JAKE_ROUNDS: Stop[] = [
+  { x: 440, y: JAKE_BEHIND_BAR.y, facings: JAKE_FACINGS },
+  { ...JAKE_BEHIND_BAR, facings: JAKE_FACINGS },
+  { x: 790, y: JAKE_BEHIND_BAR.y, facings: JAKE_FACINGS },
+];
 
 /**
  * Where the regular sits: on the sixth stool, right of Jake and left of the
@@ -191,6 +204,7 @@ export function createBarStage(): Stage {
         defaultAction: "talk",
         spriteType: "bartender",
         facingDirection: "down",
+        rounds: JAKE_ROUNDS,
         // On the floor in front of the counter, facing him across it.
         interactionPoint: { x: JAKE_BEHIND_BAR.x, y: BAR_FLOOR_TOP + 12 },
       },

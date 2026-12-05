@@ -1458,6 +1458,10 @@ export class Game {
       `Clicked on NPC: ${npc.getName()} with action: ${currentAction}`,
     );
 
+    // Someone at work stops and turns to the player, so the spot to stand
+    // on is where they now are.
+    npc.attend(performance.now());
+
     // Move character to NPC's interaction point
     const interactionPoint = npc.getInteractionPoint();
 
@@ -2846,7 +2850,15 @@ export class Game {
       this.characterController.update(currentTime);
     }
 
-    // Update NPCs
+    // Update NPCs. Those on rounds stay put while the player deals with
+    // anyone, or a cutscene plays.
+    if (
+      this.dialogueManager.isDialogueActive() ||
+      this.pendingNPCAction ||
+      this.cutscene
+    ) {
+      this.npcManager.holdRounds(currentTime + 1500);
+    }
     this.npcManager.update(currentTime);
     this.updatePassersBy(currentTime);
     this.gnats?.update(currentTime);
@@ -3003,6 +3015,7 @@ export class Game {
     }
 
     // Move character to NPC interaction point and execute the default action
+    npc.attend(performance.now()); // someone at work stops and turns round
     const interactionPoint = npc.getInteractionPoint();
     const success = this.characterController?.moveTo(
       interactionPoint.x,

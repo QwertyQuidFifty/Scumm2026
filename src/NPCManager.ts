@@ -224,6 +224,11 @@ export class NPCManager {
     }
   }
 
+  /** NPCs on rounds don't set off before `until`. */
+  holdRounds(until: number): void {
+    for (const npc of this.npcs.values()) npc.holdRounds(until);
+  }
+
   /**
    * The next ambient line any NPC here wants to say now, if it is a good
    * moment (one at a time: the others wait their turn).

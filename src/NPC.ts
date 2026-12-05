@@ -5,7 +5,13 @@ import { CharacterSprites, Direction, pixelRowsFor } from "./SpriteGenerator";
 import { spriteHit } from "./sprites/hitTest";
 import { talkFrameAt } from "./TalkAnimation";
 import { speechAnchorY } from "./SpeechBubble";
-import { IdleAnimator, NPC_IDLE, seedFrom } from "./IdleAnimation";
+import {
+  IdleAnimator,
+  NPC_IDLE,
+  seedFrom,
+  seededRandom,
+} from "./IdleAnimation";
+import { Rounds, type Stop } from "./navigation/rounds";
 import {
   facingFor,
   legSeconds,
@@ -26,7 +32,15 @@ export interface NPCData {
   interactionPoint?: Position; // Where the character should stand to interact with this NPC
   facingDirection?: Direction; // Which direction the NPC should face (default: down)
   seated?: boolean; // Sitting down: never walks anywhere
+  /**
+   * Spots they work between when left alone (see navigation/rounds), even
+   * off the floor (behind a counter). Their position should be one of them.
+   */
+  rounds?: Stop[];
 }
+
+/** After being clicked, how long they stay put for the player, ms. */
+const ATTEND_MS = 6000;
 
 interface NPCMovementState {
   isMoving: boolean;
@@ -70,6 +84,8 @@ export class NPC {
   private chatter?: AmbientChatter;
   /** Where the stage put them. */
   private readonly home: Position;
+  /** Their work spots, if they do rounds. */
+  private rounds?: Rounds;
 
   constructor(data: NPCData, sprites: CharacterSprites) {
     // A copy, so walking about doesn't move them in the stage's own list.
@@ -78,6 +94,16 @@ export class NPC {
     this.sprites = sprites;
     this.facingDirection = data.facingDirection || "down"; // Use specified direction or default to down
     this.idle = new IdleAnimator(NPC_IDLE, seedFrom(data.id));
+    if (data.rounds && data.rounds.length > 1 && !data.seated) {
+      const start = data.rounds.findIndex(
+        (s) => s.x === data.position.x && s.y === data.position.y,
+      );
+      this.rounds = new Rounds(
+        data.rounds,
+        seededRandom(seedFrom(data.id) ^ 0x5eed),
+        Math.max(0, start),
+      );
+    }
     if (data.ambientLines?.length) {
       this.chatter = new AmbientChatter(data.ambientLines, seedFrom(data.id));
     }
@@ -305,7 +331,11 @@ export class NPC {
       );
       return false;
     }
+    return this.walkTo(targetX, targetY);
+  }
 
+  /** Start walking in a straight line (no walkable-area check). */
+  private walkTo(targetX: number, targetY: number): boolean {
     // If already at target, don't start movement
     const currentX = this.sprite.x;
     const currentY = this.sprite.y;
@@ -378,8 +408,49 @@ export class NPC {
 
   // Update movement and animation (should be called every frame)
   update(currentTime: number): void {
+    this.updateRounds(currentTime);
     this.updateMovement(currentTime);
     this.updateAnimation(currentTime);
+  }
+
+  /** Does this NPC work between spots? */
+  doesRounds(): boolean {
+    return this.rounds !== undefined;
+  }
+
+  /** Something needs them: no setting off on their rounds before `until`. */
+  holdRounds(until: number): void {
+    this.rounds?.hold(until);
+  }
+
+  /**
+   * The player is coming to deal with them: stop where they are and turn
+   * to face the room (only NPCs on rounds; the rest keep their pose).
+   */
+  attend(now: number): void {
+    if (!this.rounds) return;
+    this.rounds.hold(now + ATTEND_MS);
+    if (this.movementState.isMoving) {
+      this.movementState.isMoving = false;
+      this.animationState.isWalking = false;
+      this.animationState.currentFrame = "idle";
+    }
+    this.facingDirection = "down";
+    this.sprite.texture =
+      this.currentFrame === "talk"
+        ? this.sprites.down.talk1
+        : this.sprites.down.idle;
+  }
+
+  /** Left alone and standing still: maybe set off for another spot. */
+  private updateRounds(now: number): void {
+    if (!this.rounds || this.movementState.isMoving) return;
+    if (this.currentFrame === "talk") {
+      this.rounds.hold(now + 1000);
+      return;
+    }
+    const stop = this.rounds.next(now);
+    if (stop) this.walkTo(stop.x, stop.y);
   }
 
   private updateMovement(currentTime: number): void {
@@ -427,6 +498,7 @@ export class NPC {
       this.movementState.isMoving = false;
       this.animationState.isWalking = false;
       this.animationState.currentFrame = "idle";
+      if (this.rounds) this.facingDirection = this.rounds.arrived(currentTime);
       this.sprite.texture = this.sprites[this.facingDirection].idle;
       console.log(
         `NPC ${this.data.name} arrived at (${this.sprite.x.toFixed(1)}, ${this.sprite.y.toFixed(1)})`,

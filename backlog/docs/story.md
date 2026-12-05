@@ -28,6 +28,8 @@ His own lines never admit it.
 
 ## Where the game starts
 
+The game starts in **Spawn Point**, a part of the Wilds near the edge of a government haven. For the wider world, see `world.md`.
+
 He stumbles out of the cryptic door on the street, still coughing from the reboot. All he has is his **anti-rejection meds**, which keep the graft and the marrow from rejecting him.
 
 A voice inside hands him a **voucher** and tells him to take it to "the unit in the shop" (K-7, the shopkeeper android), which will "take care of the rest".
