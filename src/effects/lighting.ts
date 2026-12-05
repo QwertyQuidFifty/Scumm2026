@@ -69,7 +69,7 @@ export function lightAt(lighting: StageLighting, x: number, y: number): number {
 /**
  * The street at night: a cool blue ambient; pink from the HOTEL and BAR
  * signs pooling on the cobbles below them; cyan from the tall signs on
- * the right; the near corners in deep shadow.
+ * the right; the far end and the near corners in shadow.
  */
 export const STREET_LIGHTING: StageLighting = {
   ambient: 0xb4b8dc,
@@ -102,13 +102,14 @@ export const STREET_LIGHTING: StageLighting = {
       strength: 0.7,
     },
     {
-      name: "far haze",
+      // Far down the street, away from the signs, people fade into the dark.
+      name: "far shadow",
       x: 478,
       y: 612,
-      rx: 140,
+      rx: 180,
       ry: 30,
-      color: 0x9a90d0,
-      strength: 0.5,
+      color: 0x5a5890,
+      strength: 0.6,
     },
     {
       name: "left corner shadow",
