@@ -47,6 +47,12 @@ import { AmbientChatter } from "./AmbientChatter";
 import { seedFrom } from "./IdleAnimation";
 import type { AmbientSource } from "./Stage";
 import { SHOPKEEPER_TREE } from "./dialogues/shopkeeper";
+import { JAKE_TREE } from "./dialogues/jake";
+import {
+  NOT_LEAVING_LINE,
+  OVERWORLD_STAGE_ID,
+  TRAVEL_FLAG,
+} from "./stages/overworldStage";
 import { Camera } from "./navigation/camera";
 import {
   debugCommandFor,
@@ -219,6 +225,9 @@ export class Game {
     this.actionResponseSystem = new ActionResponseSystem();
     this.npcManager = new NPCManager();
     this.stageManager = new StageManager(this.assetManager, this.objectManager);
+    this.stageManager.setFlagCheck(
+      (key) => this.dialogueManager.getFlag(key) === true,
+    );
     this.stageManager.setNPCManager(this.npcManager);
     this.perspectiveScaler = new PerspectiveScaler();
     this.dialogueManager = new DialogueManager();
@@ -480,6 +489,7 @@ export class Game {
     // Set up walkable area from current stage
     this.characterController.setWalkableArea(currentStage.walkableArea);
     this.characterController.setObstacles(currentStage.obstacles ?? []);
+    this.characterController.setRoutes(currentStage.routes);
 
     // Set up interaction points from current stage
     if (currentStage.interactionPoints) {
@@ -531,181 +541,6 @@ export class Game {
   }
 
   private initializeDialogueTrees(): void {
-    // Jake the Bartender dialogue tree
-    const jakeTree: DialogueTree = {
-      npcId: "bartender",
-      startNodeId: "jake_greeting",
-      nodes: {
-        jake_greeting: {
-          id: "jake_greeting",
-          npcText:
-            "What'll it be, smoothskin? Fresh out of the reboot labs, by the look of you.",
-          responses: [
-            {
-              id: "ask_reboot_labs",
-              text: "Reboot labs? Smoothskin?",
-              nextNodeId: "jake_reboot",
-            },
-            {
-              id: "ask_about_city",
-              text: "Tell me about this city.",
-              nextNodeId: "jake_city_info",
-            },
-            {
-              id: "order_drink",
-              text: "I'll have whatever's strongest.",
-              nextNodeId: "jake_drink_order",
-            },
-            {
-              id: "leave",
-              text: "Just looking around, thanks.",
-              nextNodeId: "jake_leave_response",
-            },
-          ],
-        },
-        jake_reboot: {
-          id: "jake_reboot",
-          npcText:
-            "New skin, no chrome, hair like a doll's. Every week they push another one of you out of that door down the street, blinking like a newborn.",
-          responses: [
-            {
-              id: "deny_reboot",
-              text: "I think I'd remember being rebooted.",
-              nextNodeId: "jake_remember",
-            },
-          ],
-        },
-        jake_remember: {
-          id: "jake_remember",
-          npcText: "Sure you would, kid. Sure you would. So, what'll it be?",
-          responses: [
-            {
-              id: "ask_trouble",
-              text: "You look like someone who knows about trouble.",
-              nextNodeId: "jake_trouble",
-            },
-            {
-              id: "order_drink_after_reboot",
-              text: "I'll have whatever's strongest.",
-              nextNodeId: "jake_drink_order",
-            },
-            {
-              id: "leave_after_reboot",
-              text: "Just looking around, thanks.",
-              nextNodeId: "jake_leave_response",
-            },
-          ],
-        },
-        jake_city_info: {
-          id: "jake_city_info",
-          npcText:
-            "This city's going to hell, that's for sure. Corpo suits running everything, street gangs fighting for scraps. But the drinks are still cold.",
-          responses: [
-            {
-              id: "ask_corpo",
-              text: "What's the deal with these corporate types?",
-              nextNodeId: "jake_corpo_info",
-            },
-            {
-              id: "ask_gangs",
-              text: "Street gangs sound dangerous.",
-              nextNodeId: "jake_gang_info",
-            },
-            {
-              id: "back_to_business",
-              text: "Enough small talk. What about that drink?",
-              nextNodeId: "jake_drink_order",
-            },
-          ],
-        },
-        jake_drink_order: {
-          id: "jake_drink_order",
-          npcText:
-            "Coming right up! That'll be 50 credits. Keep your wits about you out there.",
-          responses: [
-            {
-              id: "no_money",
-              text: "Ah. I don't seem to have any credits. Or a wallet. Or pockets, come to think of it.",
-              nextNodeId: "jake_no_money",
-            },
-          ],
-        },
-        jake_trouble: {
-          id: "jake_trouble",
-          npcText:
-            "Trouble finds everyone in this city eventually. Best to keep your head down and your blaster charged.",
-          responses: [
-            {
-              id: "ask_more_trouble",
-              text: "What kind of trouble have you seen?",
-              nextNodeId: "jake_city_info",
-            },
-            {
-              id: "thanks_advice",
-              text: "Thanks for the advice.",
-              nextNodeId: "jake_advice_thanks",
-            },
-          ],
-        },
-        jake_corpo_info: {
-          id: "jake_corpo_info",
-          npcText:
-            "Corporate executives think they own the place. Maybe they do. They've got private armies and unlimited credits.",
-          responses: [
-            {
-              id: "ask_resistance",
-              text: "Anyone fighting back against them?",
-              nextNodeId: "jake_gang_info",
-            },
-            {
-              id: "end_corpo_talk",
-              text: "Interesting. I'll keep that in mind.",
-              nextNodeId: undefined,
-            },
-          ],
-        },
-        jake_gang_info: {
-          id: "jake_gang_info",
-          npcText:
-            "The gangs try to carve out territory, but it's mostly just survival. Real resistance would take more organization than they've got.",
-          responses: [
-            {
-              id: "ask_join",
-              text: "Maybe someone could organize them?",
-              nextNodeId: "jake_organize_response",
-            },
-            {
-              id: "end_gang_talk",
-              text: "Sounds rough out there.",
-              nextNodeId: undefined,
-            },
-          ],
-        },
-        jake_organize_response: {
-          id: "jake_organize_response",
-          npcText:
-            "Hah! You got that kind of death wish? More power to you, kid. Just remember where to get a good drink when you need one.",
-          responses: [], // No responses - dialogue ends after NPC speaks
-        },
-        jake_no_money: {
-          id: "jake_no_money",
-          npcText:
-            "Course you don't. Fresh reboots never do. No credits, no service. Come back when you've got something to trade.",
-          responses: [], // No responses - dialogue ends after NPC speaks
-        },
-        jake_leave_response: {
-          id: "jake_leave_response",
-          npcText: "Suit yourself. Come back when you need a real drink.",
-          responses: [], // No responses - dialogue ends after NPC speaks
-        },
-        jake_advice_thanks: {
-          id: "jake_advice_thanks",
-          npcText: "Don't mention it. Stay safe out there, friend.",
-          responses: [], // No responses - dialogue ends after NPC speaks
-        },
-      },
-    };
-
     // Maya (Street Vendor) dialogue tree
     const MAYA_SKIN_ASKED = "maya_skin_asked";
     /** What you can raise with Maya, besides your skin. */
@@ -938,7 +773,7 @@ export class Game {
     };
 
     // Register the dialogue trees
-    this.dialogueManager.registerDialogueTree(jakeTree);
+    this.dialogueManager.registerDialogueTree(JAKE_TREE);
     this.dialogueManager.registerDialogueTree(mayaTree);
     this.dialogueManager.registerDialogueTree(SHOPKEEPER_TREE);
     this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
@@ -1458,6 +1293,10 @@ export class Game {
       `Clicked on NPC: ${npc.getName()} with action: ${currentAction}`,
     );
 
+    // Someone at work stops and turns to the player, so the spot to stand
+    // on is where they now are.
+    npc.attend(performance.now());
+
     // Move character to NPC's interaction point
     const interactionPoint = npc.getInteractionPoint();
 
@@ -1904,6 +1743,7 @@ export class Game {
     // Update character controller with new stage's walkable area
     this.characterController.setWalkableArea(result.stage.walkableArea);
     this.characterController.setObstacles(result.stage.obstacles ?? []);
+    this.characterController.setRoutes(result.stage.routes);
 
     // Update interaction points for the new stage
     if (result.stage.interactionPoints) {
@@ -2362,6 +2202,10 @@ export class Game {
     for (const blocker of mesh?.getBlockers() ?? []) {
       g.poly(blocker).stroke({ color: 0xff3030, width: 1 });
     }
+    const routes = this.characterController.getRoutes();
+    for (const [a, b] of routes?.getSegments() ?? []) {
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ color: 0x40e0ff, width: 1 });
+    }
     const route = this.characterController.getRoute();
     if (route.length && this.characterSprite) {
       g.moveTo(this.characterSprite.x, this.characterSprite.y);
@@ -2470,6 +2314,18 @@ export class Game {
             this.revertToWalkAction();
             return;
           }
+        }
+
+        // The road out: only once the story gives him a reason to go
+        if (
+          transition.toStageId === OVERWORLD_STAGE_ID &&
+          this.dialogueManager.getFlag(TRAVEL_FLAG) !== true
+        ) {
+          this.showPlayerSpeech(NOT_LEAVING_LINE);
+          this.pendingAction = undefined;
+          this.actionBar?.unlockFromInteraction();
+          this.revertToWalkAction();
+          return;
         }
 
         // The bouncer only lets chipped people into the bar
@@ -2846,7 +2702,15 @@ export class Game {
       this.characterController.update(currentTime);
     }
 
-    // Update NPCs
+    // Update NPCs. Those on rounds stay put while the player deals with
+    // anyone, or a cutscene plays.
+    if (
+      this.dialogueManager.isDialogueActive() ||
+      this.pendingNPCAction ||
+      this.cutscene
+    ) {
+      this.npcManager.holdRounds(currentTime + 1500);
+    }
     this.npcManager.update(currentTime);
     this.updatePassersBy(currentTime);
     this.gnats?.update(currentTime);
@@ -3003,6 +2867,7 @@ export class Game {
     }
 
     // Move character to NPC interaction point and execute the default action
+    npc.attend(performance.now()); // someone at work stops and turns round
     const interactionPoint = npc.getInteractionPoint();
     const success = this.characterController?.moveTo(
       interactionPoint.x,

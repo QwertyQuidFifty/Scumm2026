@@ -1,6 +1,7 @@
 import { BAR_RESPONSES } from "./stages/barStage";
 import { GNAT_RESPONSES } from "./scenes/gnatResponses";
 import { COURIER_RESPONSES } from "./scenes/courierResponses";
+import { OVERWORLD_RESPONSES } from "./stages/overworldStage";
 import { ActionType } from "./CommandPanel";
 
 export interface ActionResponse {
@@ -16,6 +17,7 @@ export class ActionResponseSystem {
     this.addLines(BAR_RESPONSES);
     this.addLines(GNAT_RESPONSES);
     this.addLines(COURIER_RESPONSES);
+    this.addLines(OVERWORLD_RESPONSES);
   }
 
   /** Add simple spoken responses: objectId -> action -> what the player says. */

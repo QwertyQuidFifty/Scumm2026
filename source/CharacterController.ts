@@ -6,6 +6,7 @@ import { talkFrameAt } from "./TalkAnimation";
 import { IdleAnimator, PLAYER_IDLE } from "./IdleAnimation";
 import { CONTACT_MS, reachFrameAt, type ReachKind } from "./ActionAnimation";
 import { NavMesh } from "./navigation/pathfinding";
+import { RouteNetwork } from "./navigation/routes";
 import {
   facingFor,
   legSeconds,
@@ -42,6 +43,7 @@ export class CharacterController {
   private walkableArea?: Position[]; // The street polygon
   private obstacles: Position[][] = []; // Footprints of props that block walking
   private navMesh?: NavMesh; // Rebuilt lazily when the area or obstacles change
+  private routes?: RouteNetwork; // Streets to keep to (maps), if any
   /** Remaining points of the current route, walked in order. */
   private route: Position[] = [];
   private moveCallback?: (position: Position) => void; // Callback for position updates
@@ -110,6 +112,16 @@ export class CharacterController {
     this.navMesh = undefined;
   }
 
+  /** Streets to keep to instead of walking across the floor (maps). */
+  setRoutes(routes: Position[][] | undefined): void {
+    this.routes = routes?.length ? new RouteNetwork(routes) : undefined;
+  }
+
+  /** The current routes, if the stage has them (for debug drawing). */
+  getRoutes(): RouteNetwork | undefined {
+    return this.routes;
+  }
+
   /** The current navigation data (for debug drawing). */
   getNavMesh(): NavMesh | undefined {
     return this.getMesh();
@@ -154,9 +166,17 @@ export class CharacterController {
   moveTo(targetX: number, targetY: number): boolean {
     const start = { x: this.sprite.x, y: this.sprite.y };
     const mesh = this.getMesh();
-    const route = mesh
-      ? mesh.findPath(start, { x: targetX, y: targetY })
-      : [{ x: targetX, y: targetY }];
+    const target = { x: targetX, y: targetY };
+    let route: Position[] | null;
+    if (this.routes) {
+      // On a map: along the streets, to the nearest point on them.
+      route =
+        mesh && !mesh.isOnFloor(target)
+          ? null
+          : this.routes.findPath(start, target);
+    } else {
+      route = mesh ? mesh.findPath(start, target) : [target];
+    }
 
     if (!route || route.length === 0) {
       console.log(

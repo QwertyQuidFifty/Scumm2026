@@ -11,6 +11,8 @@ export interface InteractiveObjectData {
   description: string;
   defaultAction: ActionType; // Default action for right-click and highlighting
   polygon?: Position[]; // Optional polygon points for irregular shapes
+  /** Only in the room once this story flag is set (see stages/lockedObjects). */
+  requiresFlag?: string;
 }
 
 export class InteractiveObject {

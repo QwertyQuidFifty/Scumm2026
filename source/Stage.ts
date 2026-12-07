@@ -35,6 +35,11 @@ export interface Stage {
   backgroundHeight: number;
   walkableArea: Position[];
   obstacles?: Position[][]; // Footprints of props inside the walkable area that block walking
+  /**
+   * Streets and paths to keep to (maps): when set, the player walks along
+   * these instead of across the floor, to the nearest point on them.
+   */
+  routes?: Position[][];
   objects: InteractiveObjectData[];
   npcs?: NPCData[]; // Optional NPCs for this stage
   characterStartPosition: Position;
