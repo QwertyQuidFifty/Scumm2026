@@ -1,7 +1,8 @@
 /**
  * Jake, who runs the bar. He has nothing to do with the voucher errands,
  * so he points past them: once the player has the basics, he might have
- * work for someone nobody can trace. He also knows the neighbourhood: this
+ * work for someone nobody can trace, and once he has, Jake hands out the
+ * delivery job (scenes/jakeJob.ts). He also knows the neighbourhood: this
  * is the Wilds, near the edge of a government haven, and the Noobs live
  * further out (see backlog/docs/world.md). Those are hints only, not paths
  * the player can take.
@@ -14,6 +15,11 @@ import type {
   DialogueTree,
 } from "../DialogueTree";
 import { voucherFlag, type VoucherPerk } from "../items/voucher.ts";
+import { DELIVERY_JOB_FLAG } from "../items/parcels.ts";
+import {
+  JAKE_DELIVERIES_SCENE_ID,
+  JAKE_JOB_SCENE_ID,
+} from "../scenes/jakeJob.ts";
 
 export const JAKE_ID = "bartender";
 
@@ -29,9 +35,21 @@ const notYet = (perk: VoucherPerk): DialogueCondition => ({
   value: undefined,
 });
 
+const jobTaken: DialogueCondition = {
+  type: "flag",
+  key: DELIVERY_JOB_FLAG,
+  value: true,
+};
+const noJobYet: DialogueCondition = {
+  type: "flag",
+  key: DELIVERY_JOB_FLAG,
+  value: undefined,
+};
+
 /**
- * Asking for work: one of these shows, depending on the voucher. (The
- * chip is always in by now: the bouncer only lets chipped people in.)
+ * Asking for work: one of these shows, depending on the voucher and the
+ * job. (The chip is always in by now: the bouncer only lets chipped people
+ * in.)
  */
 export const JAKE_WORK_TOPICS: DialogueResponse[] = [
   {
@@ -49,10 +67,32 @@ export const JAKE_WORK_TOPICS: DialogueResponse[] = [
   {
     id: "jake_ask_work_ready",
     text: "I've got the basics now. Chip, lungs, drone. About that work.",
-    nextNodeId: "jake_work_soon",
-    conditions: [redeemed("chip"), redeemed("respirator"), redeemed("drone")],
+    nextNodeId: "jake_job_offer",
+    conditions: [
+      redeemed("chip"),
+      redeemed("respirator"),
+      redeemed("drone"),
+      noJobYet,
+    ],
+  },
+  {
+    id: "jake_ask_deliveries",
+    text: "About those deliveries...",
+    scene: JAKE_DELIVERIES_SCENE_ID,
+    conditions: [jobTaken],
   },
 ];
+
+const TAKE_JOB: DialogueResponse = {
+  id: "job_deal",
+  text: "Deal.",
+  scene: JAKE_JOB_SCENE_ID,
+};
+const THINK_ABOUT_IT: DialogueResponse = {
+  id: "job_later",
+  text: "Let me think about it.",
+  nextNodeId: "jake_job_later",
+};
 
 const DRINK: DialogueResponse = {
   id: "order_drink",
@@ -183,10 +223,56 @@ export const JAKE_TREE: DialogueTree = {
         "Kid, everyone in the Wilds wants a guy nobody can trace. Gangs, corps, the Haven, the Noobs. You're the most popular nobody on the street. Now go and get your lungs.",
       responses: [],
     },
-    jake_work_soon: {
-      id: "jake_work_soon",
+    jake_job_offer: {
+      id: "jake_job_offer",
       npcText:
-        "Well, look at you. Nearly a person. I'm lining something up for you, but it's not ready. Don't go opting in or joining a cult in the meantime.",
+        "Well, look at you. Nearly a person. So. That courier who dumped his whole life on your chip? Every scanner in the Wilds thinks you're him now.",
+      responses: [
+        {
+          id: "job_so_courier",
+          text: "So I'm a courier.",
+          nextNodeId: "jake_job_record",
+        },
+      ],
+    },
+    jake_job_record: {
+      id: "jake_job_record",
+      npcText:
+        "You're a courier with four hundred and twelve overdue deliveries. Your rating is a little drawing of a skull. But nobody can trace you back to anyone, and that's worth something to me.",
+      responses: [
+        {
+          id: "job_what",
+          text: "What's the job?",
+          nextNodeId: "jake_job_drops",
+        },
+      ],
+    },
+    jake_job_drops: {
+      id: "jake_job_drops",
+      npcText:
+        "Three parcels. One to the Haven gate. One to a Noob starter town out west. One to the gang at the scrapyard. Don't open them. Don't ask what's in them. Don't open them.",
+      responses: [
+        {
+          id: "job_pay",
+          text: "And what's in it for me?",
+          nextNodeId: "jake_job_pay",
+        },
+        TAKE_JOB,
+        THINK_ABOUT_IT,
+      ],
+    },
+    jake_job_pay: {
+      id: "jake_job_pay",
+      npcText:
+        "Paid when all three are delivered. The first credits of your new life. Spend them here.",
+      responses: [
+        { ...TAKE_JOB, id: "job_deal_after_pay" },
+        { ...THINK_ABOUT_IT, id: "job_later_after_pay" },
+      ],
+    },
+    jake_job_later: {
+      id: "jake_job_later",
+      npcText: "Don't think too long. Some of these are a bit time-sensitive.",
       responses: [],
     },
     jake_drink_order: {
