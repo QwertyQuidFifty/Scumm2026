@@ -137,3 +137,17 @@ export const ROUTES: Position[][] = [
     [258, 566],
   ],
 ].map((route) => pts(route as Pt[]));
+
+/**
+ * Where other people come out onto the map and go in again: the places,
+ * and the roads off the edges of the map.
+ */
+export const MAP_DOORS: Position[] = [
+  SPAWN_POINT_SPOT,
+  PLACE_SPOTS.havenGate,
+  PLACE_SPOTS.noobTown,
+  PLACE_SPOTS.scrapyard,
+  ROUTES[0][ROUTES[0].length - 1], // west, over the river
+  ROUTES[1][0], // north
+  ROUTES[2][ROUTES[2].length - 1], // east
+];
