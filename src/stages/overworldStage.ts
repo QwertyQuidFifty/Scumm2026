@@ -21,6 +21,7 @@ import {
   HAVEN_GATE,
   HAVEN_GATE_AREA,
   HAVEN_WALL,
+  MAP_DOORS,
   MAP_H,
   MAP_OFFSET_Y,
   MAP_W,
@@ -90,6 +91,9 @@ export function createOverworldStage(): Stage {
     backgroundHeight: MAP_H,
     walkableArea: mapWalkableArea(),
     routes: ROUTES,
+    mapAmbience: true,
+    mapWalkers: { doors: MAP_DOORS },
+    placeNamesAtCursor: true,
     objects: [
       {
         id: MAP_SPAWN_POINT_ID,

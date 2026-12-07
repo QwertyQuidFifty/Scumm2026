@@ -99,6 +99,8 @@ import {
 } from "./scenes/gnats";
 import { MAYA_DRONE_NODES, MAYA_DRONE_TOPICS } from "./dialogues/mayaDrone";
 import { PassersByLayer } from "./PassersByLayer";
+import { MapWalkersLayer } from "./MapWalkersLayer";
+import { CursorLabel } from "./ui/CursorLabel";
 import { PASSERS_BY } from "./passersByLines";
 import type { PasserBy } from "./navigation/passersby";
 import { Application, Sprite, Container, Graphics } from "pixi.js";
@@ -197,6 +199,10 @@ export class Game {
   private gnats?: GnatLayer;
   /** People walking along the street. */
   private passersBy?: PassersByLayer;
+  private mapWalkers?: MapWalkersLayer;
+  /** A map's place names at the pointer. */
+  private cursorLabel?: CursorLabel;
+  private mapWalkerLooks?: Map<string, CharacterSprites>;
   /** The pointer was last over a passer-by (who may have moved on since). */
   private overPasserBy = false;
   /** A passer-by whose line is showing (it follows them as they walk). */
@@ -794,6 +800,15 @@ export class Game {
     this.actionBar.setPosition(0, 0);
     this.app.stage.addChild(this.actionBar.getContainer());
 
+    // Place names at the pointer on a map, kept within the game area
+    this.cursorLabel = new CursorLabel({
+      x0: 0,
+      y0: 40,
+      x1: this.gameAreaWidth,
+      y1: this.config.gameHeight,
+    });
+    this.app.stage.addChild(this.cursorLabel.text);
+
     // Calculate right-side UI positioning (in the black space to the right)
     const rightColumnX = this.gameAreaWidth + 10; // Original game area + padding
     const actionBarSpacing = 15; // Space between action bar and action buttons
@@ -1154,6 +1169,7 @@ export class Game {
   }
 
   private handleCanvasHover(position: Position): void {
+    this.cursorLabel?.hide();
     if (this.cutscene) return;
     // Disable hover actions and action bar changes during dialogue
     if (this.dialogueManager.isDialogueActive()) {
@@ -1166,6 +1182,7 @@ export class Game {
     if (position.x >= uiAreaStartX) {
       return; // Let inventory/command panel handle their own hover events
     }
+    const screen = position;
     position = this.toWorld(position);
 
     // Check for NPCs first (they have priority over objects for hover)
@@ -1175,6 +1192,16 @@ export class Game {
     const hoveredObject = hoveredNPC
       ? undefined
       : this.objectManager.updateHover(position);
+
+    // On a map, a place's name sits just above the pointer
+    if (
+      hoveredObject &&
+      this.cursorLabel &&
+      this.stageManager.getCurrentStage()?.placeNamesAtCursor
+    ) {
+      this.app.stage.addChild(this.cursorLabel.text); // on top
+      this.cursorLabel.show(hoveredObject.name, screen.x, screen.y);
+    }
 
     // Update cursor based on what's under the mouse
     if (this.inputManager) {
@@ -1253,6 +1280,7 @@ export class Game {
   }
 
   private handleCanvasHoverExit(): void {
+    this.cursorLabel?.hide();
     // Disable hover exit actions during dialogue
     if (this.dialogueManager.isDialogueActive()) {
       return;
@@ -1823,6 +1851,8 @@ export class Game {
     });
 
     this.passersBy?.enterStage(result.stage.id, true);
+    this.syncMapWalkers();
+    this.cursorLabel?.hide();
     this.syncGnats();
     this.syncCourier();
 
@@ -2756,6 +2786,7 @@ export class Game {
     }
     this.npcManager.update(currentTime);
     this.updatePassersBy(currentTime);
+    this.mapWalkers?.update(currentTime);
     this.gnats?.update(currentTime);
 
     // Animate background effects (neon signs)
@@ -3025,6 +3056,31 @@ export class Game {
   /** What the player owns at the start: just the anti-rejection meds. */
   private giveStartingInventory(): void {
     this.inventorySystem?.addItem(createMedsItem());
+  }
+
+  // People walking the map (see navigation/mapWalkers.ts)
+
+  /** On a map with walkers, put people on its routes; elsewhere, none. */
+  private syncMapWalkers(): void {
+    const stage = this.stageManager.getCurrentStage();
+    const wanted = stage?.mapWalkers && stage.routes ? stage : undefined;
+    const doors = wanted?.mapWalkers?.doors ?? [];
+    if (this.mapWalkers) {
+      this.mapWalkers.destroy();
+      this.mapWalkers = undefined;
+    }
+    if (!wanted?.routes || !this.depthManager) return;
+    this.mapWalkerLooks ??= MapWalkersLayer.makeLooks(
+      this.spriteGenerator,
+      this.app.renderer,
+    );
+    this.mapWalkers = new MapWalkersLayer(
+      wanted.routes,
+      doors,
+      wanted.perspectiveScale?.minScale ?? 1,
+      this.depthManager,
+      this.mapWalkerLooks,
+    );
   }
 
   // Gnats (see scenes/gnats.ts)

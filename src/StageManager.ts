@@ -30,6 +30,7 @@ import { StageOverlayAssets, STOOL_FOOTPRINT } from "./StageOverlayAssets";
 import { DOOR_POLYGON } from "./overlays/openDoorway";
 import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
+import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
 import { signsForStage } from "./effects/neonSigns";
 import { WalkBehindLayer } from "./effects/WalkBehindLayer";
 import { coveringScenery, walkBehindsForStage } from "./effects/walkBehinds";
@@ -43,6 +44,7 @@ export class StageManager {
   private currentStage?: Stage;
   private backgroundSprite?: Sprite;
   private neonLayer?: NeonSignLayer;
+  private mapAmbience?: MapAmbienceLayer;
   private walkBehinds?: WalkBehindLayer;
   private keySprite?: KeySprite;
   private stageContainer: Container;
@@ -745,6 +747,32 @@ export class StageManager {
         );
       }
 
+      // A map's twinkling lights and drifting haze, above the background
+      // and below the characters
+      if (stage.mapAmbience && this.renderer) {
+        this.mapAmbience = new MapAmbienceLayer(
+          this.renderer,
+          backgroundTexture,
+          { width: stage.backgroundWidth, height: stage.backgroundHeight },
+        );
+        for (const layer of [this.mapAmbience.lights, this.mapAmbience.haze]) {
+          layer.x = this.backgroundSprite.x;
+          layer.y = this.backgroundSprite.y;
+        }
+        this.depthManager.registerSprite(
+          "map-lights",
+          this.mapAmbience.lights,
+          -999,
+          "object",
+        );
+        this.depthManager.registerSprite(
+          "map-haze",
+          this.mapAmbience.haze,
+          -998,
+          "object",
+        );
+      }
+
       // Walk-behinds: parts of the background drawn over characters behind them
       const walkBehinds = walkBehindsForStage(stage.id);
       if (walkBehinds.length > 0 && this.renderer) {
@@ -956,6 +984,14 @@ export class StageManager {
       this.neonLayer = undefined;
     }
 
+    // Remove a map's lights and haze
+    if (this.mapAmbience) {
+      this.depthManager?.unregisterSprite("map-lights");
+      this.depthManager?.unregisterSprite("map-haze");
+      this.mapAmbience.destroy();
+      this.mapAmbience = undefined;
+    }
+
     // Remove background sprite
     if (this.backgroundSprite) {
       this.backgroundSprite.destroy();
@@ -1000,9 +1036,10 @@ export class StageManager {
     this.stageContainer.removeChildren();
   }
 
-  /** Animate per-stage background effects (neon signs). */
+  /** Animate per-stage background effects (neon signs, a map's lights). */
   updateEffects(timeMs: number): void {
     this.neonLayer?.update(timeMs);
+    this.mapAmbience?.update(timeMs);
   }
 
   getStageContainer(): Container {

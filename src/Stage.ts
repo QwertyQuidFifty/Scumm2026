@@ -40,6 +40,15 @@ export interface Stage {
    * these instead of across the floor, to the nearest point on them.
    */
   routes?: Position[][];
+  /** A map: its painted lights twinkle and haze drifts over it. */
+  mapAmbience?: boolean;
+  /**
+   * A map: other people walk its routes (scenery only), coming out of and
+   * going into these places.
+   */
+  mapWalkers?: { doors: Position[] };
+  /** A map: pointing at a place shows its name just above the pointer. */
+  placeNamesAtCursor?: boolean;
   objects: InteractiveObjectData[];
   npcs?: NPCData[]; // Optional NPCs for this stage
   characterStartPosition: Position;
