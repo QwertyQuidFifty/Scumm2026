@@ -11,6 +11,7 @@ import {
   HAVEN_GATE,
   HAVEN_WALL,
   MAP_H,
+  MAP_OFFSET_Y,
   MAP_PIXEL,
   MAP_W,
   ROUTES,
@@ -98,17 +99,29 @@ test("map: every street joins up, and none goes into the Haven", () => {
       );
     }
   }
-  const haven = { x: (HAVEN_WALL[0].x + MAP_W) / 2, y: 20 };
+  const haven = { x: (HAVEN_WALL[0].x + MAP_W) / 2, y: MAP_OFFSET_Y + 20 };
   assert.ok(!pointInPolygon(haven, area));
 });
 
 test("map: walking across the city follows the streets", () => {
   const net = new RouteNetwork(ROUTES);
   // From Spawn Point to the Noob huts in the far south-west.
-  const path = net.findPath(MAP_SPAWN_SPOT, { x: 50, y: 654 })!;
+  const huts = ROUTES[3][ROUTES[3].length - 1];
+  const path = net.findPath(MAP_SPAWN_SPOT, huts)!;
   assert.ok(path.length > 4, "turns several corners");
   const last = path[path.length - 1];
-  assert.ok(Math.hypot(last.x - 50, last.y - 654) < 2);
+  assert.ok(Math.hypot(last.x - huts.x, last.y - huts.y) < 2);
+});
+
+test("map: places line up with the picture, drawn under the action bar", () => {
+  const stage = createOverworldStage();
+  const ys = [...ROUTES.flat(), ...HAVEN_WALL, ...stage.walkableArea!].map(
+    (p) => p.y,
+  );
+  assert.equal(Math.min(...ys), MAP_OFFSET_Y, "top edge of the picture");
+  assert.ok(Math.max(...ys) <= MAP_OFFSET_Y + MAP_H);
+  // The north road comes in from the picture's top edge.
+  assert.equal(ROUTES[1][0].y, MAP_OFFSET_Y);
 });
 
 test("placeholder picture: right size, same every time, dark Noob lands, bright Haven, quiet scrapyard", () => {

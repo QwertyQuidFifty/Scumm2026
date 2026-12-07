@@ -44,6 +44,10 @@ Before he can do anything else he needs the basics. The voucher covers three:
 
 The voucher stays with him and is punched as each one is redeemed.
 
+## Jake's delivery job
+
+Once all three are redeemed, Jake has work. As far as every scanner in the Wilds knows, the player now *is* the courier, 412 overdue deliveries and all, and a courier nobody can trace back to anyone is worth something. Jake hands over three parcels: one for **the Haven gate**, one for **a Noob starter town**, one for **the gang at the scrapyard**. Taking the job lets him leave Spawn Point: the far end of the street leads out to the overworld map, where the three places now appear. Asking Jake again lists the parcels still to go. Jake pays once all three are delivered.
+
 ## Money
 
 He has none. Anything that costs credits is out of reach for now, and the dialogue knows it.

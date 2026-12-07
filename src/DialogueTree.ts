@@ -16,6 +16,9 @@ export interface DialogueResponse {
   setFlag?: { key: string; value: boolean | string | number }; // flag to set when chosen
   removeItem?: string; // inventory item to remove when chosen
   addItem?: string; // inventory item to add when chosen
+  /** A scene to play once this is said: the conversation ends and the
+   * game plays the scene registered under this id. */
+  scene?: string;
 }
 
 // A dialogue node - what the NPC says and player response options

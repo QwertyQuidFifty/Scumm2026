@@ -16,12 +16,18 @@
 import type { Stage } from "../Stage";
 import type { ActionType } from "../CommandPanel";
 import type { Position } from "../types";
+import { DELIVERY_JOB_FLAG } from "../items/parcels.ts";
 import {
   HAVEN_GATE,
+  HAVEN_GATE_AREA,
   HAVEN_WALL,
   MAP_H,
+  MAP_OFFSET_Y,
   MAP_W,
+  NOOB_TOWN_AREA,
+  PLACE_SPOTS,
   ROUTES,
+  SCRAPYARD_AREA,
   SPAWN_POINT_AREA,
   SPAWN_POINT_SPOT,
 } from "./overworldLayout.ts";
@@ -32,6 +38,13 @@ export const TRAVEL_FLAG = "travel_unlocked";
 /** The street's far end, where the road leads out (an existing object). */
 export const ROAD_OUT_ID = "city-in-distance";
 export const MAP_SPAWN_POINT_ID = "map-spawn-point";
+
+/** The job's three drops, on the map once Jake has handed out the job. */
+export const MAP_PLACES = {
+  havenGate: "map-haven-gate",
+  noobTown: "map-noob-town",
+  scrapyard: "map-scrapyard",
+} as const;
 
 /** What he says at the far end of the street before he has a reason to go. */
 export const NOT_LEAVING_LINE =
@@ -53,12 +66,19 @@ export const STREET_FAR_END = { x: 478, y: 618 };
  */
 export function mapWalkableArea(): Position[] {
   return [
-    { x: 0, y: 0 },
+    { x: 0, y: MAP_OFFSET_Y },
     ...HAVEN_WALL,
-    { x: MAP_W, y: MAP_H },
-    { x: 0, y: MAP_H },
+    { x: MAP_W, y: MAP_OFFSET_Y + MAP_H },
+    { x: 0, y: MAP_OFFSET_Y + MAP_H },
   ];
 }
+
+type Area = { x0: number; y0: number; x1: number; y1: number };
+const placeAt = (a: Area) => ({
+  position: { x: a.x0, y: a.y0 },
+  width: a.x1 - a.x0,
+  height: a.y1 - a.y0,
+});
 
 export function createOverworldStage(): Stage {
   const a = SPAWN_POINT_AREA;
@@ -83,22 +103,49 @@ export function createOverworldStage(): Stage {
       {
         id: "map-haven",
         name: "the Haven",
-        position: { x: HAVEN_WALL[0].x, y: 0 },
+        position: HAVEN_WALL[0],
         width: MAP_W - HAVEN_WALL[0].x,
-        height: HAVEN_WALL[HAVEN_WALL.length - 1].y,
+        height: HAVEN_WALL[HAVEN_WALL.length - 1].y - HAVEN_WALL[0].y,
         description: "The Haven, behind its wall",
         defaultAction: "look",
-        polygon: [...HAVEN_WALL, { x: MAP_W, y: 0 }],
+        polygon: [...HAVEN_WALL, { x: MAP_W, y: MAP_OFFSET_Y }],
+      },
+      {
+        id: MAP_PLACES.havenGate,
+        name: "the Haven gate",
+        ...placeAt(HAVEN_GATE_AREA),
+        description: "The Haven gate, where the first parcel goes",
+        defaultAction: "look",
+        requiresFlag: DELIVERY_JOB_FLAG,
+      },
+      {
+        id: MAP_PLACES.noobTown,
+        name: "the Noob town",
+        ...placeAt(NOOB_TOWN_AREA),
+        description: "A Noob starter town, out in the woods",
+        defaultAction: "look",
+        requiresFlag: DELIVERY_JOB_FLAG,
+      },
+      {
+        id: MAP_PLACES.scrapyard,
+        name: "the scrapyard",
+        ...placeAt(SCRAPYARD_AREA),
+        description: "The gang's scrapyard",
+        defaultAction: "look",
+        requiresFlag: DELIVERY_JOB_FLAG,
       },
     ],
     characterStartPosition: MAP_SPAWN_SPOT,
     interactionPoints: new Map([
       [MAP_SPAWN_POINT_ID, MAP_SPAWN_SPOT],
       ["map-haven", { x: HAVEN_GATE.x - 14, y: HAVEN_GATE.y + 10 }],
+      [MAP_PLACES.havenGate, PLACE_SPOTS.havenGate],
+      [MAP_PLACES.noobTown, PLACE_SPOTS.noobTown],
+      [MAP_PLACES.scrapyard, PLACE_SPOTS.scrapyard],
     ]),
     perspectiveScale: {
-      minY: 0,
-      maxY: MAP_H,
+      minY: MAP_OFFSET_Y,
+      maxY: MAP_OFFSET_Y + MAP_H,
       minScale: MAP_SCALE,
       maxScale: MAP_SCALE,
     },
@@ -118,5 +165,15 @@ export const OVERWORLD_RESPONSES: Record<
     look: "The Haven. A wall all the way round, and everything inside it lit like a hospital.",
     open: "There's a gate, but I don't think it opens for people like me. Or out.",
     use: "I'm not opting in. Probably.",
+  },
+  [MAP_PLACES.havenGate]: {
+    look: "The Haven gate. One parcel goes in there, apparently. Parcels go in. People opt in.",
+    open: "It opens for parcels. Let's see if it opens for couriers.",
+  },
+  [MAP_PLACES.noobTown]: {
+    look: "A Noob starter town, out in the trees. Lamplight, woodsmoke, no wi-fi. One of the parcels is for them.",
+  },
+  [MAP_PLACES.scrapyard]: {
+    look: "The scrapyard. A gang lives in the rust. They're getting the heavy parcel that clinks.",
   },
 };

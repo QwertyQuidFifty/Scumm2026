@@ -35,6 +35,13 @@ import {
 import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
 import { COUPLER_ITEM_ID, createCouplerItem } from "./items/coupler";
 import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
+import { createParcelItem, DESTINATIONS, parcelItemId } from "./items/parcels";
+import {
+  JAKE_DELIVERIES_SCENE_ID,
+  JAKE_JOB_SCENE,
+  JAKE_JOB_SCENE_ID,
+  jakeDeliveriesScene,
+} from "./scenes/jakeJob";
 import {
   runCutscene,
   type Cutscene,
@@ -851,6 +858,10 @@ export class Game {
       // Ignore other clicks during dialogue
       return;
     }
+    // The panel (verbs and inventory) handles its own clicks. On a stage
+    // wider than the screen, like the map, the panel's x is still on the
+    // floor, so it must not count as a click there.
+    if (this.isOnPanel(position)) return;
     position = this.toWorld(position);
 
     // Check if click hit an NPC first (NPCs have priority over objects)
@@ -997,23 +1008,27 @@ export class Game {
       return;
     }
 
+    // On the panel, only the inventory counts (see handleCanvasClick).
+    const onPanel = this.isOnPanel(position);
     position = this.toWorld(position);
     console.log(
       `Canvas right-clicked at game coordinates: (${position.x}, ${position.y})`,
     );
 
     // Check if right-click hit an NPC first
-    const clickedNPC = this.npcManager.getNPCAtPosition(position.x, position.y);
+    const clickedNPC = onPanel
+      ? undefined
+      : this.npcManager.getNPCAtPosition(position.x, position.y);
 
     // Check if right-click hit an interactive object
-    const clickedObject = this.objectManager.getObjectAtPosition(
-      position.x,
-      position.y,
-    );
-
-    const passerBy = clickedNPC
+    const clickedObject = onPanel
       ? undefined
-      : this.passersBy?.at(position.x, position.y);
+      : this.objectManager.getObjectAtPosition(position.x, position.y);
+
+    const passerBy =
+      clickedNPC || onPanel
+        ? undefined
+        : this.passersBy?.at(position.x, position.y);
     if (passerBy) {
       this.botherPasserBy(passerBy, "talk");
       return;
@@ -1470,13 +1485,22 @@ export class Game {
     const inventoryItems = this.inventorySystem?.getAllItems() || [];
     const inventorySet = new Set(inventoryItems.map((item) => item.id));
 
+    // A response can end the conversation with a scene.
+    const sceneId = this.dialogueManager
+      .getCurrentNode()
+      ?.responses.find((r) => r.id === responseId)?.scene;
+
     // Process the response
     const nextNode = this.dialogueManager.chooseResponse(
       responseId,
       inventorySet,
     );
 
-    if (nextNode) {
+    const scene = sceneId ? this.dialogueScenes[sceneId] : undefined;
+    if (scene) {
+      this.endDialogue();
+      void this.playCutscene(scene());
+    } else if (nextNode) {
       // Continue dialogue with next node (NPC response)
       this.showDialogueNode(nextNode);
     } else {
@@ -1814,9 +1838,14 @@ export class Game {
     this.revertToWalkAction();
   }
 
+  /** Is this screen position on the panel (verbs and inventory)? */
+  private isOnPanel(position: Position): boolean {
+    return position.x >= this.gameAreaWidth;
+  }
+
   /** Game-area screen position to world position (the panel is left as is). */
   private toWorld(position: Position): Position {
-    if (position.x >= this.gameAreaWidth) return position;
+    if (this.isOnPanel(position)) return position;
     return { x: this.camera.toWorld(position.x), y: position.y };
   }
 
@@ -1952,6 +1981,20 @@ export class Game {
     [DRONE_ITEM_ID]: createDroneItem,
     [COUPLER_ITEM_ID]: createCouplerItem,
     [RESPIRATOR_ITEM_ID]: createRespiratorItem,
+    ...Object.fromEntries(
+      DESTINATIONS.map((to) => [parcelItemId(to), () => createParcelItem(to)]),
+    ),
+  };
+
+  /** Scenes that conversations end with, by the id their response names. */
+  private readonly dialogueScenes: Record<string, () => CutsceneScript> = {
+    [JAKE_JOB_SCENE_ID]: () => JAKE_JOB_SCENE,
+    [JAKE_DELIVERIES_SCENE_ID]: () =>
+      jakeDeliveriesScene(
+        DESTINATIONS.filter(
+          (to) => this.inventorySystem?.hasItem(parcelItemId(to)) ?? false,
+        ),
+      ),
   };
 
   /** The voucher perks redeemed so far (kept as dialogue flags). */

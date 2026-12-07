@@ -2,7 +2,9 @@
  * Where things are on the overworld map, in world units (the picture is
  * 288 x 192 art pixels, drawn 4x: 1152 x 768, so it scrolls sideways a
  * little). Traced from the repainted map (tools/overworld/source/), so
- * routes and click areas match the picture.
+ * routes and click areas match the picture. The tables below are in
+ * picture units; they are moved down by MAP_OFFSET_Y on export, because the
+ * picture is drawn that far down, under the action bar.
  *
  * No runtime dependencies, so it can be unit-tested in Node.
  */
@@ -11,9 +13,18 @@ import type { Position } from "../types";
 export const MAP_PIXEL = 4;
 export const MAP_W = 288 * MAP_PIXEL;
 export const MAP_H = 192 * MAP_PIXEL;
+/** The picture is drawn this far down, under the action bar. */
+export const MAP_OFFSET_Y = 40;
 
 type Pt = [number, number];
-const pts = (list: Pt[]): Position[] => list.map(([x, y]) => ({ x, y }));
+type Area = { x0: number; y0: number; x1: number; y1: number };
+const pt = ([x, y]: Pt): Position => ({ x, y: y + MAP_OFFSET_Y });
+const pts = (list: Pt[]): Position[] => list.map(pt);
+const area = (a: Area): Area => ({
+  ...a,
+  y0: a.y0 + MAP_OFFSET_Y,
+  y1: a.y1 + MAP_OFFSET_Y,
+});
 
 /**
  * The outer foot of the Haven wall, from the top of the map round to the
@@ -33,20 +44,35 @@ export const HAVEN_WALL: Position[] = pts([
 ]);
 
 /** The gate in the Haven wall, facing south-west. */
-export const HAVEN_GATE: Position = { x: 918, y: 172 };
+export const HAVEN_GATE: Position = pt([918, 172]);
 
 /** Spawn Point: the neon blocks around the road from the gate. */
-export const SPAWN_POINT_AREA = { x0: 740, y0: 120, x1: 900, y1: 262 };
+export const SPAWN_POINT_AREA = area({ x0: 740, y0: 120, x1: 900, y1: 262 });
 
 /** Where he stands at Spawn Point: on the road down from the gate. */
-export const SPAWN_POINT_SPOT: Position = { x: 840, y: 224 };
+export const SPAWN_POINT_SPOT: Position = pt([840, 224]);
 
 /** The scrapyard lot, south-east of the city centre. */
-export const SCRAPYARD_AREA = { x0: 852, y0: 500, x1: 994, y1: 612 };
+export const SCRAPYARD_AREA = area({ x0: 852, y0: 500, x1: 994, y1: 612 });
+
+/** Around the Haven gate, outside the wall. */
+export const HAVEN_GATE_AREA = area({ x0: 876, y0: 150, x1: 930, y1: 200 });
+
+/** The Noob starter town: the huts west of the river, in the woods. */
+export const NOOB_TOWN_AREA = area({ x0: 20, y0: 570, x1: 135, y1: 690 });
+
+/** Where he stands to go into each place: on a route beside it. */
+export const PLACE_SPOTS = {
+  havenGate: pt([898, 189]),
+  noobTown: pt([75, 630]),
+  scrapyard: pt([905, 605]),
+};
 
 /**
- * The streets and paths he can walk along. Where a point of one route lies
- * on another, they join there (see navigation/routes.ts).
+ * The streets and paths he can walk along: a few main roads, like the
+ * paths on an adventure game map, not every street in the picture. Where a
+ * point of one route lies on another, they join there (see
+ * navigation/routes.ts).
  */
 export const ROUTES: Position[][] = [
   // From the gate south-west through Spawn Point to the main crossing,
@@ -57,24 +83,21 @@ export const ROUTES: Position[][] = [
     [802, 248],
     [752, 274],
     [702, 300],
-    [682, 310],
     [652, 325],
     [602, 350],
     [552, 374],
     [540, 396],
     [500, 404],
-    [452, 409],
     [400, 411],
     [300, 414],
     [200, 416],
     [100, 418],
-    [67, 419],
+    [40, 420],
     [0, 421],
   ],
   // North to south down the middle to the main crossing.
   [
     [502, 0],
-    [502, 85],
     [502, 152],
     [505, 200],
     [515, 250],
@@ -85,187 +108,32 @@ export const ROUTES: Position[][] = [
   [
     [540, 396],
     [602, 449],
-    [632, 467],
     [652, 476],
-    [680, 490],
     [702, 504],
     [752, 534],
     [802, 559],
     [852, 584],
-    [902, 604],
+    [905, 605],
     [952, 624],
-    [962, 627],
-    [1008, 630],
     [1052, 634],
     [1152, 644],
   ],
-  // South from the south-east road to the bottom edge.
+  // The Noob lands: down from the main road to the town in the woods,
+  // with the footbridge over to a hut on the far bank.
   [
-    [632, 467],
-    [632, 509],
-    [637, 614],
-    [627, 734],
-    [617, 768],
-  ],
-  [
-    [962, 627],
-    [947, 704],
-    [937, 768],
-  ],
-  // The street west of the wall, down to the south-east road.
-  [
-    [1002, 272],
-    [1005, 400],
-    [1007, 494],
-    [1008, 630],
-  ],
-  // Along the foot of the wall to the east edge.
-  [
-    [1002, 272],
-    [1152, 276],
-  ],
-  // From the gate road down past the scrapyard.
-  [
-    [898, 189],
-    [908, 300],
-    [910, 494],
-  ],
-  // Across the south of the centre, along the scrapyard's north side.
-  [
-    [680, 490],
-    [809, 493],
-    [910, 494],
-    [1007, 494],
-    [1152, 494],
-  ],
-  [
-    [807, 247],
-    [809, 384],
-    [809, 493],
-  ],
-  // Through the middle of Spawn Point, north to the cross street.
-  [
-    [742, 278],
-    [730, 175],
-    [722, 82],
-  ],
-  // North to south east of the middle.
-  [
-    [680, 0],
-    [682, 85],
-    [682, 155],
-    [682, 310],
-    [680, 490],
-  ],
-  // The cross streets in the north.
-  [
-    [502, 85],
-    [600, 85],
-    [682, 85],
-    [722, 82],
-  ],
-  [
-    [205, 60],
-    [300, 100],
-    [370, 125],
-    [450, 147],
-    [502, 152],
-    [600, 155],
-    [682, 155],
-  ],
-  // West of the river: a street north to south and the bridge road.
-  [
-    [67, 0],
-    [67, 130],
-    [67, 419],
-  ],
-  [
-    [0, 135],
-    [67, 130],
-    [150, 124],
-    [216, 128],
-  ],
-  [
-    [216, 128],
-    [216, 258],
-  ],
-  // The curving road from the north-west down to the main road.
-  [
-    [303, 100],
-    [305, 190],
-    [350, 240],
-    [372, 266],
-    [385, 280],
-    [400, 320],
-    [405, 380],
-    [400, 411],
-  ],
-  // The road over the river in the middle, east to Spawn Point.
-  [
-    [0, 245],
-    [67, 252],
-    [100, 255],
-    [150, 275],
-    [216, 258],
-    [300, 258],
-    [372, 266],
-    [515, 262],
-    [552, 272],
-    [652, 255],
-    [682, 244],
-    [717, 230],
-    [736, 222],
-  ],
-  // Side streets south of the main road.
-  [
-    [448, 409],
-    [452, 520],
-    [455, 650],
-  ],
-  [
-    [400, 411],
-    [380, 459],
-    [375, 534],
-    [370, 594],
-  ],
-  [
-    [552, 612],
-    [637, 614],
-    [800, 618],
-  ],
-  // The Noob lands: the footbridge and the paths to the huts.
-  [
-    [372, 530],
-    [340, 535],
-    [300, 548],
-    [258, 566],
-    [220, 549],
-    [160, 549],
-    [120, 540],
-    [80, 530],
-    [50, 480],
+    [40, 420],
     [42, 464],
-    [40, 421],
-  ],
-  [
-    [258, 566],
-    [280, 594],
-    [320, 624],
-    [350, 654],
-    [375, 700],
-    [380, 734],
-  ],
-  [
-    [320, 624],
-    [300, 660],
-    [295, 684],
-  ],
-  [
+    [50, 480],
+    [80, 530],
     [120, 540],
     [105, 594],
     [75, 630],
     [50, 654],
-    [75, 704],
-    [100, 734],
+  ],
+  [
+    [120, 540],
+    [160, 549],
+    [220, 549],
+    [258, 566],
   ],
 ].map((route) => pts(route as Pt[]));

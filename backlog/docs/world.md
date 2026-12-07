@@ -31,4 +31,3 @@ The Noobish, usually just called **Noobs**, are seen as a religion or a cult.
 - The prophet's handle.
 - Which game's release date is their sacred date, and whether the game is ever named.
 - Names of the haven, and of the gangs and corporations.
-- What Jake gives the protagonist to do next.
