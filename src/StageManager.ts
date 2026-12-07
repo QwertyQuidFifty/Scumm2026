@@ -1,5 +1,14 @@
 import { CRYPTIC_DOOR_POLYGON } from "./overlays/crypticDoorway";
 import { BAR_ARRIVAL, BAR_STAGE_ID, createBarStage } from "./stages/barStage";
+import {
+  MAP_SPAWN_POINT_ID,
+  MAP_SPAWN_SPOT,
+  OVERWORLD_STAGE_ID,
+  ROAD_OUT_ID,
+  STREET_FAR_END,
+  createOverworldStage,
+} from "./stages/overworldStage";
+import { unlockedObjects } from "./stages/lockedObjects";
 
 import { Sprite, Container, Renderer } from "pixi.js";
 import { Stage, StageTransition } from "./Stage";
@@ -45,6 +54,7 @@ export class StageManager {
   private renderer?: Renderer;
   // Track objects that have been permanently removed from stages
   private removedObjects: Map<string, Set<string>> = new Map(); // stageId -> Set<objectId>
+  private hasFlag: (key: string) => boolean = () => false;
   constructor(assetManager: AssetManager, objectManager: ObjectManager) {
     this.assetManager = assetManager;
     this.objectManager = objectManager;
@@ -367,6 +377,9 @@ export class StageManager {
     // Jake's Bar: two screens wide, scrolls with the player.
     this.addStage(createBarStage());
 
+    // The overworld map, out past the far end of the street.
+    this.addStage(createOverworldStage());
+
     // Add transitions between stages
     this.addTransition({
       fromStageId: "cyberpunk-street",
@@ -400,6 +413,23 @@ export class StageManager {
       targetFacing: "left", // away from the bouncer, down the street
     });
 
+    // The road out (Game holds him back until travel is unlocked).
+    this.addTransition({
+      fromStageId: "cyberpunk-street",
+      toStageId: OVERWORLD_STAGE_ID,
+      triggerObjectId: ROAD_OUT_ID,
+      targetPosition: MAP_SPAWN_SPOT,
+      targetFacing: "left", // off into the Wilds
+    });
+
+    this.addTransition({
+      fromStageId: OVERWORLD_STAGE_ID,
+      toStageId: "cyberpunk-street",
+      triggerObjectId: MAP_SPAWN_POINT_ID,
+      targetPosition: STREET_FAR_END,
+      targetFacing: "down", // back into the street
+    });
+
     console.log(
       `Initialized ${this.stages.size} stages and ${this.transitions.length} transitions`,
     );
@@ -413,6 +443,11 @@ export class StageManager {
         !!this.currentStage &&
         coveringScenery(this.currentStage.id, x, y, depthY) !== undefined,
     );
+  }
+
+  /** How locked objects ask about story flags (set by Game). */
+  setFlagCheck(hasFlag: (key: string) => boolean): void {
+    this.hasFlag = hasFlag;
   }
 
   setDepthManager(depthManager: DepthManager): void {
@@ -754,8 +789,9 @@ export class StageManager {
     }
 
     // Add stage objects, but exclude ones that have been permanently removed
+    // and places the story hasn't unlocked yet
     let loadedCount = 0;
-    for (const objectData of stage.objects) {
+    for (const objectData of unlockedObjects(stage.objects, this.hasFlag)) {
       if (!this.isObjectRemoved(stage.id, objectData.id)) {
         this.objectManager.addObject(objectData);
         loadedCount++;

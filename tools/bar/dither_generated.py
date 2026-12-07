@@ -15,6 +15,8 @@ band with black bars above and below) and writes public/assets/bar.png:
    same pattern as the game's own generated art (src/sprites/dither.ts).
 
 Needs Pillow and numpy. Deterministic: the same source gives the same file.
+Steps 2-4 are `dither_to_grid()`, also used for the overworld map
+(tools/overworld/dither_generated.py).
 """
 import numpy as np
 from PIL import Image, ImageFilter
@@ -39,8 +41,14 @@ def palette_of(img: Image.Image, colours: int) -> np.ndarray:
     return np.array(q.getpalette()[: colours * 3], dtype=float).reshape(-1, 3)
 
 
-def main() -> None:
-    src = Image.open(SOURCE).convert("RGB").crop(CROP)
+def dither_to_grid(
+    src: Image.Image,
+    W: int,
+    H: int,
+    base_colours: int = BASE_COLOURS,
+    neon_colours: int = NEON_COLOURS,
+) -> Image.Image:
+    """Shrink a painting to W x H art pixels and dither it to a palette."""
     small = src.resize((W, H), Image.LANCZOS).filter(
         ImageFilter.UnsharpMask(radius=1, percent=60, threshold=2)
     )
@@ -50,7 +58,7 @@ def main() -> None:
     hi, lo = a.max(-1), a.min(-1)
     neon_mask = ((hi - lo) / np.maximum(hi, 1) > 0.45) & (hi > 150)
     neon = Image.fromarray(a[neon_mask].astype(np.uint8).reshape(1, -1, 3), "RGB")
-    pal = np.vstack([palette_of(small, BASE_COLOURS), palette_of(neon, NEON_COLOURS)])
+    pal = np.vstack([palette_of(small, base_colours), palette_of(neon, neon_colours)])
 
     # Ordered dithering: nudge each pixel by its Bayer threshold, then take
     # the nearest palette colour.
@@ -59,9 +67,13 @@ def main() -> None:
     nudged = a + threshold[..., None] * DITHER_SPREAD
     dist = ((nudged[:, :, None, :] - pal[None, None, :, :]) ** 2).sum(-1)
     out = pal[dist.argmin(-1)].astype(np.uint8)
+    return Image.fromarray(out, "RGB")
 
-    Image.fromarray(out, "RGB").save(OUT, optimize=True)
-    print(f"Wrote {OUT} ({W}x{H}, {len(pal)} colours)")
+
+def main() -> None:
+    src = Image.open(SOURCE).convert("RGB").crop(CROP)
+    dither_to_grid(src, W, H).save(OUT, optimize=True)
+    print(f"Wrote {OUT} ({W}x{H}, {BASE_COLOURS + NEON_COLOURS} colours)")
 
 
 if __name__ == "__main__":

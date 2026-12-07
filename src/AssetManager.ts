@@ -31,6 +31,13 @@ export class AssetManager {
       type: "image",
       pixelArt: true,
     },
+    // The overworld map: 256x192 code-drawn pixel art, drawn 4x.
+    {
+      name: "overworld",
+      url: "./assets/overworld.png",
+      type: "image",
+      pixelArt: true,
+    },
     // The shop's stool overlay: loaded up front so entering the shop
     // doesn't wait on a download.
     {

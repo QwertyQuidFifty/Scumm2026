@@ -13,6 +13,10 @@ Most jobs no longer need humans, so the old arrangement has gone: people no long
 
 The game so far takes place in a part of the Wilds called **Spawn Point**: the street, Jake's Bar and K-7's shop. On a future overworld map it lies not far from the edge of a government haven.
 
+## The overworld map
+
+Out past the far end of the street is the overworld map (a repainted picture, `npm run overworld:dither`): mostly the sprawl of the Wilds, crossed by a river. The Haven is a walled corner in the north-east, with Spawn Point's neon just outside its gate; the darker Noob lands are a wooded corner in the south-west, with huts, footpaths and a footbridge; a scrapyard sits in the south-east of the city. On the map the player keeps to the streets and paths.
+
 ## The Noobish
 
 The Noobish, usually just called **Noobs**, are seen as a religion or a cult.

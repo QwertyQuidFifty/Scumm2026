@@ -200,6 +200,8 @@ export function createBarStage(): Stage {
           "Last orders are whenever I say they are.",
           "Somebody tell the guy in the restroom I can hear him singing.",
           "*the cyber eye whirs as it refocuses*",
+          "Haven recruiters were in again. Left a pamphlet. Makes a decent coaster.",
+          "If a Noob comes in asking for a smoothskin, you never saw me.",
         ],
         defaultAction: "talk",
         spriteType: "bartender",

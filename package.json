@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "dev": "vite",
     "bar:dither": "python tools/bar/dither_generated.py",
+    "overworld:dither": "python tools/overworld/dither_generated.py",
     "bar:code": "node --experimental-strip-types --no-warnings tools/generate-bar.ts",
+    "overworld": "node --experimental-strip-types --no-warnings tools/generate-overworld.ts",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
