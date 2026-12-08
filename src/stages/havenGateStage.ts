@@ -1,5 +1,5 @@
 /**
- * The Haven gate: an outdoor scene three screens wide that scrolls with
+ * The Haven gate: an outdoor scene four screens wide that scrolls with
  * the player. Reached from the Haven gate on the map; the road off the
  * left edge leads back to it.
  *
@@ -23,6 +23,8 @@ import {
 } from "./havenGateLayout.ts";
 import { PLACE_SPOTS } from "./overworldLayout.ts";
 import { MAP_PLACES, OVERWORLD_STAGE_ID } from "./overworldStage.ts";
+import { HAVEN_NEWBIE_ID } from "../dialogues/havenNewbie.ts";
+import type { NPCData } from "../NPC";
 
 export const HAVEN_GATE_STAGE_ID = "haven-gate";
 
@@ -37,6 +39,115 @@ export const HAVEN_FLOOR_BOTTOM = 792;
 export const HAVEN_ARRIVAL = { x: 150, y: HAVEN_FLOOR_TOP + 40 };
 
 const L = HAVEN_LAYOUT;
+
+/** In front of the Intake booth, facing out. */
+export const NEWBIE_AT = { x: 1212, y: HAVEN_FLOOR_TOP + 24 };
+/** Where the woman with the suitcase waits (it's painted beside her). */
+export const TRAVELLER_AT = { x: 1420, y: HAVEN_FLOOR_TOP + 56 };
+
+/** The people at the official gate: the newbie, the guards, the waiting. */
+export const HAVEN_GATE_NPCS: NPCData[] = [
+  {
+    id: HAVEN_NEWBIE_ID,
+    name: "intake guard",
+    position: { ...NEWBIE_AT },
+    description:
+      "A very new guard in a very white uniform. The cap is doing most of the work.",
+    ambientLines: [
+      "Safety is a choice!",
+      "*straightens his cap. It slides back down*",
+      "Next! ...Anyone? Next!",
+      "Section one: the Haven is safe.",
+    ],
+    defaultAction: "talk",
+    spriteType: "havenNewbie",
+    facingDirection: "down",
+    interactionPoint: { x: NEWBIE_AT.x - 110, y: NEWBIE_AT.y + 12 },
+  },
+  ...[470, 860].map(
+    (x, i): NPCData => ({
+      id: `haven-gate-guard-${i + 1}`,
+      name: "gate guard",
+      position: { x, y: HAVEN_FLOOR_TOP + 12 },
+      description:
+        "Haven armour, white and blank. They haven't moved since I got here.",
+      dialogues: [
+        "Intake is to your right.",
+        "Keep moving.",
+        "...",
+        "Talk to Intake.",
+      ],
+      defaultAction: "talk",
+      spriteType: "guard",
+      facingDirection: "down",
+      interactionPoint: {
+        x: x + (i === 0 ? 90 : -90),
+        y: HAVEN_FLOOR_TOP + 40,
+      },
+    }),
+  ),
+  {
+    id: "haven-lifer",
+    name: "old man in a blanket",
+    position: { x: 1010, y: HAVEN_FLOOR_TOP + 70 },
+    description:
+      "An old man in a blanket, holding a ticket so faded you can't read the number.",
+    dialogues: [
+      "Processing. Since March. They say I'm very close now.",
+      "I had a number once. 4417. They're on 12 now. I think it went round.",
+      "Don't take a number, son. The numbers take you.",
+      "Opt in? I opted in so long ago I've forgotten what I was opting out of.",
+    ],
+    ambientLines: [
+      "*shuffles a step forward. Shuffles back*",
+      "Is it March again?",
+    ],
+    defaultAction: "talk",
+    spriteType: "lifer",
+    facingDirection: "right",
+    interactionPoint: { x: 1010 - 100, y: HAVEN_FLOOR_TOP + 70 },
+  },
+  {
+    id: "haven-traveller",
+    name: "woman with a suitcase",
+    position: { ...TRAVELLER_AT },
+    description:
+      "A woman in a long coat, sitting guard over one suitcase. It looks like everything she owns.",
+    dialogues: [
+      "Everything I own is in this case. They'll scan it, they'll keep it, and I'll be safe. That's the deal.",
+      "My sister went in two years ago. She sends a postcard every month. The same postcard.",
+      "I sold my implants to pay the processing fee. Then they told me they'd have taken them anyway.",
+      "If you're queuing, the back is over there. It's all back, really.",
+    ],
+    ambientLines: ["*checks the suitcase is still there*", "*sighs*"],
+    defaultAction: "talk",
+    spriteType: "traveller",
+    facingDirection: "left",
+    interactionPoint: { x: TRAVELLER_AT.x - 110, y: TRAVELLER_AT.y },
+  },
+  {
+    id: "haven-trader",
+    name: "truck driver",
+    position: { x: 410, y: HAVEN_FLOOR_TOP + 90 },
+    description:
+      "The supply truck's driver, holding up a glowing permit like it might start working.",
+    dialogues: [
+      "Licensed supplier. Fully permitted. My permit expires every six hours, and the queue takes nine.",
+      "I've renewed it four times standing here. The renewal office is inside.",
+      "Know what's in the truck? Neither do I. It's sealed. I just drive it to the gate and wait.",
+      "Delivery? From out here? Good luck, friend. Even the licensed stuff doesn't get in.",
+    ],
+    ambientLines: [
+      "*the permit blinks amber*",
+      "Come on, come on...",
+      "*taps the permit. It goes red, then green*",
+    ],
+    defaultAction: "talk",
+    spriteType: "trader",
+    facingDirection: "right",
+    interactionPoint: { x: 410 + 100, y: HAVEN_FLOOR_TOP + 90 },
+  },
+];
 
 function artObject(
   id: string,
@@ -98,7 +209,7 @@ const THINGS: [string, string, ArtRect, string][] = [
 ];
 
 export function createHavenGateStage(): Stage {
-  const width = HAVEN_W * HAVEN_PIXEL; // 3072: three screens
+  const width = HAVEN_W * HAVEN_PIXEL; // 4096: four screens
   return {
     id: HAVEN_GATE_STAGE_ID,
     name: "The Haven Gate",
@@ -123,6 +234,7 @@ export function createHavenGateStage(): Stage {
         artObject(id, name, rect, description),
       ),
     ],
+    npcs: HAVEN_GATE_NPCS,
     characterStartPosition: HAVEN_ARRIVAL,
     interactionPoints: new Map([
       [HAVEN_ROAD_OUT_ID, { x: 40, y: HAVEN_ARRIVAL.y }],

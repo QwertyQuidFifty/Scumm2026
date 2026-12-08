@@ -1552,6 +1552,331 @@ export const REBOOT_DESIGN: CharacterDesign = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// The Haven gate: the newbie at Intake, and people who have been waiting.
+// ---------------------------------------------------------------------------
+
+/** Sleeves a size too long: they cover half his hands. */
+const NEWBIE_SLEEVE: ArmStyle = { base: "J", shade: "j", hand: ["JJ", "Ss"] };
+
+/**
+ * The newbie intake guard: young, keen, clean-shaven, in a crisp white
+ * Haven uniform a size too big and a peaked cap two sizes too big.
+ */
+export const NEWBIE_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    C: 0xf4f8fa, // cap
+    c: 0xb8c4d0,
+    Q: 0x2cc8c0, // Haven teal band and piping
+    k: 0x1c2630, // peak
+    H: 0x8a5a34, // short brown hair
+    h: 0x5e3a20,
+    S: 0xf6d2b4, // young, unweathered skin
+    s: 0xd8a888,
+    G: 0xffffff, // uniform
+    J: 0xdde4ec,
+    j: 0x9aa8b8,
+    N: 0x2cc8c0,
+    T: 0xeef2f6,
+    t: 0xc0cad6,
+    Y: 0x2cc8c0,
+    P: 0x2e3e52,
+    p: 0x1e2a3a,
+    B: 0x202428,
+    b: 0x101214,
+  },
+  head: {
+    y: 2,
+    sideX: 9,
+    front: [
+      "....CCCC....",
+      "..CCCCCCCC..",
+      ".CCCCCCCCCc.",
+      "CCCCCQQCCCcc",
+      "QQQQQQQQQQQQ",
+      "kkkkkkkkkkkk",
+      ".HHSSSSSSHH.",
+      ".SSSSSSSSSs.",
+      ".SSeSSSSeSs.",
+      "SSSeSSSSeSsS",
+      ".sSSSSsSSSs.",
+      "..SSSrrSSs..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+    ],
+    back: [
+      "....CCCC....",
+      "..CCCCCCCC..",
+      ".CCCCCCCCCc.",
+      "CCCCCCCCCCcc",
+      "QQQQQQQQQQQQ",
+      ".cccccccccc.",
+      ".HHHHHHHHHh.",
+      ".HHHHHHHHHh.",
+      "SHHHHHHHHHhS",
+      ".hHHHHHHHhh.",
+      "..hHHHHHhh..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "...CCCC.....",
+      ".CCCCCCCC...",
+      ".CCCCCCCCC..",
+      "CCCCCCCCCQC.",
+      "QQQQQQQQQQQQ",
+      "ccckkkkkkkkk",
+      ".HHHSSSSSS..",
+      ".HHSSSSSSSS.",
+      ".HSSSSSSeSS.",
+      ".SSsSSSSeSSS",
+      ".sSSSSSSSSs.",
+      "..sSSSSSrrS.",
+      "...sSSSSSs..",
+      "....ssss....",
+      "....sss.....",
+    ],
+  },
+  arms: { ...PLAYER_DESIGN.arms, right: NEWBIE_SLEEVE, left: NEWBIE_SLEEVE },
+};
+
+/** Processing since March: grey fringe, beard, a blanket round his shoulders. */
+export const LIFER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    L: 0xb8b8c0, // grey fringe
+    h: 0x8a8a92, // beard
+    S: 0xd9a888,
+    s: 0xa87458,
+    r: 0x6a3a34,
+    G: 0x8a7a68, // blanket
+    J: 0x6a5c4e,
+    j: 0x4a4038,
+    N: 0xb04a3a, // its red stripe
+    T: 0x5a6a5a, // shirt
+    t: 0x3e4a3e,
+    Y: 0x5a6a5a,
+    P: 0x4a4a52,
+    p: 0x32323a,
+    B: 0x4a3a2e,
+    b: 0x2e241c,
+  },
+  head: {
+    y: 4,
+    sideX: 9,
+    front: [
+      "....SSSS....",
+      "..SSSSSSSs..",
+      ".LSSSSSSSsL.",
+      ".LLSSSSSSLL.",
+      ".LSSSSSSSsL.",
+      ".SSSSSSSSSs.",
+      ".SSeSSSSeSs.",
+      ".SSeSSSSeSs.",
+      ".shhSsShhss.",
+      ".hhhhrrhhhh.",
+      "..hhhhhhhh..",
+      "...hhhhhh...",
+      "....ssss....",
+    ],
+    back: [
+      "....SSSS....",
+      "..SSSSSSSs..",
+      ".LSSSSSSSsL.",
+      ".LLLLLLLLLL.",
+      ".LLLLLLLLLL.",
+      ".LLLLLLLLLh.",
+      ".sLLLLLLLLs.",
+      ".sSLLLLLLSs.",
+      ".shhhhhhhhs.",
+      "..hhhhhhhh..",
+      "...hhhhhh...",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "...SSSS.....",
+      "..SSSSSSS...",
+      ".LSSSSSSSS..",
+      ".LLLSSSSSSs.",
+      ".LLLSSSSSSS.",
+      ".LLsSSSSSSS.",
+      ".LLssSSSeSS.",
+      ".LLsSSSSeSSS",
+      ".hhSSSShhSs.",
+      ".hhhhhhhhrh.",
+      "..hhhhhhhh..",
+      "...hhhhh....",
+      "....sss.....",
+    ],
+  },
+};
+
+/** Her whole life in a suitcase: headscarf, long travelling coat. */
+export const TRAVELLER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    W: 0x8a3a6a, // headscarf
+    w: 0x5a2244,
+    S: 0xc88a64,
+    s: 0x94603e,
+    r: 0x8a3a3a,
+    G: 0x5a8a8a, // coat
+    J: 0x3e6a6c,
+    j: 0x284a4c,
+    N: 0xd8b860, // brass buttons
+    T: 0xd8d0c0,
+    t: 0xa8a090,
+    Y: 0xd8b860,
+    P: 0x4a3a4a,
+    p: 0x32263a,
+  },
+  head: {
+    y: 4,
+    sideX: 9,
+    front: [
+      "...WWWWWW...",
+      ".WWWWWWWWWw.",
+      "WWWWWWWWWWww",
+      "WWWSSSSSSWww",
+      "WWSSSSSSSSWw",
+      "WWSSSSSSSSWw",
+      "WWSeSSSSeSWw",
+      "WWSeSSSSeSWw",
+      "WwsSSSsSSsww",
+      "WwSSSrrSSSww",
+      ".wwsSSSSsww.",
+      "..wwwsswww..",
+      "....ssss....",
+    ],
+    back: [
+      "...WWWWWW...",
+      ".WWWWWWWWWw.",
+      "WWWWWWWWWWww",
+      "WWWWWWWWWWww",
+      "WWWWWWWWWWww",
+      "WWWWWWWWWWww",
+      "WWWWWWWWWwww",
+      "WWWWWWWWWwww",
+      "WwWWWWWWWwww",
+      ".wwwwWWwwww.",
+      ".wwwwWWwwww.",
+      "..wwwwwwww..",
+      "....ssss....",
+    ],
+    side: [
+      "..WWWWWW....",
+      ".WWWWWWWWW..",
+      "WWWWWWWWWWW.",
+      "WWWWWWWSSSS.",
+      "WWWWWWSSSSSS",
+      "WWWWWWSSSSSs",
+      "WWWWWWSSeSS.",
+      "WWWWWWSSeSSS",
+      "wWWWWWSSSSs.",
+      "wwWWWWSSSrS.",
+      ".wwWWWwsSs..",
+      "..wwwwwww...",
+      "....sss.....",
+    ],
+  },
+};
+
+/** Holding up a permit that glows, for now. */
+const TRADER_RIGHT: ArmStyle = { base: "T", shade: "t", hand: ["SS", "ss"] };
+const TRADER_LEFT: ArmStyle = { base: "T", shade: "t", hand: ["QQ", "qq"] };
+
+/**
+ * The supply truck's driver: wide-brimmed hat, moustache, waistcoat, and
+ * a permit in his hand that keeps expiring while he waits.
+ */
+export const TRADER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    A: 0x5a4632, // hat
+    a: 0xd04a2a, // hatband
+    H: 0x2a2020, // dark hair, moustache
+    h: 0x1a1414,
+    S: 0xb07a52,
+    s: 0x7e5236,
+    G: 0x8a6a3a, // waistcoat
+    J: 0x6a4e2a,
+    j: 0x46321c,
+    N: 0xc8a040,
+    T: 0xe0d8c8, // shirtsleeves
+    t: 0xb0a898,
+    Y: 0xc8a040,
+    Q: 0x7affc8, // the permit
+    q: 0x3aa880,
+    P: 0x3e4a5a,
+    p: 0x28303e,
+  },
+  head: {
+    y: 2,
+    sideX: 9,
+    front: [
+      "...AAAAAA...",
+      "...AAAAAA...",
+      "...aaaaaa...",
+      "AAAAAAAAAAAA",
+      ".HHSSSSSSHH.",
+      ".HSSSSSSSSH.",
+      ".SSSSSSSSSs.",
+      ".SSeSSSSeSs.",
+      ".SSeSSSSeSs.",
+      ".sSHHHHHHSs.",
+      "..SSSrrSSs..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+    ],
+    back: [
+      "...AAAAAA...",
+      "...AAAAAA...",
+      "...aaaaaa...",
+      "AAAAAAAAAAAA",
+      ".HHHHHHHHHH.",
+      ".HHHHHHHHHh.",
+      ".HHHHHHHHHh.",
+      ".HHHHHHHHhh.",
+      ".hHHHHHHHhh.",
+      "..hHHHHHhh..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "...AAAAA....",
+      "...AAAAA....",
+      "...aaaaa....",
+      "AAAAAAAAAAA.",
+      "..HHHSSSSS..",
+      ".HHHSSSSSSS.",
+      ".HHsSSSSSSS.",
+      ".HHsSSSSeSS.",
+      ".HHsSSSSeSSS",
+      ".hHsSSSHHHS.",
+      "..hsSSSSrS..",
+      "...ssSSSs...",
+      "....sss.....",
+      "....sss.....",
+      "....sss.....",
+    ],
+  },
+  arms: { ...PLAYER_DESIGN.arms, right: TRADER_RIGHT, left: TRADER_LEFT },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -1566,4 +1891,8 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   guard: GUARD_DESIGN,
   scrapper: SCRAPPER_DESIGN,
   reboot: REBOOT_DESIGN,
+  havenNewbie: NEWBIE_DESIGN,
+  lifer: LIFER_DESIGN,
+  traveller: TRAVELLER_DESIGN,
+  trader: TRADER_DESIGN,
 };

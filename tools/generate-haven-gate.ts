@@ -1,6 +1,6 @@
 /**
  * Draws the Haven gate to public/assets/haven-gate.png, at the art size
- * (768 x 192); the game draws it 4x with crisp pixels. Also writes a
+ * (1024 x 192); the game draws it 4x with crisp pixels. Also writes a
  * 4x copy to exports/haven-gate/ as a reference for an image-generator
  * repaint. Run with: npm run haven-gate
  */
@@ -31,7 +31,12 @@ writeFileSync(name, encodePng(HAVEN_W * S, HAVEN_H * S, big));
 console.log(`Wrote ${name}`);
 
 // One screen per section (256 art pixels each), for one prompt apiece.
-const SECTIONS = ["1-official-gate", "2-wall-walk", "3-real-gate"];
+const SECTIONS = [
+  "1-official-gate",
+  "2-wall-walk",
+  "3-wall-walk",
+  "4-real-gate",
+];
 const SW = HAVEN_W / SECTIONS.length;
 SECTIONS.forEach((label, n) => {
   const crop = new Uint8Array(SW * S * HAVEN_H * S * 3);

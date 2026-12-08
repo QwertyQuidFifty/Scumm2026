@@ -67,6 +67,25 @@ export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
         "Starter cybernetics? That's a Mech Store voucher. K-7 takes those. I take credits.",
     },
   },
+  "haven-newbie": {
+    "parcel-haven": {
+      playerLine: "Could you take this in for me?",
+      npcLine:
+        "No! Put it away! Unscanned, unlicensed, from OUTSIDE? I could lose my cap for this.",
+    },
+    "parcel-noobs": {
+      npcLine: "That's not even for in here. That's for... trees?",
+    },
+    "parcel-scrapyard": {
+      npcLine: "Did that just clink? Please step back from the booth.",
+    },
+  },
+  "haven-trader": {
+    "parcel-haven": {
+      npcLine:
+        "Put it in my truck? Friend, my truck hasn't been in for a week. Your parcel would just be waiting in a nicer box.",
+    },
+  },
   shopkeeper: {
     "dozy-gnat": {
       npcLine:

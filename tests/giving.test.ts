@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { DESTINATIONS, parcelItemId } from "../src/items/parcels.ts";
 import assert from "node:assert/strict";
 import { GIVE_REACTIONS, giveReaction, refusalLine } from "../src/giving.ts";
 import { MEDS_ITEM_ID } from "../src/items/meds.ts";
@@ -23,6 +24,7 @@ test("every reaction is for an item the player can hold, and says something", ()
     "golden-key",
     "dozy-gnat",
     "mini-drone",
+    ...DESTINATIONS.map(parcelItemId),
   ]);
   for (const [npc, byItem] of Object.entries(GIVE_REACTIONS)) {
     for (const [item, reaction] of Object.entries(byItem)) {

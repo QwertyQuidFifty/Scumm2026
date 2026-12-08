@@ -15,6 +15,7 @@ import {
   HAVEN_GATE_STAGE_ID,
   HAVEN_GATE_TRANSITIONS,
   HAVEN_ROAD_OUT_ID,
+  NEWBIE_AT,
   createHavenGateStage,
 } from "../src/stages/havenGateStage.ts";
 import {
@@ -33,9 +34,9 @@ const onFloor = (p: { x: number; y: number }): boolean =>
   p.y >= HAVEN_FLOOR_TOP &&
   p.y <= HAVEN_FLOOR_BOTTOM;
 
-test("the Haven gate is three screens wide and walkable end to end", () => {
+test("the Haven gate is four screens wide and walkable end to end", () => {
   assert.equal(stage.backgroundWidth, HAVEN_W * HAVEN_PIXEL);
-  assert.ok(stage.backgroundWidth >= 3 * SCREEN_W);
+  assert.ok(stage.backgroundWidth >= 4 * SCREEN_W);
   const xs = stage.walkableArea.map((p) => p.x);
   assert.ok(Math.min(...xs) <= 16);
   assert.ok(Math.max(...xs) >= stage.backgroundWidth - 16);
@@ -79,8 +80,20 @@ test("all three parts of the scene are there: official gate, wall, real gate", (
   const screen = (r: { x0: number; x1: number }): number =>
     Math.floor((((r.x0 + r.x1) / 2) * HAVEN_PIXEL) / SCREEN_W);
   assert.equal(screen(HAVEN_LAYOUT.vehicleGate), 0);
-  assert.equal(screen(HAVEN_LAYOUT.posterRight), 1);
-  assert.equal(screen(HAVEN_LAYOUT.sideDoor), 2);
+  assert.equal(screen(HAVEN_LAYOUT.posterRight), 2);
+  assert.equal(screen(HAVEN_LAYOUT.sideDoor), 3);
+});
+
+test("nothing grim along the wall is in view from the intake guard", () => {
+  // The camera keeps the player in the middle: standing by the guard,
+  // you see half a screen either side.
+  for (const name of ["graffiti", "streetlight", "bin", "puddle"] as const) {
+    const r = HAVEN_LAYOUT[name];
+    assert.ok(
+      r.x0 * HAVEN_PIXEL - NEWBIE_AT.x > SCREEN_W,
+      `${name} is out of sight of the gate`,
+    );
+  }
 });
 
 test("walking to the gate on the map comes here, and the road out goes back", () => {

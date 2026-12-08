@@ -1,7 +1,7 @@
 /**
- * Generator for the Haven gate's background: an outdoor night scene three
+ * Generator for the Haven gate's background: an outdoor night scene four
  * screens across, drawn as pixel art at the game's 4-unit pixel size
- * (768 x 192 art pixels for a 3072 x 768 stage). Positions come from
+ * (1024 x 192 art pixels for a 4096 x 768 stage). Positions come from
  * src/stages/havenGateLayout.ts.
  *
  * Left to right:
@@ -39,7 +39,7 @@ const H = HAVEN_H;
 const L = HAVEN_LAYOUT;
 const FLOOR = HAVEN_FLOOR_Y;
 /** Where the old wall (and the real gate's side) begins. */
-const OLD_WALL_X = 560;
+const OLD_WALL_X = 816;
 
 type Rgb = [number, number, number];
 const rgb = (c: number): Rgb => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
@@ -239,9 +239,14 @@ function towers(c: Canvas): void {
     { x: 486, w: 18, top: 4 },
     { x: 516, w: 10, top: 20 },
     { x: 548, w: 14, top: 24 },
-    { x: 610, w: 10, top: 30 },
-    { x: 640, w: 16, top: 22 },
-    { x: 720, w: 12, top: 32 },
+    { x: 584, w: 14, top: 12 },
+    { x: 622, w: 10, top: 22 },
+    { x: 660, w: 20, top: 8 },
+    { x: 722, w: 12, top: 18 },
+    { x: 770, w: 16, top: 26 },
+    { x: 866, w: 10, top: 30 },
+    { x: 896, w: 16, top: 22 },
+    { x: 976, w: 12, top: 32 },
   ];
   for (const t of list) {
     for (let y = t.top; y < 52; y++) {
@@ -264,7 +269,7 @@ function towers(c: Canvas): void {
 
 /** The searchlight's beam, sweeping up and left. */
 function searchBeam(c: Canvas): void {
-  const ox = 444;
+  const ox = (L.searchlight.x0 + L.searchlight.x1) >> 1;
   const oy = 6;
   for (let y = 0; y < oy; y++) {
     for (let x = 300; x < ox; x++) {
@@ -354,10 +359,10 @@ function wall(c: Canvas): void {
   c.rect(OLD_WALL_X - 7, 34, OLD_WALL_X + 2, 36, "clean", 0.62);
   // Cracks in the old concrete.
   const cracks = [
-    [574, 60, 580, 72, 578, 90],
-    [690, 54, 684, 66, 688, 80],
-    [600, 96, 608, 104, 606, 116],
-    [744, 60, 750, 70, 746, 82],
+    [830, 60, 836, 72, 834, 90],
+    [946, 54, 940, 66, 944, 80],
+    [856, 96, 864, 104, 862, 116],
+    [1000, 60, 1006, 70, 1002, 82],
   ];
   for (const [ax, ay, bx, by, cx, cy] of cracks) {
     c.line(ax, ay, bx, by, "old", 0.06);
@@ -393,7 +398,7 @@ function ground(c: Canvas): void {
     const offset = Math.floor(hash(r, 3) * length);
     for (let y = y0; y <= y1; y++) {
       for (let x = 0; x < W; x++) {
-        const dirt = x > 600 || (x > 560 && hash(x, y, 11) < (x - 560) / 40);
+        const dirt = x > 856 || (x > 816 && hash(x, y, 11) < (x - 816) / 40);
         const grain = (hash(x, y, 12) - 0.5) * 0.12;
         if (dirt) {
           const stone = hash(x, y, 13) < 0.06 ? 0.15 : 0;
@@ -726,7 +731,8 @@ function graffiti(c: Canvas): void {
       c.set(x, y, "red", 0.55 + (hash(x, y, 23) - 0.5) * 0.2);
   });
   for (let y = 128; y < 134; y++)
-    if (hash(y, 0, 24) < 0.7) c.set(410 + (y & 1), y, "red", 0.45);
+    if (hash(y, 0, 24) < 0.7)
+      c.set(L.graffiti.x0 + 7 + (y & 1), y, "red", 0.45);
 }
 
 function puddle(c: Canvas): void {
@@ -740,7 +746,7 @@ function puddle(c: Canvas): void {
       const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
       if (d > 1 - hash(x, y, 25) * 0.15) continue;
       // Reflects the Haven's glow and the searchlight.
-      const streak = Math.abs(x - 470) < 2 || Math.abs(x - 490) < 1;
+      const streak = Math.abs(x - p.x0 - 18) < 2 || Math.abs(x - p.x0 - 38) < 1;
       c.glow(
         x,
         y,
@@ -750,10 +756,30 @@ function puddle(c: Canvas): void {
   }
 }
 
+/** A battered suitcase, strapped shut, with a bundle on top. */
+function suitcase(c: Canvas): void {
+  const s = L.suitcase;
+  c.rect(
+    s.x0,
+    s.y0 + 3,
+    s.x1,
+    s.y1,
+    "rust",
+    (x, y) =>
+      (y === s.y0 + 3 ? 0.7 : 0.45) +
+      (x === s.x0 ? 0.1 : x === s.x1 ? -0.15 : 0),
+  );
+  for (const x of [s.x0 + 3, s.x1 - 3])
+    c.rect(x, s.y0 + 3, x, s.y1, "dark", 0.25);
+  c.rect(s.x0 + 5, s.y0 + 1, s.x1 - 5, s.y0 + 2, "dark", 0.3); // handle
+  c.rect(s.x0 + 1, s.y0 - 1, s.x0 + 6, s.y0 + 2, "poster", 0.4); // the bundle
+  c.rect(s.x0, s.y1 + 1, s.x1 + 1, s.y1 + 1, "asphalt", 0.05); // shadow
+}
+
 function litter(c: Canvas): void {
   // Leaflets and wrappers along the wall.
   for (let i = 0; i < 40; i++) {
-    const x = 20 + Math.floor(hash(i, 0, 26) * 740);
+    const x = 20 + Math.floor(hash(i, 0, 26) * 996);
     const y = FLOOR + 1 + Math.floor(hash(i, 1, 26) * 46);
     if (
       x > L.puddle.x0 - 4 &&
@@ -773,16 +799,17 @@ function litter(c: Canvas): void {
     );
   }
   // A tipped-over bin.
+  const b = L.bin;
   c.rect(
-    528,
-    134,
-    540,
+    b.x0 + 2,
+    b.y0 + 1,
+    b.x0 + 14,
     FLOOR - 1,
     "metal",
-    (x) => 0.3 + ((x - 528) % 4 === 0 ? -0.1 : 0),
+    (x) => 0.3 + ((x - b.x0) % 4 === 2 ? -0.1 : 0),
   );
-  c.rect(526, 133, 527, FLOOR - 1, "metal", 0.45);
-  c.rect(541, 138, 548, 141, "paint", 0.35);
+  c.rect(b.x0, b.y0, b.x0 + 1, FLOOR - 1, "metal", 0.45);
+  c.rect(b.x0 + 15, b.y0 + 5, b.x1, FLOOR - 1, "paint", 0.35);
 }
 
 // ---------------------------------------------------------------- the real gate
@@ -846,7 +873,7 @@ function sideDoor(c: Canvas): void {
   text("POST 7", centredX("POST 7", mid), d.y0 - 18, 1, (x, y) => {
     if (hash(x, y, 32) > 0.15) c.set(x, y, "paint", 0.6);
   });
-  text("NO PHOTOS", 582, 92, 1, (x, y) => {
+  text("NO PHOTOS", 838, 92, 1, (x, y) => {
     if (hash(x, y, 33) > 0.2) c.set(x, y, "paint", 0.5);
   });
 }
@@ -892,55 +919,55 @@ function hut(c: Canvas): void {
   }
   // The lit window: a samovar and a glass of tea on the sill.
   for (let y = 98; y <= 112; y++) {
-    for (let x = 703; x <= 724; x++)
+    for (let x = 959; x <= 980; x++)
       c.glow(x, y, bayerThreshold(x, y) < (y - 98) / 20 ? 0xd8702a : 0xffb050);
   }
-  c.rect(702, 97, 725, 97, "rust", 0.5);
-  c.rect(702, 113, 725, 113, "rust", 0.5);
-  c.rect(713, 97, 713, 113, "rust", 0.4);
+  c.rect(958, 97, 981, 97, "rust", 0.5);
+  c.rect(958, 113, 981, 113, "rust", 0.5);
+  c.rect(969, 97, 969, 113, "rust", 0.4);
   // Samovar silhouette.
-  c.rect(706, 101, 707, 102, "dark", 0.1);
-  c.rect(705, 103, 709, 109, "dark", 0.1);
-  c.rect(704, 105, 710, 107, "dark", 0.1);
-  c.rect(706, 110, 708, 112, "dark", 0.1);
-  c.rect(710, 107, 711, 107, "dark", 0.1); // the tap
-  c.rect(717, 108, 719, 112, "dark", 0.15); // a glass in a holder
+  c.rect(962, 101, 963, 102, "dark", 0.1);
+  c.rect(961, 103, 965, 109, "dark", 0.1);
+  c.rect(960, 105, 966, 107, "dark", 0.1);
+  c.rect(962, 110, 964, 112, "dark", 0.1);
+  c.rect(966, 107, 967, 107, "dark", 0.1); // the tap
+  c.rect(973, 108, 975, 112, "dark", 0.15); // a glass in a holder
   // A door.
   c.rect(
-    728,
+    984,
     96,
-    740,
+    996,
     FLOOR - 1,
     "drab",
-    (x) => 0.24 + ((x - 728) % 4 === 0 ? -0.08 : 0),
+    (x) => 0.24 + ((x - 984) % 4 === 0 ? -0.08 : 0),
   );
-  c.rect(737, 118, 738, 119, "metal", 0.6);
+  c.rect(993, 118, 994, 119, "metal", 0.6);
   // PAPERS, painted on a board.
-  c.rect(700, 88, 726, 95, "paint", 0.45);
-  text("PAPERS", centredX("PAPERS", 713), 89, 1, (x, y) =>
+  c.rect(956, 88, 982, 95, "paint", 0.45);
+  text("PAPERS", centredX("PAPERS", 969), 89, 1, (x, y) =>
     c.set(x, y, "dark", 0.05),
   );
   // A stovepipe with smoke, and a wire antenna.
-  c.rect(740, 70, 741, h.y0 + 4, "metal", 0.35);
+  c.rect(996, 70, 997, h.y0 + 4, "metal", 0.35);
   for (let i = 0; i < 18; i++) {
     const y = 68 - i;
-    const x = 740 + Math.round(Math.sin(i / 3) * 2) - (i >> 2);
+    const x = 996 + Math.round(Math.sin(i / 3) * 2) - (i >> 2);
     if (hash(i, 0, 35) < 0.8)
       c.glowRect(x, y, x + 1 + (i >> 3), y, i < 8 ? 0x4a4a52 : 0x34343c);
   }
-  c.line(698, h.y0 + 2, 692, 62, "metal", 0.4);
+  c.line(954, h.y0 + 2, 948, 62, "metal", 0.4);
 }
 
 function floodlight(c: Canvas): void {
   const f = L.floodlight;
-  c.rect(756, f.y0 + 4, 757, f.y1, "metal", 0.3);
+  c.rect(1012, f.y0 + 4, 1013, f.y1, "metal", 0.3);
   c.rect(f.x0, f.y0, f.x1, f.y0 + 4, "metal", 0.4);
   c.glowRect(f.x0 + 1, f.y0 + 3, f.x1 - 1, f.y0 + 5, 0xffc070);
   // Jersey barriers at the edge.
   c.rect(
-    746,
+    1002,
     130,
-    767,
+    1023,
     FLOOR - 1,
     "old",
     (x, y) => (y < 134 ? 0.5 : 0.36) + (hash(x, y, 36) - 0.5) * 0.1,
@@ -967,14 +994,15 @@ function paint(): Canvas {
   turnstiles(c);
   booth(c);
 
-  for (const x of [344, 420, 528]) wallCamera(c, x);
+  for (const x of [344, 470, 590, 700, 790]) wallCamera(c, x);
   poster(c, L.posterLeft, "OPT IN", "BE SAFE", false);
   poster(c, L.posterRight, "WE CARE", "OPT IN", true);
   searchlight(c);
-  deadStreetlight(c, 456);
+  deadStreetlight(c, L.streetlight.x1 - 1);
   graffiti(c);
   puddle(c);
   litter(c);
+  suitcase(c);
 
   fireDrum(c);
   tankTraps(c);
@@ -993,18 +1021,25 @@ function paint(): Canvas {
     c.light({ x, y: 44, rx: 110, ry: 18, strength: 0.25, color: 0x7fd8e8 });
   }
   c.light({ x: 302, y: 150, rx: 40, ry: 20, strength: 0.3, color: 0xd8f0f0 });
-  c.light({ x: 476, y: 166, rx: 34, ry: 12, strength: 0.25, color: 0x7aa8c0 });
+  c.light({
+    x: (L.puddle.x0 + L.puddle.x1) >> 1,
+    y: 166,
+    rx: 34,
+    ry: 12,
+    strength: 0.25,
+    color: 0x7aa8c0,
+  });
   // The real gate: fire, a bulb, the hut window and sodium light.
-  c.light({ x: 575, y: 125, rx: 40, ry: 36, strength: 0.6, color: 0xff7a20 });
-  c.light({ x: 575, y: 160, rx: 44, ry: 22, strength: 0.5, color: 0xff7a20 });
-  c.light({ x: 575, y: 130, rx: 30, ry: 26, strength: 0.25 });
-  c.light({ x: 650, y: 80, rx: 26, ry: 34, strength: 0.45, color: 0xffb040 });
-  c.light({ x: 650, y: 90, rx: 20, ry: 30, strength: 0.15 });
-  c.light({ x: 714, y: 152, rx: 34, ry: 16, strength: 0.4, color: 0xffa050 });
-  c.light({ x: 740, y: 164, rx: 60, ry: 28, strength: 0.3 });
-  c.light({ x: 700, y: 100, rx: 70, ry: 50, strength: 0.18 });
-  c.light({ x: 610, y: 150, rx: 60, ry: 30, strength: 0.2 });
-  c.light({ x: 740, y: 164, rx: 70, ry: 30, strength: 0.45, color: 0xffb050 });
+  c.light({ x: 831, y: 125, rx: 40, ry: 36, strength: 0.6, color: 0xff7a20 });
+  c.light({ x: 831, y: 160, rx: 44, ry: 22, strength: 0.5, color: 0xff7a20 });
+  c.light({ x: 831, y: 130, rx: 30, ry: 26, strength: 0.25 });
+  c.light({ x: 906, y: 80, rx: 26, ry: 34, strength: 0.45, color: 0xffb040 });
+  c.light({ x: 906, y: 90, rx: 20, ry: 30, strength: 0.15 });
+  c.light({ x: 970, y: 152, rx: 34, ry: 16, strength: 0.4, color: 0xffa050 });
+  c.light({ x: 996, y: 164, rx: 60, ry: 28, strength: 0.3 });
+  c.light({ x: 956, y: 100, rx: 70, ry: 50, strength: 0.18 });
+  c.light({ x: 866, y: 150, rx: 60, ry: 30, strength: 0.2 });
+  c.light({ x: 996, y: 164, rx: 70, ry: 30, strength: 0.45, color: 0xffb050 });
   return c;
 }
 

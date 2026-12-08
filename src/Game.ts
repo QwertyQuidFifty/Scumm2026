@@ -39,6 +39,7 @@ import { LOG_IN, VR_RESTROOM_STAGE_ID } from "./stages/vrRestroomStage";
 import { jackFrame, JACK_SWAP_MS, type JackDirection } from "./effects/jackIn";
 import { JackInOverlay } from "./effects/JackInOverlay";
 import { VR_COURIER_TREE } from "./dialogues/vrCourier";
+import { HAVEN_NEWBIE_TREE } from "./dialogues/havenNewbie";
 import {
   LIGHTS_OUT_EFFECT,
   LIGHTS_OUT_MS,
@@ -833,6 +834,7 @@ export class Game {
     this.dialogueManager.registerDialogueTree(SHOPKEEPER_TREE);
     this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
     this.dialogueManager.registerDialogueTree(VR_COURIER_TREE);
+    this.dialogueManager.registerDialogueTree(HAVEN_NEWBIE_TREE);
 
     console.log("Dialogue trees initialized for Jake and Maya");
   }
