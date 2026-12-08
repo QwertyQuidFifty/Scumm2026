@@ -40,6 +40,10 @@ export const VR_LAYOUT = {
   /** The NUKE console: a big red button under glass. */
   nuke: { x0: 122, y0: 54, x1: 141, y1: 104 },
   stallOne: { x0: 146, y0: 40, x1: 193, y1: 139 },
+  /** Filth on the floor, as the LooV shows it: smiley shapes. */
+  puddle: { x0: 58, y0: 158, x1: 68, y1: 168 },
+  towel: { x0: 166, y0: 172, x1: 178, y1: 182 },
+  mess: { x0: 106, y0: 149, x1: 116, y1: 159 },
   stallTwo: { x0: 200, y0: 40, x1: 247, y1: 139 },
 } satisfies Record<string, VrRect>;
 

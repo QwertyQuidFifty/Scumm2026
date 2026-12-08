@@ -20,6 +20,8 @@ export class DialogueUI {
   private readonly selectedTextColor = 0xffff00;
 
   private readonly gameHeight: number;
+  /** Light scenes (the LooV) get a dark box behind the choices. */
+  private boxed = false;
 
   constructor(_gameWidth: number, gameHeight: number) {
     this.gameHeight = gameHeight;
@@ -52,6 +54,11 @@ export class DialogueUI {
 
     this.container.visible = true;
     console.log(`Showing ${responses.length} dialogue responses`);
+  }
+
+  /** Whether the choices sit on a dark box (for scenes with light floors). */
+  setBoxed(boxed: boolean): void {
+    this.boxed = boxed;
   }
 
   // Hide dialogue UI
@@ -203,8 +210,9 @@ export class DialogueUI {
     this.container.y = Math.min(usual, this.gameHeight - height);
 
     this.background.clear();
+    if (!this.boxed) return; // dark scenes: choices float over the scene
 
-    // A dark box with a border, so choices read on light floors too.
+    // A dark box with a border, so choices read on light floors.
     this.background
       .rect(0, 0, width, height)
       .fill({ color: this.backgroundColor, alpha: 0.9 })
@@ -224,6 +232,7 @@ export class DialogueUI {
       if (index === this.hoveredIndex) {
         // Yellow highlight on hover
         text.style.fill = this.selectedTextColor;
+        if (!this.boxed) return;
 
         // Draw hover background
         const selectionBg = new Graphics()
