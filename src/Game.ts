@@ -36,6 +36,8 @@ import {
 } from "./scenes/courier";
 import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
 import { LOG_IN } from "./stages/vrRestroomStage";
+import { jackFrame, JACK_SWAP_MS, type JackDirection } from "./effects/jackIn";
+import { JackInOverlay } from "./effects/JackInOverlay";
 import { VR_COURIER_TREE } from "./dialogues/vrCourier";
 import {
   LIGHTS_OUT_EFFECT,
@@ -188,6 +190,8 @@ export class Game {
   private sceneCover?: Graphics;
   /** Lift the cover at the end of the next update. */
   private revealPending = false;
+  /** A jack-in transition is playing. */
+  private jacking = false;
   private dialogueManager: DialogueManager;
   private dialogueUI?: DialogueUI;
 
@@ -1635,6 +1639,9 @@ export class Game {
         if (this.speechBubble) {
           this.speechBubble.hideSpeech();
         }
+        this.dialogueUI.setBoxed(
+          this.stageManager.getCurrentStage()?.lightBackground === true,
+        );
         this.dialogueUI.showResponses(availableResponses);
         console.log(`Showing ${availableResponses.length} response options`);
       }
@@ -1752,11 +1759,55 @@ export class Game {
   private async handleStageTransition(
     transition: StageTransition,
   ): Promise<void> {
+    if (transition.jack)
+      return this.jackTransition(transition, transition.jack);
     this.coverScene();
     try {
       await this.performStageTransition(transition);
     } finally {
       this.revealPending = true;
+    }
+  }
+
+  /**
+   * A stage change behind the glitchy jack-in effect: the scene breaks up,
+   * the stage swaps under full dark, then the new one appears. Controls
+   * are off throughout.
+   */
+  private async jackTransition(
+    transition: StageTransition,
+    direction: JackDirection,
+  ): Promise<void> {
+    const overlay = new JackInOverlay(
+      this.gameAreaWidth,
+      this.config.gameHeight,
+    );
+    this.jacking = true;
+    this.setControlsEnabled(false);
+    this.app.stage.addChild(overlay.container);
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    try {
+      let start = performance.now();
+      let swapped = false;
+      for (;;) {
+        await frame();
+        const t = performance.now() - start;
+        const f = jackFrame(direction, swapped ? Math.max(t, JACK_SWAP_MS) : t);
+        if (f.swapped && !swapped) {
+          overlay.draw(jackFrame(direction, JACK_SWAP_MS - 1));
+          await this.performStageTransition(transition);
+          swapped = true;
+          start = performance.now() - JACK_SWAP_MS; // loading doesn't eat the reveal
+          continue;
+        }
+        overlay.draw(f);
+        if (f.done) break;
+      }
+    } finally {
+      overlay.destroy();
+      this.jacking = false;
+      this.setControlsEnabled(true);
+      this.autosaveDue = true;
     }
   }
 
@@ -1950,7 +2001,8 @@ export class Game {
       !this.saveMenu?.isOpen() &&
       !this.dialogueManager.isDialogueActive() &&
       !this.speechBubble?.isShowing() &&
-      !this.sceneCover?.visible;
+      !this.sceneCover?.visible &&
+      !this.jacking;
     const said = this.npcManager.nextAmbientLine(now, canSpeak);
     this.updateAmbientSounds(now, canSpeak && !said);
     if (!said || !this.speechBubble) return;
@@ -3498,6 +3550,7 @@ export class Game {
       !this.cutscene &&
       !this.dialogueManager.isDialogueActive() &&
       !this.sceneCover?.visible &&
+      !this.jacking &&
       !this.characterController?.isReaching()
     );
   }

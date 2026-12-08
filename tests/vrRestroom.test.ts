@@ -10,6 +10,7 @@ import {
 import { CHARACTER_DESIGNS } from "../src/sprites/designs.ts";
 import { BAR_STAGE_ID, createBarStage } from "../src/stages/barStage.ts";
 import {
+  VR_FLOOR_Y,
   VR_H,
   VR_LAYOUT,
   VR_PIXEL,
@@ -23,6 +24,7 @@ import {
   LOG_OUT,
   LOG_OUT_ID,
   VR_ARRIVAL,
+  VR_FILTH,
   VR_RESPONSES,
   VR_RESTROOM_STAGE_ID,
 } from "../src/stages/vrRestroomStage.ts";
@@ -128,4 +130,36 @@ test("he refuses his keys until threatened with NUKE, then hands them over", () 
   for (const gone of ["vc_threaten", "vc_ask_keys", "vc_ask_respirator"])
     assert.ok(!after.includes(gone), gone);
   assert.ok(after.includes("vc_ask_courier"));
+});
+
+test("only light scenes box the dialogue choices", async () => {
+  assert.equal(stage.lightBackground, true);
+  const { createOverworldStage } = await import(
+    "../src/stages/overworldStage.ts"
+  );
+  for (const dark of [createBarStage(), createOverworldStage()])
+    assert.notEqual(dark.lightBackground, true, dark.id);
+});
+
+test("the filth lies smiling on the floor, out of everyone's way", () => {
+  const { puddle, towel, mess, stallTwo } = VR_LAYOUT;
+  for (const r of [puddle, towel, mess]) {
+    assert.ok(r.y0 >= VR_FLOOR_Y, "on the floor, not the wall");
+    assert.ok(r.x1 < stallTwo.x0 || r.x0 > stallTwo.x1, "not under the avatar");
+  }
+  // Painted on the floor: nothing to walk round.
+  assert.equal(stage.obstacles?.length ?? 0, 0);
+  for (const id of Object.values(VR_FILTH)) {
+    assert.ok(
+      stage.objects.some((o) => o.id === id),
+      id,
+    );
+    assert.match(
+      VR_RESPONSES[id]?.look ?? "",
+      /real/i,
+      `${id} says what it really is`,
+    );
+    assert.ok(VR_RESPONSES[id]?.get, `${id} can't be picked up`);
+    assert.ok(inBox(stage.interactionPoints!.get(id)!, stage.walkableArea), id);
+  }
 });

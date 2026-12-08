@@ -55,6 +55,13 @@ const C = {
   glass: 0xbfe8ff,
   hazard: 0xffd84a,
   freshener: 0xc8b6ff,
+  puddle: 0xa8dcff,
+  puddleLight: 0xd8f0ff,
+  towel: 0xfff2a8,
+  mess: 0xffb0d8,
+  messLight: 0xffe0f0,
+  face: 0x6a5a9a,
+  blush: 0xff9ac8,
   text: 0xffffff,
   portalText: 0x2bb8c8,
 } as const;
@@ -317,6 +324,58 @@ export function renderVrRestroom(): Uint8Array {
     { x0: two.x0 + 4, y0: lockY - 1, x1: two.x0 + 6, y1: lockY + 1 },
     C.occupied,
   );
+
+  // The filth, as the LooV renders it: not what it really is, just little
+  // pastel shapes with smiley faces.
+  const face = (cx: number, cy: number) => {
+    set(cx - 2, cy, C.face);
+    set(cx + 2, cy, C.face);
+    set(cx - 2, cy + 2, C.face);
+    for (let x = cx - 1; x <= cx + 1; x++) set(x, cy + 3, C.face);
+    set(cx + 2, cy + 2, C.face);
+    set(cx - 4, cy + 2, C.blush);
+    set(cx + 4, cy + 2, C.blush);
+  };
+  const floorShadow = (r: VrRect) => {
+    for (let x = r.x0 + 1; x <= r.x1 + 1; x++) set(x, r.y1 + 1, C.shadow);
+  };
+  // A little cube (the puddle).
+  const cube = L.puddle;
+  floorShadow(cube);
+  fill(cube, C.puddle);
+  fill(
+    { x0: cube.x0, y0: cube.y0, x1: cube.x1, y1: cube.y0 + 2 },
+    C.puddleLight,
+  );
+  outline(cube);
+  face(Math.round((cube.x0 + cube.x1) / 2), cube.y0 + 4);
+  // A triangle (the paper towel).
+  const tri = L.towel;
+  floorShadow(tri);
+  const tcx = (tri.x0 + tri.x1) / 2;
+  const th = tri.y1 - tri.y0;
+  for (let y = tri.y0; y <= tri.y1; y++) {
+    const half = ((y - tri.y0) / th) * ((tri.x1 - tri.x0) / 2);
+    for (let x = Math.round(tcx - half); x <= Math.round(tcx + half); x++) {
+      const edge = x === Math.round(tcx - half) || x === Math.round(tcx + half);
+      set(x, y, edge || y === tri.y1 ? C.outline : C.towel);
+    }
+  }
+  face(Math.round(tcx), tri.y0 + 5);
+  // A ball (the hot mess).
+  const ball = L.mess;
+  floorShadow(ball);
+  const ballX = (ball.x0 + ball.x1) / 2;
+  const ballY = (ball.y0 + ball.y1) / 2;
+  const ballR = (ball.x1 - ball.x0) / 2;
+  for (let y = ball.y0; y <= ball.y1; y++)
+    for (let x = ball.x0; x <= ball.x1; x++) {
+      const d = Math.hypot(x - ballX, y - ballY) / ballR;
+      if (d < 0.8)
+        set(x, y, d < 0.35 && y < ballY && x < ballX ? C.messLight : C.mess);
+      else if (d < 1.05) set(x, y, C.outline);
+    }
+  face(Math.round(ballX), Math.round(ballY) - 1);
 
   // A few sparkles on the wall, because everything in here sparkles.
   for (const [x, y] of [

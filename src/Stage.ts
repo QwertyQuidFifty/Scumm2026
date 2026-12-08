@@ -58,6 +58,8 @@ export interface Stage {
   perspectiveMovement?: PerspectiveMovement; // Optional perspective movement configuration
   /** People walk through, along this path, without stopping. */
   passersBy?: StreetPath;
+  /** A light picture: dialogue choices get a dark box to stay readable. */
+  lightBackground?: boolean;
   /** Things that make noises now and then (sound captions). */
   ambientSources?: AmbientSource[];
 }
@@ -69,4 +71,7 @@ export interface StageTransition {
   targetPosition?: Position; // Where to place character in new stage
   /** Which way the character faces on arrival. */
   targetFacing?: "left" | "right" | "up" | "down";
+  /** Jacking into a virtual place ("in") or out of one: the glitchy
+   * jack-in effect instead of a plain cut (effects/jackIn.ts). */
+  jack?: "in" | "out";
 }

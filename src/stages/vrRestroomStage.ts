@@ -47,6 +47,19 @@ export const VR_OBJECTS = {
   nuke: "vr-nuke",
 } as const;
 
+/** The filth on the floor, rendered smiling. */
+export const VR_FILTH = {
+  puddle: "vr-puddle",
+  towel: "vr-towel",
+  mess: "vr-mess",
+} as const;
+
+/** Stand beside a thing on the floor, a little to its left. */
+const besideOnFloor = (rect: VrRect) => ({
+  x: rect.x0 * VR_PIXEL - 30,
+  y: vrRowBottom(rect.y1) + 4,
+});
+
 /** The floor in front of the wall. */
 export const VR_FLOOR_TOP = vrRowBottom(VR_FLOOR_Y) + 8;
 export const VR_FLOOR_BOTTOM = 796;
@@ -70,6 +83,7 @@ export const LOG_IN: StageTransition = {
   triggerObjectId: DRYER_SOCKET_ID,
   targetPosition: VR_ARRIVAL,
   targetFacing: "right",
+  jack: "in",
 };
 
 /** Logging out through the LOG OUT door. */
@@ -79,6 +93,7 @@ export const LOG_OUT: StageTransition = {
   triggerObjectId: LOG_OUT_ID,
   targetPosition: BAR_PORT_SPOT,
   targetFacing: "up", // still facing the port
+  jack: "out",
 };
 
 function artObject(
@@ -107,6 +122,7 @@ export function createVrRestroomStage(): Stage {
   return {
     id: VR_RESTROOM_STAGE_ID,
     name: "The LooV",
+    lightBackground: true,
     backgroundAssetKey: "vr-restroom",
     backgroundWidth: VR_W * VR_PIXEL,
     backgroundHeight: VR_H * VR_PIXEL,
@@ -143,6 +159,9 @@ export function createVrRestroomStage(): Stage {
         "A big red button",
         "look",
       ),
+      artObject(VR_FILTH.puddle, "smiley cube", L.puddle, "A puddle", "look"),
+      artObject(VR_FILTH.towel, "smiley triangle", L.towel, "A towel", "look"),
+      artObject(VR_FILTH.mess, "smiley ball", L.mess, "A hot mess", "look"),
       artObject(VR_OBJECTS.stallOne, "stall 1", L.stallOne, "A stall", "use"),
       artObject(VR_OBJECTS.stallTwo, "stall 2", L.stallTwo, "A stall", "open"),
     ],
@@ -156,6 +175,9 @@ export function createVrRestroomStage(): Stage {
       [VR_OBJECTS.lightSwitch, infront(L.lightSwitch)],
       [VR_OBJECTS.freshener, infront(L.freshener)],
       [VR_OBJECTS.nuke, infront(L.nuke)],
+      [VR_FILTH.puddle, besideOnFloor(L.puddle)],
+      [VR_FILTH.towel, besideOnFloor(L.towel)],
+      [VR_FILTH.mess, besideOnFloor(L.mess)],
       [VR_OBJECTS.stallOne, infront(L.stallOne)],
       // The avatar is in the way: stand to his left.
       [
@@ -244,6 +266,20 @@ export const VR_RESPONSES: Record<
   [VR_OBJECTS.stallTwo]: {
     look: "Stall 2. Locked. The little red dot says someone's in there in real life.",
     open: "Locked. And he's standing right in front of it.",
+  },
+  [VR_FILTH.puddle]: {
+    look: "A little blue cube with a smile. It's how the LooV draws a puddle. The real one isn't smiling. Or water.",
+    get: "It isn't really there. And what's really there, I'm not picking up.",
+    talk: "It smiled wider. I'm leaving it alone.",
+  },
+  [VR_FILTH.towel]: {
+    look: "A happy yellow triangle. Really, it's a soggy paper towel that's been on that floor since before I was rebooted.",
+    get: "My hand goes straight through it. My hand is grateful.",
+  },
+  [VR_FILTH.mess]: {
+    look: "A pink ball, beaming at me. That's the LooV's idea of a hot mess. The real one is nine days old and not beaming.",
+    get: "Absolutely not. Not virtually, not really, not ever.",
+    talk: "It's beaming at me. I feel like I owe it an apology.",
   },
   [COURIER_AVATAR_ID]: {
     look: "A pastel avatar in a courier helmet and a big glowing pack. Subtle.",
