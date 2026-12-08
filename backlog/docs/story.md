@@ -48,6 +48,10 @@ The voucher stays with him and is punched as each one is redeemed.
 
 Once all three are redeemed, Jake has work. As far as every scanner in the Wilds knows, the player now *is* the courier, 412 overdue deliveries and all, and a courier nobody can trace back to anyone is worth something. Jake hands over three parcels: one for **the Haven gate**, one for **a Noob starter town**, one for **the gang at the scrapyard**. Taking the job lets him leave Spawn Point: the far end of the street leads out to the overworld map, where the three places now appear. Asking Jake again lists the parcels still to go. Jake pays once all three are delivered.
 
+## The Haven gate
+
+Walking to the Haven gate on the map leads to a scene three screens wide along the Haven's wall. At the left end is the official gate: a vast floodlit vehicle gate under THE HAVEN / OPT IN. STAY SAFE., turnstiles in a cage, an INTAKE booth and an armoured LICENSED supply truck queuing. Everyone waits; nothing moves. Then comes a long walk along the wall with only scenery: the Haven's towers lit all night above it, opt-in posters (WE CARE), cameras, a searchlight, OPT OUT half scrubbed off. At the far end, where the wall turns to old stained concrete under barbed wire, is the "real" gate, POST 7: a rusty iron door with a hatch open a crack, a bent red-and-white boom, tank traps, a fire in a drum, and a corrugated sentry hut with a samovar in the window. That's where things actually get in and out. The road off the left edge leads back to the map.
+
 ## Money
 
 He has none. Anything that costs credits is out of reach for now, and the dialogue knows it.

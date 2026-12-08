@@ -10,6 +10,10 @@ import {
 } from "./stages/overworldStage";
 import { unlockedObjects } from "./stages/lockedObjects";
 import { createVrRestroomStage, LOG_OUT } from "./stages/vrRestroomStage";
+import {
+  HAVEN_GATE_TRANSITIONS,
+  createHavenGateStage,
+} from "./stages/havenGateStage";
 
 import { Sprite, Container, Renderer } from "pixi.js";
 import { Stage, StageTransition } from "./Stage";
@@ -388,6 +392,10 @@ export class StageManager {
     // The LooV: the restroom's virtual instance, logged into from the port.
     this.addStage(createVrRestroomStage());
     this.addTransition(LOG_OUT);
+
+    // The Haven gate, walked to from the map.
+    this.addStage(createHavenGateStage());
+    HAVEN_GATE_TRANSITIONS.forEach((t) => this.addTransition(t));
 
     // Add transitions between stages
     this.addTransition({

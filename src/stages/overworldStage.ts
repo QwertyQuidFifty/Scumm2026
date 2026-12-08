@@ -119,7 +119,7 @@ export function createOverworldStage(): Stage {
         name: "the Haven gate",
         ...placeAt(HAVEN_GATE_AREA),
         description: "The Haven gate, where the first parcel goes",
-        defaultAction: "look",
+        defaultAction: "walk",
         requiresFlag: DELIVERY_JOB_FLAG,
       },
       {
