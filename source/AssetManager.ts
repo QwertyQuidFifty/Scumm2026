@@ -31,6 +31,13 @@ export class AssetManager {
       type: "image",
       pixelArt: true,
     },
+    // The Haven gate: 768x192 code-drawn pixel art, drawn 4x (three screens).
+    {
+      name: "haven-gate",
+      url: "./assets/haven-gate.png",
+      type: "image",
+      pixelArt: true,
+    },
     // The overworld map: 256x192 code-drawn pixel art, drawn 4x.
     {
       name: "overworld",

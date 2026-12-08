@@ -2,6 +2,7 @@ import { BAR_RESPONSES } from "./stages/barStage";
 import { GNAT_RESPONSES } from "./scenes/gnatResponses";
 import { COURIER_RESPONSES } from "./scenes/courierResponses";
 import { OVERWORLD_RESPONSES } from "./stages/overworldStage";
+import { HAVEN_GATE_RESPONSES } from "./stages/havenGateStage";
 import { PARCEL_RESPONSES } from "./items/parcels";
 import { VR_RESPONSES } from "./stages/vrRestroomStage";
 import { ActionType } from "./CommandPanel";
@@ -20,6 +21,7 @@ export class ActionResponseSystem {
     this.addLines(GNAT_RESPONSES);
     this.addLines(COURIER_RESPONSES);
     this.addLines(OVERWORLD_RESPONSES);
+    this.addLines(HAVEN_GATE_RESPONSES);
     this.addLines(PARCEL_RESPONSES);
     this.addLines(VR_RESPONSES);
   }
