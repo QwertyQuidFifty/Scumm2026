@@ -6,10 +6,16 @@ import {
 } from "../src/sprites/compositor.ts";
 import { PLAYER_DESIGN } from "../src/sprites/designs.ts";
 import {
+  AVATAR_SKIN_PALETTE,
   NO_GEAR,
   gearKey,
   playerDesignWith,
 } from "../src/sprites/playerGear.ts";
+import {
+  VR_OBJECTS,
+  VR_RESPONSES,
+  createVrRestroomStage,
+} from "../src/stages/vrRestroomStage.ts";
 
 const framesWith = (respirator: boolean, drone: boolean) =>
   buildCharacterFrames(playerDesignWith({ respirator, drone }));
@@ -93,4 +99,29 @@ test("the collar dips at the middle, over the coat, without an outline", () => {
   const x = row.indexOf("V");
   assert.match(row[x - 1], /[Mm]/);
   assert.notEqual(data[dip - 1][x], "K");
+});
+
+test("in the LooV he wears the free skin, without his gear", () => {
+  const skin = playerDesignWith({
+    respirator: true,
+    drone: true,
+    avatar: true,
+  });
+  const frames = buildCharacterFrames(skin);
+  const plain = buildCharacterFrames(PLAYER_DESIGN);
+  // Same shapes as his plain self: only the colours change.
+  assert.deepEqual(frames, plain);
+  assert.equal(skin.palette.J, AVATAR_SKIN_PALETTE.J);
+  assert.notEqual(skin.palette.J, PLAYER_DESIGN.palette.J);
+  // Its own cache key, whatever gear he has in the real world.
+  assert.equal(
+    gearKey({ respirator: true, drone: false, avatar: true }),
+    gearKey({ respirator: false, drone: true, avatar: true }),
+  );
+  assert.notEqual(gearKey({ ...NO_GEAR, avatar: true }), gearKey(NO_GEAR));
+});
+
+test("only the LooV puts him in the skin, and the mirror says so", () => {
+  assert.equal(createVrRestroomStage().avatarSkin, true);
+  assert.match(VR_RESPONSES[VR_OBJECTS.mirror].look ?? "", /free default skin/);
 });

@@ -35,7 +35,7 @@ import {
   socketOutcome,
 } from "./scenes/courier";
 import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
-import { LOG_IN } from "./stages/vrRestroomStage";
+import { LOG_IN, VR_RESTROOM_STAGE_ID } from "./stages/vrRestroomStage";
 import { jackFrame, JACK_SWAP_MS, type JackDirection } from "./effects/jackIn";
 import { JackInOverlay } from "./effects/JackInOverlay";
 import { VR_COURIER_TREE } from "./dialogues/vrCourier";
@@ -74,6 +74,7 @@ import {
 import { Camera } from "./navigation/camera";
 import { PLAYER_WALK_SPEED } from "./navigation/walking";
 import { gearKey, NO_GEAR } from "./sprites/playerGear";
+import { FilthSteps } from "./scenes/looVFilth";
 import {
   GEAR_FITTED_FLAG,
   MECH_STORE_STAGE_ID,
@@ -232,6 +233,8 @@ export class Game {
   /** The drowsy meds working on him (see scenes/medsEffect.ts). */
   private readonly medsClock = new MedsClock();
   private lastMedsTime = performance.now();
+  /** His feet on the LooV's smiley filth (see scenes/looVFilth.ts). */
+  private readonly filthSteps = new FilthSteps();
   /** The gear the player's sprites show (see sprites/playerGear.ts). */
   private playerGearKey = gearKey(NO_GEAR);
   /** His double-vision ghost while drugged. */
@@ -2930,6 +2933,7 @@ export class Game {
     this.applyLighting();
     this.updateMeds(currentTime);
     this.updatePlayerGear();
+    this.updateFilthSteps();
 
     // Update depth sorting if needed
     if (this.depthManager) {
@@ -3272,13 +3276,28 @@ export class Game {
     return false;
   }
 
-  /** Dress the player in the cybernetics K-7 has fitted. */
+  /** In the LooV, stepping on one of the smiley shapes makes him say so. */
+  private updateFilthSteps(): void {
+    const sprite = this.characterSprite;
+    const inLooV =
+      this.stageManager.getCurrentStage()?.id === VR_RESTROOM_STAGE_ID;
+    if (!sprite || !inLooV) {
+      this.filthSteps.reset();
+      return;
+    }
+    const line = this.filthSteps.step(sprite.x, sprite.y);
+    if (line && !this.cutscene) this.showPlayerSpeech(line);
+  }
+
+  /** Dress the player: his fitted cybernetics, or the LooV's free skin. */
   private updatePlayerGear(): void {
     const controller = this.characterController;
     if (!controller) return;
-    // He wears them once K-7 has fitted them (the voucher complete).
+    // He wears them once K-7 has fitted them (the voucher complete); in
+    // the LooV his avatar wears the free default skin instead.
     const fitted = this.dialogueManager.getFlag(GEAR_FITTED_FLAG) === true;
-    const gear = { respirator: fitted, drone: fitted };
+    const avatar = this.stageManager.getCurrentStage()?.avatarSkin === true;
+    const gear = { respirator: fitted, drone: fitted, avatar };
     const key = gearKey(gear);
     if (key === this.playerGearKey) return;
     this.playerGearKey = key;
