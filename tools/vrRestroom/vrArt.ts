@@ -12,6 +12,7 @@
  * Deterministic, no runtime dependencies, so it can run in Node.
  */
 import { bayerThreshold } from "../../src/sprites/dither.ts";
+import { pixelTextCells, pixelTextWidth } from "../../src/sprites/pixelFont.ts";
 import {
   VR_FLOOR_Y,
   VR_H,
@@ -66,28 +67,6 @@ const C = {
   portalText: 0x2bb8c8,
 } as const;
 
-/** A 3x5 pixel font, just the letters the room needs. */
-const FONT: Record<string, string[]> = {
-  W: ["X.X", "X.X", "X.X", "XXX", "X.X"],
-  E: ["XXX", "X..", "XX.", "X..", "XXX"],
-  L: ["X..", "X..", "X..", "X..", "XXX"],
-  C: [".XX", "X..", "X..", "X..", ".XX"],
-  O: [".X.", "X.X", "X.X", "X.X", ".X."],
-  M: ["X.X", "XXX", "XXX", "X.X", "X.X"],
-  T: ["XXX", ".X.", ".X.", ".X.", ".X."],
-  V: ["X.X", "X.X", "X.X", "X.X", ".X."],
-  R: ["XX.", "X.X", "XX.", "X.X", "X.X"],
-  S: [".XX", "X..", ".X.", "..X", "XX."],
-  G: [".XX", "X..", "X.X", "X.X", ".XX"],
-  U: ["X.X", "X.X", "X.X", "X.X", "XXX"],
-  H: ["X.X", "X.X", "XXX", "X.X", "X.X"],
-  N: ["X.X", "XXX", "XXX", "XXX", "X.X"],
-  K: ["X.X", "X.X", "XX.", "X.X", "X.X"],
-  "1": [".X.", "XX.", ".X.", ".X.", "XXX"],
-  "2": ["XX.", "..X", ".X.", "X..", "XXX"],
-  " ": ["...", "...", "...", "...", "..."],
-};
-
 /** Which row of floor squares a floor line is in: rows get taller nearer. */
 function floorRow(fy: number): number {
   let row = 0;
@@ -96,7 +75,7 @@ function floorRow(fy: number): number {
 }
 
 /** Width of a line of text in the pixel font. */
-export const textWidth = (text: string): number => text.length * 4 - 1;
+export const textWidth = pixelTextWidth;
 
 export function renderVrRestroom(): Uint8Array {
   const px = new Uint32Array(VR_W * VR_H);
@@ -122,14 +101,7 @@ export function renderVrRestroom(): Uint8Array {
     }
   };
   const text = (s: string, x: number, y: number, c: number) => {
-    [...s].forEach((ch, i) => {
-      const glyph = FONT[ch] ?? FONT[" "];
-      glyph.forEach((row, gy) =>
-        [...row].forEach((p, gx) => {
-          if (p === "X") set(x + i * 4 + gx, y + gy, c);
-        }),
-      );
-    });
+    for (const [gx, gy] of pixelTextCells(s)) set(x + gx, y + gy, c);
   };
   const sparkle = (x: number, y: number) => {
     set(x, y, C.white);
@@ -177,13 +149,7 @@ export function renderVrRestroom(): Uint8Array {
   fill(b, C.banner);
   fill({ x0: b.x0, y0: b.y1 - 2, x1: b.x1, y1: b.y1 }, C.bannerShade);
   outline(b, C.bannerShade);
-  const words = "WELCOME TO THE LOOV";
-  text(
-    words,
-    Math.round((b.x0 + b.x1 + 1 - textWidth(words)) / 2),
-    b.y0 + 5,
-    C.text,
-  );
+  // Its text is a ticker, scrolled over it at runtime (LooVScreensLayer).
   sparkle(b.x0 - 6, b.y0 + 4);
   sparkle(b.x1 + 7, b.y0 + 10);
 
