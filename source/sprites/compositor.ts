@@ -87,6 +87,12 @@ export interface CharacterDesign {
   blinkSwap?: Record<string, string>;
   head: PartViews;
   torso: PartViews;
+  /**
+   * Optional piece worn at the neck, drawn over the torso (under the arms)
+   * without an outline of its own, so it can lie across the torso's top
+   * edge, e.g. the dip at the front of a collar.
+   */
+  neckwear?: PartViews;
   arms: {
     width: number;
     shoulderY: number;
@@ -186,9 +192,10 @@ export class Canvas {
   }
 
   /** Stamp a layer, then ring it with a 1px outline (4-neighbourhood). */
-  stamp(layer: Layer): this {
+  stamp(layer: Layer, outline = true): this {
     const occupied = new Set(layer.map((p) => `${p.x},${p.y}`));
     for (const p of layer) this.set(p.x, p.y, p.c);
+    if (!outline) return this;
     for (const p of layer) {
       for (const [dx, dy] of [
         [1, 0],
@@ -417,6 +424,10 @@ function frontOrBack(d: CharacterDesign, pose: Pose, back: boolean): string[] {
   const torsoRows = back ? d.torso.back : d.torso.front;
   canvas.stamp(grid(headRows, centred(headRows), d.head.y + b));
   canvas.stamp(grid(torsoRows, centred(torsoRows), d.torso.y + b));
+  if (d.neckwear) {
+    const rows = back ? d.neckwear.back : d.neckwear.front;
+    canvas.stamp(grid(rows, centred(rows), d.neckwear.y + b), false);
+  }
 
   // Seen from behind, the character's left arm is on screen-left.
   const screenLeft = back ? d.arms.left : d.arms.right;
@@ -556,6 +567,12 @@ function side(
   const headRows = headFor(d, pose, view(d.head));
   canvas.stamp(grid(headRows, d.head.sideX, d.head.y + b));
   canvas.stamp(grid(view(d.torso), d.torso.sideX, d.torso.y + b));
+  if (d.neckwear) {
+    canvas.stamp(
+      grid(view(d.neckwear), d.neckwear.sideX, d.neckwear.y + b),
+      false,
+    );
+  }
   // Gesture: the near forearm comes up and forward, palm out.
   // Reach: the near arm stretches forward (use/open) or down (get).
   let nearArm: Joints = armJoints(sideX, swing);

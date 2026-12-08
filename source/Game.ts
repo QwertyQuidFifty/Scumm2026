@@ -73,6 +73,8 @@ import {
 } from "./stages/overworldStage";
 import { Camera } from "./navigation/camera";
 import { PLAYER_WALK_SPEED } from "./navigation/walking";
+import { gearKey, NO_GEAR } from "./sprites/playerGear";
+import { MECH_STORE_STAGE_ID, k7GreetingScene } from "./scenes/k7Greeting";
 import {
   debugCommandFor,
   systemCommandFor,
@@ -225,6 +227,8 @@ export class Game {
   /** The drowsy meds working on him (see scenes/medsEffect.ts). */
   private readonly medsClock = new MedsClock();
   private lastMedsTime = performance.now();
+  /** The gear the player's sprites show (see sprites/playerGear.ts). */
+  private playerGearKey = gearKey(NO_GEAR);
   /** His double-vision ghost while drugged. */
   private medsEcho?: Sprite;
   /** A map's place names at the pointer. */
@@ -1771,6 +1775,18 @@ export class Game {
     } finally {
       this.revealPending = true;
     }
+    this.greetOnArrival();
+  }
+
+  /** Walking into the Mech Store with something to redeem, K-7 speaks up. */
+  private greetOnArrival(): void {
+    if (this.stageManager.getCurrentStage()?.id !== MECH_STORE_STAGE_ID) return;
+    const has = (id: string) => this.inventorySystem?.hasItem(id) ?? false;
+    const scene = k7GreetingScene(this.voucherRedeemed(), {
+      respirator: has(RESPIRATOR_ITEM_ID),
+      drone: has(DRONE_ITEM_ID),
+    });
+    if (scene) void this.playCutscene(scene);
   }
 
   /**
@@ -2895,6 +2911,7 @@ export class Game {
 
     this.applyLighting();
     this.updateMeds(currentTime);
+    this.updatePlayerGear();
 
     // Update depth sorting if needed
     if (this.depthManager) {
@@ -3238,6 +3255,26 @@ export class Game {
   }
 
   /** He takes a pill. (The bottle never runs out.) */
+  /** Dress the player in the cybernetics he's carrying. */
+  private updatePlayerGear(): void {
+    const inventory = this.inventorySystem;
+    const controller = this.characterController;
+    if (!inventory || !controller) return;
+    const gear = {
+      respirator: inventory.hasItem(RESPIRATOR_ITEM_ID),
+      drone: inventory.hasItem(DRONE_ITEM_ID),
+    };
+    const key = gearKey(gear);
+    if (key === this.playerGearKey) return;
+    this.playerGearKey = key;
+    this.characterSprites =
+      this.spriteGenerator.generatePlayerSpritesWithRenderer(
+        this.app.renderer,
+        gear,
+      );
+    controller.setSprites(this.characterSprites);
+  }
+
   private takeMeds(): void {
     this.cancelPlayerActions();
     const { line, drowsy } = takePill((key) =>

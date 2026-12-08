@@ -10,6 +10,11 @@ import {
 } from "./sprites/compositor";
 import { CHARACTER_DESIGNS, PLAYER_DESIGN } from "./sprites/designs";
 import { SEATED_DESIGNS } from "./sprites/seated";
+import {
+  gearKey,
+  playerDesignWith,
+  type PlayerGear,
+} from "./sprites/playerGear";
 
 export type SpriteFrame = PixelFrame;
 export type Direction = SpriteDirection;
@@ -116,6 +121,27 @@ export class SpriteGenerator {
       PLAYER_DESIGN.palette,
       renderer,
     );
+  }
+
+  private readonly gearSprites = new Map<string, CharacterSprites>();
+
+  /** The player's sprites wearing the cybernetics he has (cached). */
+  generatePlayerSpritesWithRenderer(
+    renderer: Renderer,
+    gear: PlayerGear,
+  ): CharacterSprites {
+    const key = gearKey(gear);
+    let sprites = this.gearSprites.get(key);
+    if (!sprites) {
+      const design = playerDesignWith(gear);
+      sprites = this.texturesFor(
+        buildCharacterFrames(design),
+        design.palette,
+        renderer,
+      );
+      this.gearSprites.set(key, sprites);
+    }
+    return sprites;
   }
 
   getColorPalette(): Record<string, number> {
