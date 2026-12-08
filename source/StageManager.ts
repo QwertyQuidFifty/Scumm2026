@@ -32,6 +32,7 @@ import { DOOR_POLYGON } from "./overlays/openDoorway";
 import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
 import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
+import { LooVScreensLayer } from "./effects/LooVScreensLayer";
 import { signsForStage } from "./effects/neonSigns";
 import { WalkBehindLayer } from "./effects/WalkBehindLayer";
 import { coveringScenery, walkBehindsForStage } from "./effects/walkBehinds";
@@ -46,6 +47,7 @@ export class StageManager {
   private backgroundSprite?: Sprite;
   private neonLayer?: NeonSignLayer;
   private mapAmbience?: MapAmbienceLayer;
+  private looVScreens?: LooVScreensLayer;
   private walkBehinds?: WalkBehindLayer;
   private keySprite?: KeySprite;
   private stageContainer: Container;
@@ -778,6 +780,19 @@ export class StageManager {
         );
       }
 
+      // The LooV's banner ticker and mirror ads
+      if (stage.looVScreens) {
+        this.looVScreens = new LooVScreensLayer();
+        this.looVScreens.container.x = this.backgroundSprite.x;
+        this.looVScreens.container.y = this.backgroundSprite.y;
+        this.depthManager.registerSprite(
+          "loov-screens",
+          this.looVScreens.container,
+          -997,
+          "object",
+        );
+      }
+
       // Walk-behinds: parts of the background drawn over characters behind them
       const walkBehinds = walkBehindsForStage(stage.id);
       if (walkBehinds.length > 0 && this.renderer) {
@@ -997,6 +1012,13 @@ export class StageManager {
       this.mapAmbience = undefined;
     }
 
+    // Remove the LooV's screens
+    if (this.looVScreens) {
+      this.depthManager?.unregisterSprite("loov-screens");
+      this.looVScreens.destroy();
+      this.looVScreens = undefined;
+    }
+
     // Remove background sprite
     if (this.backgroundSprite) {
       this.backgroundSprite.destroy();
@@ -1045,6 +1067,7 @@ export class StageManager {
   updateEffects(timeMs: number): void {
     this.neonLayer?.update(timeMs);
     this.mapAmbience?.update(timeMs);
+    this.looVScreens?.update(timeMs);
   }
 
   getStageContainer(): Container {

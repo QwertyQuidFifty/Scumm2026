@@ -123,6 +123,7 @@ export function createVrRestroomStage(): Stage {
     id: VR_RESTROOM_STAGE_ID,
     name: "The LooV",
     lightBackground: true,
+    looVScreens: true,
     backgroundAssetKey: "vr-restroom",
     backgroundWidth: VR_W * VR_PIXEL,
     backgroundHeight: VR_H * VR_PIXEL,
@@ -230,11 +231,11 @@ export const VR_RESPONSES: Record<
     open: "It's a door made of light. It's open in every way that matters.",
   },
   [VR_OBJECTS.banner]: {
-    look: "WELCOME TO THE LOOV. Somebody was paid a lot of money for that name.",
+    look: "A ticker: WELCOME TO THE LOOV, then a lot about this copy being unlicensed and never getting updated. Reassuring.",
     get: "It's floating out of reach. On purpose, I bet.",
   },
   [VR_OBJECTS.mirror]: {
-    look: "My avatar looks exactly like me. They didn't even give me better hair.",
+    look: "My avatar looks exactly like me, when the mirror isn't showing ads. They didn't even give me better hair.",
     use: "I wave. My reflection waves back, half a second late. Lag.",
   },
   [VR_OBJECTS.sinks]: {

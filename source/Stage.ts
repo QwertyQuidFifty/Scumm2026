@@ -42,6 +42,8 @@ export interface Stage {
   routes?: Position[][];
   /** A map: its painted lights twinkle and haze drifts over it. */
   mapAmbience?: boolean;
+  /** The LooV's banner ticker and mirror ads, drawn over the background. */
+  looVScreens?: boolean;
   /**
    * A map: other people walk its routes (scenery only), coming out of and
    * going into these places.
