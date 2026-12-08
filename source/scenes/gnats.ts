@@ -49,6 +49,43 @@ export const ZAP_MS = 1500;
 /** When, in either, the needle goes in. */
 export const STING_MS = 600;
 
+/** How big a gnat is drawn, flying or asleep (the same speck either way). */
+export const GNAT_SCALE = 1.5;
+/** The sleeping gnat: on the ground, tipped over on its side. */
+export const ASLEEP_POSE = { x: LANDING.x, y: LANDING.y - 2, rotation: 0.45 };
+
+/**
+ * The drowsy gnat after it has drunk (t from the start of the bite, ms):
+ * it spirals down from his neck, then drops the last bit to the ground,
+ * tipping over, and lies there just as it will sleep.
+ */
+export function dozeFlight(
+  t: number,
+  neck: { x: number; y: number },
+): { x: number; y: number; rotation: number } {
+  const start = STING_MS + 400;
+  if (t < start) return { x: neck.x, y: neck.y, rotation: 0 };
+  const k = Math.min(1, (t - start) / (DOZE_MS - start));
+  const over = { x: ASLEEP_POSE.x, y: ASLEEP_POSE.y - 34 };
+  const SPIRAL = 0.78;
+  if (k < SPIRAL) {
+    // Round and round, and down, slowing as it goes.
+    const s = k / SPIRAL;
+    return {
+      x: neck.x + (over.x - neck.x) * s + 34 * Math.sin(s * 14) * (1 - s),
+      y: neck.y + (over.y - neck.y) * s + 18 * Math.sin(s * 11) * (1 - s),
+      rotation: 0,
+    };
+  }
+  // Out cold: it drops, tipping onto its side.
+  const d = (k - SPIRAL) / (1 - SPIRAL);
+  return {
+    x: over.x,
+    y: over.y + (ASLEEP_POSE.y - over.y) * d * d,
+    rotation: ASLEEP_POSE.rotation * d,
+  };
+}
+
 export const GNAT_LINES = {
   ow: "OW! Right in the neck!",
   report: "*BZZT* BLOOD ACQUIRED. FLYING HOME TO REPORT... OOH, LIGHT.",

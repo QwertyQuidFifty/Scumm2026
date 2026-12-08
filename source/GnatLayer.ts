@@ -7,27 +7,24 @@ import { Container, Graphics } from "pixi.js";
 import type { DepthManager } from "./DepthManager";
 import { drawPixelArt } from "./KeySprite";
 import {
+  ASLEEP_POSE,
   BITE_EFFECT,
   BITE_MS,
   DOZE_EFFECT,
   DOZE_MS,
   DRONE_EFFECT,
   DRONE_MS,
+  dozeFlight,
+  GNAT_SCALE,
   LANDING,
   STING_MS,
   SWARM,
   ZAP_MS,
 } from "./scenes/gnats";
-import {
-  buildDroneArt,
-  buildGnatArt,
-  GNAT_COLS,
-  GNAT_ROWS,
-} from "./sprites/gnatArt";
+import { buildDroneArt } from "./sprites/gnatArt";
 import type { Position } from "./types";
 
 const COUNT = 11;
-const ASLEEP_PIXEL = 3;
 const DRONE_PIXEL = 3;
 /** The gnat the drone shoots (it stays gone once the drone exists). */
 const TARGET = 0;
@@ -35,8 +32,12 @@ const TARGET = 0;
 const FALL_MS = 700;
 const GROUND_Y = LANDING.y + 4;
 
-/** One gnat in the air: a speck with flickering wings and a red eye. */
-function buildSpeck(): Graphics {
+const EYE_AWAKE = 0xff3a3a;
+/** Asleep, its eye goes dark. */
+const EYE_ASLEEP = 0x4a2226;
+
+/** One gnat: a speck with wings and a red eye. */
+function buildSpeck(eye = EYE_AWAKE): Graphics {
   return new Graphics()
     .rect(-4, -6, 3, 3)
     .fill({ color: 0xd6e6f4, alpha: 0.8 })
@@ -45,7 +46,7 @@ function buildSpeck(): Graphics {
     .rect(-4, -3, 8, 4)
     .fill(0x5a6474)
     .rect(2, -3, 3, 3)
-    .fill(0xff3a3a);
+    .fill(eye);
 }
 
 export class GnatLayer {
@@ -72,18 +73,16 @@ export class GnatLayer {
       this.swarm.addChild(speck);
     }
     this.biter.addChild(buildSpeck());
-    this.biter.scale.set(1.5);
-    const body = new Graphics();
-    drawPixelArt(body, buildGnatArt(ASLEEP_PIXEL));
-    this.asleep.addChild(body);
+    this.biter.scale.set(GNAT_SCALE);
+    // Asleep it's the same speck it was in the air, lying on its side.
+    this.asleep.addChild(buildSpeck(EYE_ASLEEP));
+    this.asleep.scale.set(GNAT_SCALE);
+    this.asleep.position.set(ASLEEP_POSE.x, ASLEEP_POSE.y);
+    this.asleep.rotation = ASLEEP_POSE.rotation;
     const droneBody = new Graphics();
     drawPixelArt(droneBody, buildDroneArt(DRONE_PIXEL));
     droneBody.position.set(-7 * DRONE_PIXEL, -6 * DRONE_PIXEL); // centred
     this.drone.addChild(droneBody, this.zap);
-    this.asleep.position.set(
-      LANDING.x - (GNAT_COLS * ASLEEP_PIXEL) / 2,
-      LANDING.y - GNAT_ROWS * ASLEEP_PIXEL,
-    );
   }
 
   /** Show what belongs in this stage. `shotDown`: the drone has been made. */
@@ -149,9 +148,14 @@ export class GnatLayer {
       y: a.y + (b.y - a.y) * k,
     });
     let at: Position;
+    this.biter.rotation = 0;
     if (t < STING_MS) at = mix(SWARM, neck, (t / STING_MS) ** 2);
     else if (t < STING_MS + 400) at = neck;
-    else if (!doze) {
+    else if (doze) {
+      const fall = dozeFlight(t, neck);
+      at = fall;
+      this.biter.rotation = fall.rotation;
+    } else {
       const k = (t - STING_MS - 400) / (BITE_MS - STING_MS - 400);
       // It sets off home, then the light wins.
       const off = { x: neck.x + 40, y: neck.y - 110 };
@@ -159,12 +163,6 @@ export class GnatLayer {
         k < 0.4
           ? mix(neck, off, k / 0.4)
           : mix(off, SWARM, ((k - 0.4) / 0.6) ** 2);
-    } else {
-      // Round and round, and down.
-      const k = (t - STING_MS - 400) / (DOZE_MS - STING_MS - 400);
-      at = mix(neck, { x: LANDING.x, y: LANDING.y - 8 }, k);
-      at.x += 34 * Math.sin(k * 14) * (1 - k);
-      at.y += 18 * Math.cos(k * 11) * (1 - k);
     }
     this.biter.position.set(at.x, at.y);
   }
