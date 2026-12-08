@@ -38,6 +38,13 @@ export class AssetManager {
       type: "image",
       pixelArt: true,
     },
+    // The LooV, the virtual restroom: 256x192 code-drawn pixel art, drawn 4x.
+    {
+      name: "vr-restroom",
+      url: "./assets/vr-restroom.png",
+      type: "image",
+      pixelArt: true,
+    },
     // The shop's stool overlay: loaded up front so entering the shop
     // doesn't wait on a download.
     {

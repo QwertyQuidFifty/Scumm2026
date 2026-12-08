@@ -185,6 +185,8 @@ for (const [name, design] of designs) {
 test("NPC types have distinct silhouettes from the player and each other", () => {
   const silhouettes = Object.entries(CHARACTER_DESIGNS)
     .filter(([, d]) => d !== PLAYER_DESIGN)
+    // His avatar is the courier recoloured, on purpose: same shape.
+    .filter(([type]) => type !== "courierAvatar")
     .map(([type, d]) => [
       type,
       buildCharacterFrames(d)

@@ -228,7 +228,7 @@ export const SHOPKEEPER_TREE: DialogueTree = {
     k7_respirator: {
       id: "k7_respirator",
       npcText:
-        "Still in transit. The courier entered the bar nine days ago, and his crate is still outside it, locked. I assume the drinks are large.",
+        "Still in transit. The courier's crate has been sitting outside the bar for nine days, locked. I assume the drinks are large.",
       responses: withTopics(
         [
           {
@@ -243,7 +243,7 @@ export const SHOPKEEPER_TREE: DialogueTree = {
     k7_courier: {
       id: "k7_courier",
       npcText:
-        "Last message received: 'Can't talk. Hiding. Is there a toilet?' Courier training covers this situation poorly.",
+        "Company uniform, company crate, nine days late. His last message: 'Can't talk.' Courier training covers this situation poorly.",
       responses: withTopics([], "k7_respirator"),
     },
     k7_drone: {

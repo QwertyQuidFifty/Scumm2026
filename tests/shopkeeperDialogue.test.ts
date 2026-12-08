@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SHOPKEEPER_TREE } from "../src/dialogues/shopkeeper.ts";
+import { K7_STATUS_LINES } from "../src/scenes/courier.ts";
+import { K7_VOUCHER_LINES } from "../src/scenes/k7Voucher.ts";
 import { DialogueManager } from "../src/DialogueTree.ts";
 import { checkDialogueTree } from "./helpers/treeChecks.ts";
 
@@ -41,4 +43,15 @@ test("K-7: the chip swaps the voucher topic for the other two, until redeemed", 
     offered(["voucher_chip", "voucher_respirator", "voucher_drone"]),
     [],
   );
+});
+
+test("K-7 only says how long the delivery has sat outside, not where the courier is", () => {
+  const lines = [
+    ...Object.values(SHOPKEEPER_TREE.nodes).map((n) => n.npcText),
+    ...Object.values(K7_STATUS_LINES),
+    ...Object.values(K7_VOUCHER_LINES),
+  ];
+  for (const line of lines)
+    assert.doesNotMatch(line, /restroom|toilet|hiding|loo\b/i, line);
+  assert.match(SHOPKEEPER_TREE.nodes.k7_respirator.npcText, /nine days/);
 });

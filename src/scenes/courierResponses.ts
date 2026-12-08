@@ -16,9 +16,9 @@ export const COURIER_RESPONSES: Record<
     open: "It's a bowl. It's as open as it gets.",
   },
   [DRYER_SOCKET_ID]: {
-    look: "A service socket for the hand dryer, on this side of the wall. 'DRYER SVC. DO NOT TOUCH.'",
-    talk: "I'm not talking to a socket. I have some dignity left.",
-    open: "It's a socket. It's all holes already.",
+    look: "A service port by the restroom door. 'REMOTE FACILITIES ACCESS. STAFF ONLY. FOR HOT MESSES.'",
+    talk: "I'm not talking to a port. I have some dignity left.",
+    open: "It's a port. It's all holes already.",
   },
   [CRATE_ID]: {
     look: "A delivery crate on a dolly, stencilled 'MECH'. The lock's little screen says 'COURIER ID REQUIRED'.",
@@ -30,6 +30,6 @@ export const COURIER_RESPONSES: Record<
 /** Looks that change once things have happened. */
 export const COURIER_LATER_LOOKS = {
   plugged:
-    "My free coupler, plugged into the dryer's service socket. Blinking.",
+    "My free coupler, plugged into the restroom's service port. It blinks whenever my neck does.",
   crateOpen: "An open crate full of left arms. Chrome, and all of them left.",
 } as const;

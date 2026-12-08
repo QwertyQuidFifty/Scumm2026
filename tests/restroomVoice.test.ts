@@ -43,3 +43,17 @@ test("the restroom makes noises from above its door", () => {
 test("looking at the door hints that someone's inside", () => {
   assert.match(BAR_RESPONSES[RESTROOM_DOOR_ID].look ?? "", /someone/i);
 });
+
+test("through the door he gives nothing away", () => {
+  for (const node of Object.values(RESTROOM_VOICE_TREE.nodes)) {
+    // Once he has handed over his ID, there's nothing left to hide.
+    if (node.id === "rv_courier") continue;
+    const text = node.npcText;
+    assert.doesNotMatch(
+      text,
+      /\bcourier\b|\bcrate\b|\bID\b|\bkeys?\b/i,
+      node.id,
+    );
+    assert.doesNotMatch(text, /\bport\b|dryer|socket|coupler/i, node.id);
+  }
+});

@@ -105,17 +105,25 @@ test("the coupler goes into the socket and stays there", async () => {
     assert.equal(flags.get(COURIER_FLAGS.plugged), true);
   }
   assert.equal(socketOutcome(flagsOf()), "empty");
-  assert.equal(socketOutcome(flagsOf(COURIER_FLAGS.plugged)), "transfer");
+  assert.equal(socketOutcome(flagsOf(COURIER_FLAGS.plugged)), "enter");
+  // Plugged in, it always takes him back in, even after the handover.
   assert.equal(
     socketOutcome(flagsOf(COURIER_FLAGS.plugged, COURIER_FLAGS.id)),
-    "fused",
+    "enter",
   );
 });
 
-test("holding it, the courier dumps his ID on the player", async () => {
+test("plugging in links to his tag chip", async () => {
+  const { said } = await play(PLUG_SCENE, [COUPLER_ITEM_ID]);
+  assert.match(said.join(" "), /neck|chip/i);
+  assert.match(said.join(" "), /THE LOOV/);
+});
+
+test("threatened with NUKE, the courier dumps his ID on the player", async () => {
   const { flags, effects, said } = await play(COURIER_ID_SCENE);
   assert.equal(flags.get(COURIER_FLAGS.id), true);
   assert.deepEqual(effects, [JOLT_EFFECT]);
+  assert.match(said[0], /nuke/i, "it starts with the threat");
   assert.match(said.join(" "), /left arm/);
   assert.match(said.join(" "), /412 overdue deliveries/);
   const skipped = await play(COURIER_ID_SCENE, [], true);
@@ -190,8 +198,6 @@ test("the courier talks respirator until he has handed over his ID", () => {
   assert.ok(!offered([]).includes("rv_ask_courier"));
   assert.ok(!offered([COURIER_FLAGS.id]).includes("rv_ask_respirator"));
   assert.ok(offered([COURIER_FLAGS.id]).includes("rv_ask_courier"));
-  const hint = RESTROOM_VOICE_TREE.nodes.rv_pass.npcText;
-  assert.match(hint, /service socket/);
 });
 
 test("the art is whole grids in the palette, and the icon fits a slot", () => {
