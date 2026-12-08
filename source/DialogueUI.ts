@@ -66,6 +66,9 @@ export class DialogueUI {
   // Hide response options but keep the dialogue UI container visible
   hideResponses(): void {
     this.clearResponseTexts();
+    this.background.clear(); // no empty box while the other person talks
+    const selection = this.container.getChildByName("selection");
+    if (selection) this.container.removeChild(selection);
     this.responses = [];
     this.selectedIndex = -1;
     this.hoveredIndex = -1;
@@ -201,13 +204,11 @@ export class DialogueUI {
 
     this.background.clear();
 
-    // Draw background
-    this.background.beginFill(this.backgroundColor, 0.9);
-    this.background.drawRect(0, 0, width, height);
-
-    // Draw border
-    this.background.lineStyle(1, this.borderColor);
-    this.background.drawRect(0, 0, width, height);
+    // A dark box with a border, so choices read on light floors too.
+    this.background
+      .rect(0, 0, width, height)
+      .fill({ color: this.backgroundColor, alpha: 0.9 })
+      .stroke({ width: 1, color: this.borderColor });
 
     console.log(`Updated dialogue background: ${width}x${height}`);
   }
@@ -225,14 +226,14 @@ export class DialogueUI {
         text.style.fill = this.selectedTextColor;
 
         // Draw hover background
-        const selectionBg = new Graphics();
-        selectionBg.beginFill(this.selectedColor, 0.3);
-        selectionBg.drawRect(
-          this.padding + 15, // Adjusted for right shift
-          this.padding + index * this.responseHeight - 2,
-          1024 - this.padding * 2 - 10,
-          this.responseHeight,
-        );
+        const selectionBg = new Graphics()
+          .rect(
+            this.padding + 15, // Adjusted for right shift
+            this.padding + index * this.responseHeight - 2,
+            1024 - this.padding * 2 - 10,
+            this.responseHeight,
+          )
+          .fill({ color: this.selectedColor, alpha: 0.3 });
 
         selectionBg.name = "selection";
         this.container.addChildAt(selectionBg, 1); // Add after background

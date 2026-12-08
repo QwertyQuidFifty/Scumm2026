@@ -34,7 +34,7 @@ export const K7_VOUCHER_LINES = {
   transit:
     "Item two, respirator: in transit. It has been four minutes from this store for nine days.",
   courier:
-    "The courier entered the bar. The courier has not exited the bar. Without the courier, there is no respirator.",
+    "The crate has been sitting outside the bar for nine days, locked. The courier has stopped answering. Without the courier, there is no respirator.",
   recalled:
     "Item three, mini drone: recalled. Our drones were built to fight the gnats. They joined the gnats.",
   soWhere: "So where do I get one?",

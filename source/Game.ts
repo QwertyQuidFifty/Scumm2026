@@ -18,6 +18,7 @@ import { CHIP_FLAG, K7_ID, K7_VOUCHER_SCENE } from "./scenes/k7Voucher";
 import {
   COURIER_FLAGS,
   COURIER_ID_SCENE,
+  COURIER_ID_SCENE_ID,
   courierOverlays,
   CRATE_ID,
   crateScene,
@@ -27,12 +28,20 @@ import {
   k7RespiratorScene,
   k7StatusLine,
   PLUG_SCENE,
+  PORT_AGAIN_SCENE,
   SAMPLE_BOWL_ID,
   sampleScene,
   SOCKET_LINES,
   socketOutcome,
 } from "./scenes/courier";
 import { COURIER_LATER_LOOKS } from "./scenes/courierResponses";
+import { LOG_IN } from "./stages/vrRestroomStage";
+import { VR_COURIER_TREE } from "./dialogues/vrCourier";
+import {
+  LIGHTS_OUT_EFFECT,
+  LIGHTS_OUT_MS,
+  looverseScene,
+} from "./scenes/looverse";
 import { COUPLER_ITEM_ID, createCouplerItem } from "./items/coupler";
 import { createRespiratorItem, RESPIRATOR_ITEM_ID } from "./items/respirator";
 import { createParcelItem, DESTINATIONS, parcelItemId } from "./items/parcels";
@@ -803,6 +812,7 @@ export class Game {
     this.dialogueManager.registerDialogueTree(mayaTree);
     this.dialogueManager.registerDialogueTree(SHOPKEEPER_TREE);
     this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
+    this.dialogueManager.registerDialogueTree(VR_COURIER_TREE);
 
     console.log("Dialogue trees initialized for Jake and Maya");
   }
@@ -2032,6 +2042,7 @@ export class Game {
   /** Scenes that conversations end with, by the id their response names. */
   private readonly dialogueScenes: Record<string, () => CutsceneScript> = {
     [JAKE_JOB_SCENE_ID]: () => JAKE_JOB_SCENE,
+    [COURIER_ID_SCENE_ID]: () => COURIER_ID_SCENE,
     [JAKE_DELIVERIES_SCENE_ID]: () =>
       jakeDeliveriesScene(
         DESTINATIONS.filter(
@@ -2131,6 +2142,10 @@ export class Game {
         if (!sprite) return;
         if (id === JOLT_EFFECT) {
           this.joltPlayer();
+          return;
+        }
+        if (id === LIGHTS_OUT_EFFECT) {
+          this.lightsOut();
           return;
         }
         // The bites go for his neck; the drone comes out of his pocket.
@@ -2366,7 +2381,8 @@ export class Game {
 
     if (
       this.reachForGnats(action, object) ||
-      this.useCourierThing(action, object)
+      this.useCourierThing(action, object) ||
+      this.useLooverseThing(action, object)
     ) {
       this.pendingAction = undefined;
       this.actionBar?.unlockFromInteraction();
@@ -2568,7 +2584,7 @@ export class Game {
     let responseText;
     if (object.id === DRYER_SOCKET_ID) {
       if (item.id === COUPLER_ITEM_ID) {
-        void this.playCutscene(PLUG_SCENE);
+        void this.logInAfter(PLUG_SCENE);
         return;
       }
       this.showPlayerSpeech(SOCKET_LINES.wrongItem);
@@ -3305,7 +3321,7 @@ export class Game {
       }
       if (action !== "use" && action !== "get") return false;
       this.characterController?.faceTowards(object.getCenter());
-      if (outcome === "transfer") reachThen(COURIER_ID_SCENE);
+      if (outcome === "enter") void this.logInAfter(PORT_AGAIN_SCENE);
       else this.showPlayerSpeech(SOCKET_LINES[outcome]);
       return true;
     }
@@ -3320,6 +3336,39 @@ export class Game {
       return true;
     }
     return false;
+  }
+
+  /** The LooV's fittings and its NUKE console; false if not those. */
+  private useLooverseThing(
+    action: ActionType,
+    object: InteractiveObject,
+  ): boolean {
+    const scene = looverseScene(object.id, action, (key) =>
+      this.dialogueManager.getFlag(key),
+    );
+    if (!scene) return false;
+    this.characterController?.faceTowards(object.getCenter());
+    void this.playCutscene(scene);
+    return true;
+  }
+
+  /** The virtual restroom's lights go out for a moment. */
+  private lightsOut(): void {
+    const dark = new Graphics()
+      .rect(0, 0, this.gameAreaWidth, this.config.gameHeight)
+      .fill({ color: 0x000000, alpha: 0.8 });
+    dark.eventMode = "none";
+    // Just over the room, under speech and the panel.
+    const world = this.gameWorldContainer;
+    const at = world ? this.app.stage.getChildIndex(world) + 1 : 0;
+    this.app.stage.addChildAt(dark, at);
+    setTimeout(() => dark.destroy(), LIGHTS_OUT_MS);
+  }
+
+  /** Play a scene at the restroom's port, then log into the virtual restroom. */
+  private async logInAfter(scene: CutsceneScript): Promise<void> {
+    await this.playCutscene(scene);
+    await this.handleStageTransition(LOG_IN);
   }
 
   /** The dryer's roar shakes him about. */

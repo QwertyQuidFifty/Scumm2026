@@ -1208,6 +1208,40 @@ export const COURIER_DESIGN: CharacterDesign = {
   arms: { ...PLAYER_DESIGN.arms, right: COURIER_SLEEVE, left: COURIER_SLEEVE },
 };
 
+/**
+ * The courier's avatar in the virtual restroom: his helmet, suit and pack
+ * as the metaverse's free starter skin, all pastel, with a pink visor.
+ */
+export const COURIER_AVATAR_DESIGN: CharacterDesign = {
+  ...COURIER_DESIGN,
+  palette: {
+    ...COURIER_DESIGN.palette,
+    K: 0x8a7cc0, // soft lilac outline
+    e: 0x8a7cc0,
+    W: 0xffffff, // helmet
+    w: 0xd8d0f0,
+    V: 0xff8ad0, // visor
+    v: 0xd860a8,
+    R: 0xff8ad0,
+    r: 0xb8a8e0,
+    G: 0xffd2a8, // suit
+    J: 0xffb488,
+    j: 0xe89070,
+    N: 0xffffff,
+    T: 0xc8b8f0,
+    t: 0xa898d8,
+    Y: 0xff8ad0,
+    P: 0xc8b8f0,
+    p: 0xa898d8,
+    B: 0xffb488,
+    b: 0xc87860,
+    k: 0xb8a8e0, // gloves
+    Q: 0xb8e6ff, // pack
+    q: 0x90c8ec,
+    E: 0xfff6a8, // pack lights
+  },
+};
+
 const GUARD_ARM: ArmStyle = { base: "G", shade: "j", hand: ["TTT", "TTT"] };
 
 /** White corporate armour with a blank black faceplate. */
@@ -1528,6 +1562,7 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   bouncer: BOUNCER_DESIGN,
   heavy: HEAVY_DESIGN,
   courier: COURIER_DESIGN,
+  courierAvatar: COURIER_AVATAR_DESIGN,
   guard: GUARD_DESIGN,
   scrapper: SCRAPPER_DESIGN,
   reboot: REBOOT_DESIGN,

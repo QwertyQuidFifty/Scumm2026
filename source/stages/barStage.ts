@@ -154,11 +154,11 @@ export function createBarStage(): Stage {
       ),
       {
         id: DRYER_SOCKET_ID,
-        name: "service socket",
+        name: "service port",
         position: { x: SOCKET_AT.x - 6, y: SOCKET_AT.y - 6 },
         width: 36,
         height: 52,
-        description: "The hand dryer's service socket",
+        description: "The restroom's service port",
         defaultAction: "use",
       },
     ],

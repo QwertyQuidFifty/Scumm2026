@@ -6,12 +6,17 @@
  * the courier. The respirator is in the courier's crate on the street,
  * up the street, in view of the bouncer, and only a courier ID opens it.
  *
- * The courier won't come out, but he is jacked into the hand dryer, and
- * the dryer has a service socket on the bar side of the wall. K-7 gives
- * away free neural couplers (one per customer, customers only). Plug one
- * in, take hold of it, and the courier dumps his whole courier identity
- * onto the player's chip. The crate opens for him, he takes the
- * respirator, and K-7 punches the voucher.
+ * The courier won't come out. But the restroom has a service port on the
+ * bar side of the wall, for operating the room from outside, and K-7
+ * gives away free neural couplers (one per customer, customers only).
+ * Plugged into the port, a coupler talks to the chip the player was
+ * tagged with and logs him into the LooV, the restroom's virtual instance
+ * (stages/vrRestroomStage.ts), where the courier is hiding as an avatar.
+ * He won't give up his keys (his courier ID) until he's threatened with
+ * the room's NUKE console, which the player can't really fire. Then he
+ * panics and dumps his whole courier identity onto the
+ * player's chip. The crate opens for him, he takes the respirator, and
+ * K-7 punches the voucher.
  *
  * Where it has got to is kept in flags, so it is saved with the game.
  * No runtime dependencies, so it can be checked in Node.
@@ -20,11 +25,16 @@ import type { CutsceneScript } from "../cutscene/Cutscene.ts";
 import { COUPLER_ITEM_ID } from "../items/coupler.ts";
 import { RESPIRATOR_ITEM_ID } from "../items/respirator.ts";
 import { voucherFlag } from "../items/voucher.ts";
-import { BAR_LAYOUT, artRowBottom, BAR_PIXEL } from "../stages/barLayout.ts";
+import { artRowBottom, BAR_PIXEL } from "../stages/barLayout.ts";
+import { VR_LAYOUT, vrMidX, vrRowBottom } from "../stages/vrRestroomLayout.ts";
 
 export const SAMPLE_BOWL_ID = "sample-bowl";
 export const DRYER_SOCKET_ID = "dryer-socket";
 export const CRATE_ID = "delivery-crate";
+/** The courier, as an avatar in the virtual restroom. */
+export const COURIER_AVATAR_ID = "courier-avatar";
+/** The conversation with his avatar ends with this scene (the ID handover). */
+export const COURIER_ID_SCENE_ID = "courier-id";
 
 const K7 = "shopkeeper";
 const BOUNCER = "bouncer";
@@ -32,7 +42,7 @@ const BOUNCER = "bouncer";
 export const COURIER_FLAGS = {
   /** He has had his free coupler. */
   sample: "coupler_taken",
-  /** The coupler is in the dryer's service socket. */
+  /** The coupler is in the restroom's service port. */
   plugged: "coupler_plugged",
   /** The courier's ID is on his chip. */
   id: "courier_id",
@@ -63,15 +73,6 @@ export function courierOverlays(flag: (key: string) => unknown): {
   ];
 }
 
-/** Where the courier's lines are captioned: over the restroom door. */
-export const RESTROOM_VOICE_AT = {
-  x: Math.round(
-    ((BAR_LAYOUT.restroom.x0 + BAR_LAYOUT.restroom.x1 + 1) / 2) * BAR_PIXEL,
-  ),
-  y: artRowBottom(BAR_LAYOUT.restroom.y0) - 66,
-};
-export const COURIER_COLOR = 0xffd870;
-
 /**
  * The crate up the street on the bar's side, off the walkable floor: its
  * wheel on the ground. Overlays don't follow the street's perspective, so
@@ -82,10 +83,19 @@ export const CRATE = { x: 604, y: 612 };
 export const CRATE_PIXEL = 2.5;
 /** The crate's size on screen, in game units. */
 export const CRATE_SIZE = { w: 20 * CRATE_PIXEL, h: 18 * CRATE_PIXEL };
-/** The dryer's service socket, on the bar wall left of the restroom door. */
+/** The restroom's service port, on the bar wall left of the restroom door. */
 export const SOCKET_AT = { x: 393 * BAR_PIXEL, y: artRowBottom(75) };
 /** K-7's bowl of samples, on the right of the shop counter. */
 export const BOWL_FOOT = { x: 578, y: 436 };
+/** Captions in the virtual restroom: over its dryer and stall two. */
+const VR_DRYER_AT = {
+  x: vrMidX(VR_LAYOUT.dryer),
+  y: vrRowBottom(VR_LAYOUT.dryer.y0) - 12,
+};
+const VR_STALL_TWO_AT = {
+  x: vrMidX(VR_LAYOUT.stallTwo),
+  y: vrRowBottom(VR_LAYOUT.stallTwo.y0) - 12,
+};
 const CRATE_VOICE_AT = { x: CRATE.x, y: CRATE.y - CRATE_SIZE.h - 20 };
 const CRATE_COLOR = 0x45e6e6;
 
@@ -103,35 +113,40 @@ export const SAMPLE_LINES = {
 } as const;
 
 export const PLUG_LINES = {
-  plug: "Free sample, meet hand dryer.",
-  whir: "*the hand dryer whirs up, curious*",
-  who: "Hey! Who's on my dryer?",
+  plug: "Free sample, meet service port.",
+  beep: "*the port beeps. Something in my neck beeps back*",
+  chip: "TAG CHIP DETECTED. GUEST ACCESS GRANTED. WELCOME TO THE LOOV!",
+  what: "Welcome to WHAT?",
 } as const;
 
+/** What the port says when he uses it again: straight back in. */
+export const PORT_AGAIN_LINE = "WELCOME BACK, GUEST!";
+export const PORT_COLOR = 0x45e6e6;
+
 export const COURIER_ID_LINES = {
-  line: "Whoa. Somebody's on the line. A public chip, fresh out of the box...",
-  why: "K-7 sent me for the respirator. It's in your crate.",
-  crate: "The crate. Where HE can see it.",
-  him: "Him?",
-  arm: "The guy on the door. Long coat. Mirrored shades. I delivered his new right arm. It was a left arm.",
+  threat: "Hand over your keys. Or I nuke the restroom. With you in it.",
+  guest: "You can't. You're a guest. ...You ARE a guest. Right?",
+  find: "Want to find out?",
+  panic:
+    "NO! Okay! OKAY! Don't touch the button! Nine days I've been in there. I am NOT being sterilised.",
+  why: "So why hide in a restroom for nine days?",
+  him: "Because of HIM. The guy on the door. Long coat. Mirrored shades.",
+  arm: "I delivered his new right arm. It was a left arm.",
   swap: "So swap it.",
   swapped:
     "I did. The new one was also a left arm. Now he has three, and he wants to talk to the courier.",
-  deal: "Tell you what. Take my courier ID. Take the crate, the round, the whole job. Hold still.",
-  roar: "*the hand dryer ROARS*",
+  deal: "Fine. Take my keys. Take the crate, the round, the whole job. Hold still.",
+  roar: "*the smiley hand dryer ROARS*",
   hair: "My hair! ...No, it's fine. It always does this.",
   done: "Done. Congratulations, you're a courier. You have 412 overdue deliveries.",
   wait: "Wait, what?",
-  bye: "The crate opens for you now. Don't let HIM see your ID. Bye!",
-  flush: "*FLUSH*",
+  bye: "The crate's up the street. It opens for you now. Don't let HIM see your ID. And don't touch that button!",
+  flush: "*a nervous FLUSH*",
 } as const;
 
 export const SOCKET_LINES = {
   empty: "There's nothing in it to use. I'd need something that plugs in.",
-  fused:
-    "The coupler's fused in. And I'm not touching that dryer again. My hair's still humming.",
-  wrongItem:
-    "That doesn't plug into a dryer. Nothing should plug into a dryer.",
+  wrongItem: "That doesn't fit the port. It barely fits anything.",
 } as const;
 
 export const CRATE_LINES = {
@@ -159,9 +174,9 @@ export const K7_RESPIRATOR_LINES = {
 /** What K-7 says to the voucher once there's nothing left to hand over. */
 export const K7_STATUS_LINES = {
   chipOnly:
-    "Item one: redeemed. Item two: the courier is still in the bar. Item three: I am still not saying 'Maya'.",
+    "Item one: redeemed. Item two: still in transit, day nine. Item three: I am still not saying 'Maya'.",
   noRespirator:
-    "Items one and three: redeemed. Item two: the courier is still in the bar.",
+    "Items one and three: redeemed. Item two: still in transit, day nine.",
   noDrone:
     "Items one and two: redeemed. Item three: I am still not saying 'Maya'.",
   all: "All three items redeemed. Voucher complete. Please enjoy being basic.",
@@ -185,12 +200,11 @@ export function crateOutcome(
   return flag(voucherFlag("chip")) === true ? "public" : "no-id";
 }
 
-/** Using the dryer socket: empty, plugged in (the ID scene), or done. */
+/** Using the port: nothing in it yet, or the coupler logs him in. */
 export function socketOutcome(
   flag: (key: string) => unknown,
-): "empty" | "transfer" | "fused" {
-  if (flag(COURIER_FLAGS.id) === true) return "fused";
-  return flag(COURIER_FLAGS.plugged) === true ? "transfer" : "empty";
+): "empty" | "enter" {
+  return flag(COURIER_FLAGS.plugged) === true ? "enter" : "empty";
 }
 
 const says = (name: string, npcId: string, line: string): CutsceneScript => ({
@@ -222,7 +236,13 @@ export function sampleScene(chipped: boolean, taken: boolean): CutsceneScript {
   };
 }
 
-/** Plugging the coupler into the dryer's service socket. */
+/** Where the port's lines are captioned: just above it. */
+const PORT_VOICE_AT = { x: SOCKET_AT.x, y: SOCKET_AT.y - 70 };
+
+/**
+ * Plugging the coupler into the restroom's service port: it finds his tag
+ * chip and logs him in (Game then takes him into the virtual restroom).
+ */
 export const PLUG_SCENE: CutsceneScript = {
   name: "plug-coupler",
   async play(cut) {
@@ -230,8 +250,9 @@ export const PLUG_SCENE: CutsceneScript = {
     cut.give(COUPLER_ITEM_ID);
     cut.setFlag(COURIER_FLAGS.plugged, true);
     await cut.say(L.plug);
-    await cut.voice(L.whir, RESTROOM_VOICE_AT, 0x9ad0ff);
-    await cut.voice(L.who, RESTROOM_VOICE_AT, COURIER_COLOR);
+    await cut.voice(L.beep, PORT_VOICE_AT, 0x9ad0ff);
+    await cut.voice(L.chip, PORT_VOICE_AT, PORT_COLOR);
+    await cut.say(L.what);
   },
   end(host) {
     host.removeItem(COUPLER_ITEM_ID);
@@ -239,29 +260,43 @@ export const PLUG_SCENE: CutsceneScript = {
   },
 };
 
-/** Holding the plugged-in coupler: the courier hands over his ID. */
+/** Using the port again: straight back in. */
+export const PORT_AGAIN_SCENE: CutsceneScript = {
+  name: "port-again",
+  async play(cut) {
+    await cut.voice(PORT_AGAIN_LINE, PORT_VOICE_AT, PORT_COLOR);
+  },
+  end() {},
+};
+
+/**
+ * In the virtual restroom, threatened with NUKE (which the player can't
+ * actually fire), the courier's avatar panics and hands over his keys:
+ * his courier ID, onto the player's chip.
+ */
 export const COURIER_ID_SCENE: CutsceneScript = {
-  name: "courier-id",
+  name: COURIER_ID_SCENE_ID,
   async play(cut) {
     const L = COURIER_ID_LINES;
-    const courier = (line: string) =>
-      cut.voice(line, RESTROOM_VOICE_AT, COURIER_COLOR);
-    await courier(L.line);
+    const courier = (line: string) => cut.npcSay(COURIER_AVATAR_ID, line);
+    await cut.say(L.threat);
+    await courier(L.guest);
+    await cut.say(L.find);
+    await courier(L.panic);
     await cut.say(L.why);
-    await courier(L.crate);
-    await cut.say(L.him);
+    await courier(L.him);
     await courier(L.arm);
     await cut.say(L.swap);
     await courier(L.swapped);
     await courier(L.deal);
     cut.effect(JOLT_EFFECT);
-    await cut.voice(L.roar, RESTROOM_VOICE_AT, 0x9ad0ff);
+    await cut.voice(L.roar, VR_DRYER_AT, 0x9ad0ff);
     await cut.wait(JOLT_MS / 2);
     await cut.say(L.hair);
     await courier(L.done);
     await cut.say(L.wait);
     await courier(L.bye);
-    await cut.voice(L.flush, RESTROOM_VOICE_AT, 0x9ad0ff);
+    await cut.voice(L.flush, VR_STALL_TWO_AT, 0x9ad0ff);
   },
   end(host) {
     host.setFlag(COURIER_FLAGS.id, true);

@@ -3,6 +3,7 @@ import { GNAT_RESPONSES } from "./scenes/gnatResponses";
 import { COURIER_RESPONSES } from "./scenes/courierResponses";
 import { OVERWORLD_RESPONSES } from "./stages/overworldStage";
 import { PARCEL_RESPONSES } from "./items/parcels";
+import { VR_RESPONSES } from "./stages/vrRestroomStage";
 import { ActionType } from "./CommandPanel";
 
 export interface ActionResponse {
@@ -20,6 +21,7 @@ export class ActionResponseSystem {
     this.addLines(COURIER_RESPONSES);
     this.addLines(OVERWORLD_RESPONSES);
     this.addLines(PARCEL_RESPONSES);
+    this.addLines(VR_RESPONSES);
   }
 
   /** Add simple spoken responses: objectId -> action -> what the player says. */

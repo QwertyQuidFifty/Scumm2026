@@ -9,6 +9,7 @@ import {
   createOverworldStage,
 } from "./stages/overworldStage";
 import { unlockedObjects } from "./stages/lockedObjects";
+import { createVrRestroomStage, LOG_OUT } from "./stages/vrRestroomStage";
 
 import { Sprite, Container, Renderer } from "pixi.js";
 import { Stage, StageTransition } from "./Stage";
@@ -381,6 +382,10 @@ export class StageManager {
 
     // The overworld map, out past the far end of the street.
     this.addStage(createOverworldStage());
+
+    // The LooV: the restroom's virtual instance, logged into from the port.
+    this.addStage(createVrRestroomStage());
+    this.addTransition(LOG_OUT);
 
     // Add transitions between stages
     this.addTransition({

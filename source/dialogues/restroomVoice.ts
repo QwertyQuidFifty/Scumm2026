@@ -1,11 +1,11 @@
 /**
  * Whoever is locked in the bar's restroom: K-7's courier, nine days late
  * with the respirator, hiding from the bouncer (whose new arm he got wrong,
- * twice). He's jacked into the hand dryer ("the only secure terminal in the
- * district") and would rather live in there than come out. You only ever
- * hear him through the door, so his lines are a muffled yellow rather than
- * NPC green. Asked about the respirator, he hints at the dryer's service
- * socket (see scenes/courier.ts).
+ * twice). Through the door he gives nothing away: he isn't a courier, has
+ * never heard of K-7, and certainly isn't coming out. The player has to
+ * work out who he is and how to reach him (see scenes/courier.ts). You only
+ * ever hear him through the door, so his lines are a muffled yellow rather
+ * than NPC green.
  *
  * Every answer goes straight back to the main topics, one of which leaves.
  * Pure data, so it can be checked in Node.
@@ -75,29 +75,14 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
     rv_ok: {
       id: "rv_ok",
       npcText:
-        "Define okay. The tap works, and I'm jacked into the hand dryer. It's the only secure terminal in the district.",
-      responses: withTopics(
-        [
-          {
-            id: "rv_ask_dryer",
-            text: "The hand dryer is a terminal?",
-            nextNodeId: "rv_dryer",
-          },
-        ],
-        "rv_ok",
-      ),
-    },
-    rv_dryer: {
-      id: "rv_dryer",
-      npcText:
-        "No firmware updates since the war. Nobody hacks a hand dryer. Which is exactly why I'm in one. Figuratively.",
+        "Define okay. The tap works, the lock works, and nobody knows I'm in here. ...You didn't hear that last part.",
       responses: withTopics([], "rv_ok"),
     },
 
     rv_who: {
       id: "rv_who",
       npcText:
-        "Nobody. A courier. An EX-courier. A paying customer. Tell Jake I'll pay on Tuesday.",
+        "Nobody. A paying customer. A very private paying customer. Tell Jake I'll pay on Tuesday.",
       responses: withTopics(
         [
           {
@@ -153,22 +138,22 @@ export const RESTROOM_VOICE_TREE: DialogueTree = {
     rv_respirator: {
       id: "rv_respirator",
       npcText:
-        "It's in my crate, on the dolly, up the street from the bar. Where HE can see it. Only my courier ID opens it, and I am not coming out.",
+        "K-7? Never heard of it. Respirators? Never heard of them. I'm just a guy in a restroom. Breathing normally.",
       responses: withTopics(
         [
           {
-            id: "rv_ask_pass",
-            text: "Can't you pass me the ID?",
-            nextNodeId: "rv_pass",
+            id: "rv_ask_sure",
+            text: "You sound a lot like a courier.",
+            nextNodeId: "rv_not_courier",
           },
         ],
         "rv_respirator",
       ),
     },
-    rv_pass: {
-      id: "rv_pass",
+    rv_not_courier: {
+      id: "rv_not_courier",
       npcText:
-        "Under the door? It's a chip, not a flyer. If something were plugged into the dryer's service socket out there, I could reach you. But nobody carries couplers.",
+        "That's slander. I sound like a man who would like some privacy. OCCUPIED.",
       responses: withTopics([], "rv_respirator"),
     },
     rv_courier: {

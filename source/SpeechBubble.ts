@@ -49,8 +49,8 @@ export class SpeechBubble extends Container {
       wordWrap: true,
       wordWrapWidth: this.maxWidth,
       breakWords: true,
-      // Add black shadow/stroke for contrast
-      stroke: { color: this.shadowColor, width: 2 },
+      // A black outline, thick enough to read on light rooms too (the LooV)
+      stroke: { color: this.shadowColor, width: 4, join: "round" },
     });
   }
 
