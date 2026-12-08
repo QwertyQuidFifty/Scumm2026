@@ -70,7 +70,7 @@ test("map walkers: much slower than the player, and they stop now and then", () 
       else moves++;
     }
   }
-  assert.ok(SPEED_RANGE[1] * 4 < 180, "the player walks at 180");
+  assert.ok(SPEED_RANGE[1] * 2 < 90, "the player walks at 90 on the map");
   assert.ok(stops > 0 && moves > 0);
 });
 

@@ -72,6 +72,7 @@ import {
   TRAVEL_FLAG,
 } from "./stages/overworldStage";
 import { Camera } from "./navigation/camera";
+import { PLAYER_WALK_SPEED } from "./navigation/walking";
 import {
   debugCommandFor,
   systemCommandFor,
@@ -545,6 +546,9 @@ export class Game {
     this.npcManager.setPerspectiveScaler(this.perspectiveScaler);
 
     this.characterController.setPerspective(currentStage.perspectiveScale);
+    this.characterController.setMoveSpeed(
+      currentStage.walkSpeed ?? PLAYER_WALK_SPEED,
+    );
     this.npcManager.setWalkSettings(
       currentStage.perspectiveScale,
       currentStage.perspectiveMovement?.yMovementFactor ?? 1,
@@ -1883,6 +1887,9 @@ export class Game {
 
     // Update Y-axis movement factor for the new stage
     this.characterController.setPerspective(result.stage.perspectiveScale);
+    this.characterController.setMoveSpeed(
+      result.stage.walkSpeed ?? PLAYER_WALK_SPEED,
+    );
     this.npcManager.setWalkSettings(
       result.stage.perspectiveScale,
       result.stage.perspectiveMovement?.yMovementFactor ?? 1,

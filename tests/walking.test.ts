@@ -4,8 +4,11 @@ import {
   facingFor,
   legSeconds,
   MIN_SPEED_FACTOR,
+  PLAYER_WALK_SPEED,
   speedFactorAt,
+  walkFrameMs,
 } from "../src/navigation/walking.ts";
+import { createOverworldStage } from "../src/stages/overworldStage.ts";
 
 test("with no perspective, facing follows the larger screen distance", () => {
   assert.equal(facingFor(100, 60, 1), "right");
@@ -56,4 +59,12 @@ test("a stage with a constant size, or none, walks at full speed", () => {
   const shop = { minY: 613, maxY: 772, minScale: 1.8, maxScale: 1.8 };
   assert.equal(speedFactorAt(shop, 650), 1);
   assert.equal(speedFactorAt(undefined, 650), 1);
+});
+
+test("the player walks faster in scenes than on the overworld", () => {
+  assert.equal(PLAYER_WALK_SPEED, 270);
+  assert.equal(createOverworldStage().walkSpeed, 90);
+  // The walk cycle keeps pace: faster speed, shorter frames.
+  assert.equal(walkFrameMs(180), 250);
+  assert.ok(walkFrameMs(270) < 250 && walkFrameMs(90) > 250);
 });

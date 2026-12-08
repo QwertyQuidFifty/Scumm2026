@@ -15,6 +15,17 @@
 
 export type Facing = "up" | "down" | "left" | "right";
 
+/** The player's walking speed, in px per second, unless a stage sets one. */
+export const PLAYER_WALK_SPEED = 270;
+
+/**
+ * How long each walk frame shows at a speed: 250ms at the old 180 px/s,
+ * shorter when faster, so the legs keep up with the ground covered.
+ */
+export function walkFrameMs(speed: number): number {
+  return Math.round((250 * 180) / speed);
+}
+
 /**
  * Which way to face for a leg of (dx, dy) screen pixels, when vertical
  * movement runs at `yFactor` of the horizontal speed. Ties face sideways.
