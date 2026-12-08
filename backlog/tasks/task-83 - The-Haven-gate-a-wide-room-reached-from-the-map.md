@@ -42,3 +42,5 @@ Added the Haven gate: a 1024x192 art-pixel (4096-unit, four-screen: the wall wal
 - backlog/docs/story.md: The Haven gate section.
 
 People (the newbie guard, the crowd) and the delivery are tasks 107 and 108.
+
+Repaint (after Done): the code-drawn art was repainted by an image generator (tools/havenGate/source/haven-gate-generated.png) and put on the pixel grid by tools/havenGate/dither_generated.py (npm run haven-gate:dither) at 563x192 art pixels, a little over two screens; its long wall walk keeps the graffiti and the rest out of sight of the gate. The layout was re-measured from it, people were scaled down to suit the painting (scale 1 to 1.25), and a suitcase is painted in beside the waiting woman. The code-drawn art now only writes references to exports/ (npm run haven-gate:code).

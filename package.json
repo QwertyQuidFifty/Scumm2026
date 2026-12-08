@@ -12,7 +12,8 @@
     "overworld:dither": "python tools/overworld/dither_generated.py",
     "bar:code": "node --experimental-strip-types --no-warnings tools/generate-bar.ts",
     "overworld": "node --experimental-strip-types --no-warnings tools/generate-overworld.ts",
-    "haven-gate": "node --experimental-strip-types --no-warnings tools/generate-haven-gate.ts",
+    "haven-gate:dither": "python tools/havenGate/dither_generated.py",
+    "haven-gate:code": "node --experimental-strip-types --no-warnings tools/generate-haven-gate.ts",
     "vr-restroom": "node --experimental-strip-types --no-warnings tools/generate-vr-restroom.ts",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\""
   },

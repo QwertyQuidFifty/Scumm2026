@@ -1,14 +1,15 @@
 /**
- * The Haven gate: an outdoor scene four screens wide that scrolls with
- * the player. Reached from the Haven gate on the map; the road off the
- * left edge leads back to it.
+ * The Haven gate: an outdoor scene a little over two screens wide that
+ * scrolls with the player. Reached from the Haven gate on the map; the road
+ * off the left edge leads back to it.
  *
  * Left, the official gate where everyone waits; then a long walk along
  * the Haven wall; then, at the far end, the shabby side gate where things
  * really get in and out.
  *
  * Click areas come from the shared layout, so they match the background
- * (public/assets/haven-gate.png, drawn by tools/havenGate/havenGateArt.ts).
+ * (public/assets/haven-gate.png, a repainted image put on the game's pixel
+ * grid by tools/havenGate/dither_generated.py).
  */
 import type { Stage, StageTransition } from "../Stage";
 import type { InteractiveObjectData } from "../InteractiveObject";
@@ -32,18 +33,19 @@ export const HAVEN_GATE_STAGE_ID = "haven-gate";
 export const HAVEN_ROAD_OUT_ID = "haven-road-out";
 
 /** People stand on the ground in front of the wall's footing. */
-export const HAVEN_FLOOR_TOP = artRowBottom(HAVEN_FLOOR_Y + 4);
-export const HAVEN_FLOOR_BOTTOM = 792;
+export const HAVEN_FLOOR_TOP = artRowBottom(HAVEN_FLOOR_Y + 1);
+/** Below this the painting has rubble and a fence in the foreground. */
+export const HAVEN_FLOOR_BOTTOM = artRowBottom(173);
 
 /** Where you arrive from the map: by the signpost, facing the gate. */
-export const HAVEN_ARRIVAL = { x: 150, y: HAVEN_FLOOR_TOP + 40 };
+export const HAVEN_ARRIVAL = { x: 240, y: HAVEN_FLOOR_TOP + 60 };
 
 const L = HAVEN_LAYOUT;
 
 /** In front of the Intake booth, facing out. */
-export const NEWBIE_AT = { x: 1212, y: HAVEN_FLOOR_TOP + 24 };
+export const NEWBIE_AT = { x: 462, y: HAVEN_FLOOR_TOP + 14 };
 /** Where the woman with the suitcase waits (it's painted beside her). */
-export const TRAVELLER_AT = { x: 1420, y: HAVEN_FLOOR_TOP + 56 };
+export const TRAVELLER_AT = { x: 650, y: HAVEN_FLOOR_TOP + 82 };
 
 /** The people at the official gate: the newbie, the guards, the waiting. */
 export const HAVEN_GATE_NPCS: NPCData[] = [
@@ -62,13 +64,13 @@ export const HAVEN_GATE_NPCS: NPCData[] = [
     defaultAction: "talk",
     spriteType: "havenNewbie",
     facingDirection: "down",
-    interactionPoint: { x: NEWBIE_AT.x - 110, y: NEWBIE_AT.y + 12 },
+    interactionPoint: { x: NEWBIE_AT.x - 64, y: NEWBIE_AT.y + 22 },
   },
-  ...[470, 860].map(
+  ...[118, 346].map(
     (x, i): NPCData => ({
       id: `haven-gate-guard-${i + 1}`,
       name: "gate guard",
-      position: { x, y: HAVEN_FLOOR_TOP + 12 },
+      position: { x, y: HAVEN_FLOOR_TOP + 8 },
       description:
         "Haven armour, white and blank. They haven't moved since I got here.",
       dialogues: [
@@ -89,7 +91,7 @@ export const HAVEN_GATE_NPCS: NPCData[] = [
   {
     id: "haven-lifer",
     name: "old man in a blanket",
-    position: { x: 1010, y: HAVEN_FLOOR_TOP + 70 },
+    position: { x: 560, y: HAVEN_FLOOR_TOP + 50 },
     description:
       "An old man in a blanket, holding a ticket so faded you can't read the number.",
     dialogues: [
@@ -105,7 +107,7 @@ export const HAVEN_GATE_NPCS: NPCData[] = [
     defaultAction: "talk",
     spriteType: "lifer",
     facingDirection: "right",
-    interactionPoint: { x: 1010 - 100, y: HAVEN_FLOOR_TOP + 70 },
+    interactionPoint: { x: 560 + 64, y: HAVEN_FLOOR_TOP + 50 },
   },
   {
     id: "haven-traveller",
@@ -123,12 +125,12 @@ export const HAVEN_GATE_NPCS: NPCData[] = [
     defaultAction: "talk",
     spriteType: "traveller",
     facingDirection: "left",
-    interactionPoint: { x: TRAVELLER_AT.x - 110, y: TRAVELLER_AT.y },
+    interactionPoint: { x: TRAVELLER_AT.x - 64, y: TRAVELLER_AT.y + 8 },
   },
   {
     id: "haven-trader",
     name: "truck driver",
-    position: { x: 410, y: HAVEN_FLOOR_TOP + 90 },
+    position: { x: 60, y: HAVEN_FLOOR_TOP + 44 },
     description:
       "The supply truck's driver, holding up a glowing permit like it might start working.",
     dialogues: [
@@ -145,7 +147,7 @@ export const HAVEN_GATE_NPCS: NPCData[] = [
     defaultAction: "talk",
     spriteType: "trader",
     facingDirection: "right",
-    interactionPoint: { x: 410 + 100, y: HAVEN_FLOOR_TOP + 90 },
+    interactionPoint: { x: 60 + 60, y: HAVEN_FLOOR_TOP + 50 },
   },
 ];
 
@@ -196,7 +198,12 @@ const THINGS: [string, string, ArtRect, string][] = [
   ["haven-booth", "intake booth", L.booth, "The intake booth"],
   ["haven-towers", "towers", L.towers, "The Haven's towers"],
   ["haven-poster-left", "poster", L.posterLeft, "OPT IN. BE SAFE."],
-  ["haven-searchlight", "searchlight", L.searchlight, "A searchlight"],
+  [
+    "haven-searchlight",
+    "watchtower",
+    L.searchlight,
+    "A watchtower with searchlights",
+  ],
   ["haven-graffiti", "graffiti", L.graffiti, "OPT OUT, half scrubbed off"],
   ["haven-poster-right", "poster", L.posterRight, "WE CARE. OPT IN."],
   ["haven-puddle", "puddle", L.puddle, "A puddle"],
@@ -209,18 +216,23 @@ const THINGS: [string, string, ArtRect, string][] = [
 ];
 
 export function createHavenGateStage(): Stage {
-  const width = HAVEN_W * HAVEN_PIXEL; // 4096: four screens
+  const width = HAVEN_W * HAVEN_PIXEL; // 2252: a little over two screens
   return {
     id: HAVEN_GATE_STAGE_ID,
     name: "The Haven Gate",
     backgroundAssetKey: "haven-gate",
     backgroundWidth: width,
     backgroundHeight: HAVEN_H * HAVEN_PIXEL,
+    // The fence and rubble in the bottom corners are in the foreground.
     walkableArea: [
       { x: 16, y: HAVEN_FLOOR_TOP },
       { x: width - 16, y: HAVEN_FLOOR_TOP },
-      { x: width - 16, y: HAVEN_FLOOR_BOTTOM },
-      { x: 16, y: HAVEN_FLOOR_BOTTOM },
+      { x: width - 16, y: 660 },
+      { x: width - 100, y: 690 },
+      { x: width - 100, y: HAVEN_FLOOR_BOTTOM },
+      { x: 140, y: HAVEN_FLOOR_BOTTOM },
+      { x: 140, y: 650 },
+      { x: 16, y: 620 },
     ],
     objects: [
       artObject(
@@ -237,20 +249,21 @@ export function createHavenGateStage(): Stage {
     npcs: HAVEN_GATE_NPCS,
     characterStartPosition: HAVEN_ARRIVAL,
     interactionPoints: new Map([
-      [HAVEN_ROAD_OUT_ID, { x: 40, y: HAVEN_ARRIVAL.y }],
+      [HAVEN_ROAD_OUT_ID, { x: 30, y: HAVEN_FLOOR_TOP + 20 }],
       ...THINGS.map(
         ([id, , rect]) =>
           [id, infront(rect)] as [string, { x: number; y: number }],
       ),
       // The puddle is on the ground: stand just above it.
-      ["haven-puddle", { x: 476 * HAVEN_PIXEL, y: HAVEN_FLOOR_TOP + 4 }],
+      ["haven-puddle", { x: 356 * HAVEN_PIXEL, y: HAVEN_FLOOR_TOP + 44 }],
     ]),
     perspectiveScale: {
       // Side-on, like the bar: a little smaller at the back.
       minY: HAVEN_FLOOR_TOP,
       maxY: HAVEN_FLOOR_BOTTOM,
-      minScale: 232 / 144,
-      maxScale: 262 / 144,
+      // The painting's people are small: about turnstile height.
+      minScale: 1,
+      maxScale: 1.25,
     },
     perspectiveMovement: { yMovementFactor: 0.6 },
   };
@@ -309,7 +322,7 @@ export const HAVEN_GATE_RESPONSES: Record<
     get: "It's glued on with something industrial. They really want it to stay up.",
   },
   "haven-searchlight": {
-    look: "A searchlight, sweeping the sky. For what? Nothing out here flies, unless you count the litter.",
+    look: "A watchtower behind the wall, sweeping searchlights across the sky. For what? Nothing out here flies, unless you count the litter.",
   },
   "haven-graffiti": {
     look: "OPT OUT, sprayed in red and half scrubbed off. Somebody out here has opinions. Somebody in there has a scrubbing brush.",

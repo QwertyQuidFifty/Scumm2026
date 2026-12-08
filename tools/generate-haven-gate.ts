@@ -1,20 +1,20 @@
 /**
- * Draws the Haven gate to public/assets/haven-gate.png, at the art size
- * (1024 x 192); the game draws it 4x with crisp pixels. Also writes a
- * 4x copy to exports/haven-gate/ as a reference for an image-generator
- * repaint. Run with: npm run haven-gate
+ * Writes the code-drawn Haven gate (the first version, before the repaint)
+ * to exports/haven-gate/ at 4x, whole and one screen per crop, as the
+ * reference for an image-generator repaint. Run with: npm run haven-gate:code
+ *
+ * The game's haven-gate.png comes from the repaint:
+ * npm run haven-gate:dither
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { HAVEN_H, HAVEN_W } from "../src/stages/havenGateLayout.ts";
-import { renderHavenGate } from "./havenGate/havenGateArt.ts";
+import {
+  CODE_H as HAVEN_H,
+  CODE_W as HAVEN_W,
+  renderHavenGate,
+} from "./havenGate/havenGateArt.ts";
 import { encodePng } from "./png.ts";
 
 const pixels = renderHavenGate();
-const png = encodePng(HAVEN_W, HAVEN_H, pixels);
-writeFileSync("public/assets/haven-gate.png", png);
-console.log(
-  `Wrote public/assets/haven-gate.png (${HAVEN_W}x${HAVEN_H}, ${png.length} bytes)`,
-);
 
 // A big, crisp copy (nearest neighbour) to hand to an image generator.
 const S = 4;

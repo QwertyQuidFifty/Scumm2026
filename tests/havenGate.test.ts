@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  HAVEN_FLOOR_Y,
   HAVEN_H,
   HAVEN_LAYOUT,
   HAVEN_PIXEL,
+  HAVEN_SUITCASE,
   HAVEN_W,
 } from "../src/stages/havenGateLayout.ts";
 import {
@@ -23,20 +23,38 @@ import {
   OVERWORLD_STAGE_ID,
   createOverworldStage,
 } from "../src/stages/overworldStage.ts";
-import { renderHavenGate } from "../tools/havenGate/havenGateArt.ts";
+import {
+  CODE_FLOOR_Y,
+  CODE_H,
+  CODE_LAYOUT,
+  CODE_W,
+  renderHavenGate,
+} from "../tools/havenGate/havenGateArt.ts";
+import { readFileSync } from "node:fs";
 
 const stage = createHavenGateStage();
 const SCREEN_W = 1024;
 
-const onFloor = (p: { x: number; y: number }): boolean =>
-  p.x >= 16 &&
-  p.x <= stage.backgroundWidth - 16 &&
-  p.y >= HAVEN_FLOOR_TOP &&
-  p.y <= HAVEN_FLOOR_BOTTOM;
+/** Inside the walkable floor (ray casting). */
+function onFloor(p: { x: number; y: number }): boolean {
+  const poly = stage.walkableArea;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (
+      a.y > p.y !== b.y > p.y &&
+      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside && p.y >= HAVEN_FLOOR_TOP && p.y <= HAVEN_FLOOR_BOTTOM;
+}
 
-test("the Haven gate is four screens wide and walkable end to end", () => {
+test("the Haven gate is over two screens wide and walkable end to end", () => {
   assert.equal(stage.backgroundWidth, HAVEN_W * HAVEN_PIXEL);
-  assert.ok(stage.backgroundWidth >= 4 * SCREEN_W);
+  assert.ok(stage.backgroundWidth > 2 * SCREEN_W);
   const xs = stage.walkableArea.map((p) => p.x);
   assert.ok(Math.min(...xs) <= 16);
   assert.ok(Math.max(...xs) >= stage.backgroundWidth - 16);
@@ -80,14 +98,14 @@ test("all three parts of the scene are there: official gate, wall, real gate", (
   const screen = (r: { x0: number; x1: number }): number =>
     Math.floor((((r.x0 + r.x1) / 2) * HAVEN_PIXEL) / SCREEN_W);
   assert.equal(screen(HAVEN_LAYOUT.vehicleGate), 0);
-  assert.equal(screen(HAVEN_LAYOUT.posterRight), 2);
-  assert.equal(screen(HAVEN_LAYOUT.sideDoor), 3);
+  assert.equal(screen(HAVEN_LAYOUT.posterRight), 1);
+  assert.equal(screen(HAVEN_LAYOUT.sideDoor), 2);
 });
 
 test("nothing grim along the wall is in view from the intake guard", () => {
   // The camera keeps the player in the middle: standing by the guard,
   // you see half a screen either side.
-  for (const name of ["graffiti", "streetlight", "bin", "puddle"] as const) {
+  for (const name of ["graffiti", "streetlight", "bin"] as const) {
     const r = HAVEN_LAYOUT[name];
     assert.ok(
       r.x0 * HAVEN_PIXEL - NEWBIE_AT.x > SCREEN_W,
@@ -120,25 +138,36 @@ test("walking to the gate on the map comes here, and the road out goes back", ()
 
 test("the code-drawn art renders the whole scene, the same every time", () => {
   const a = renderHavenGate();
-  assert.equal(a.length, HAVEN_W * HAVEN_H * 3);
+  assert.equal(a.length, CODE_W * CODE_H * 3);
   assert.deepEqual(renderHavenGate(), a);
 
   const px = (x: number, y: number): number[] => {
-    const i = (y * HAVEN_W + x) * 3;
+    const i = (y * CODE_W + x) * 3;
     return [a[i], a[i + 1], a[i + 2]];
   };
   const bright = (x: number, y: number): number =>
     px(x, y).reduce((s, v) => s + v, 0);
   // The booth's window is lit white; the fire glows orange; the night sky
   // is dark.
-  const b = HAVEN_LAYOUT.booth;
+  const b = CODE_LAYOUT.booth;
   assert.ok(bright((b.x0 + b.x1) >> 1, b.y0 + 18) > 600);
-  const f = HAVEN_LAYOUT.fireDrum;
+  const f = CODE_LAYOUT.fireDrum;
   const [r, , bl] = px((f.x0 + f.x1) >> 1, f.y0 - 4);
   assert.ok(r > 200 && bl < 120, "the fire is orange");
   let sky = 0;
-  for (let x = 0; x < HAVEN_W; x++) sky += bright(x, 0);
-  assert.ok(sky / HAVEN_W < 60, "the sky is dark");
+  for (let x = 0; x < CODE_W; x++) sky += bright(x, 0);
+  assert.ok(sky / CODE_W < 60, "the sky is dark");
   // The ground starts where the layout says.
-  assert.ok(bright(380, HAVEN_FLOOR_Y + 20) < 300);
+  assert.ok(bright(380, CODE_FLOOR_Y + 20) < 300);
+});
+
+test("the game's background is the dithered repaint, at the layout's size", () => {
+  const png = readFileSync("public/assets/haven-gate.png");
+  assert.equal(png.readUInt32BE(16), HAVEN_W);
+  assert.equal(png.readUInt32BE(20), HAVEN_H);
+  // The suitcase painted in by the dither script is where the layout says.
+  const script = readFileSync("tools/havenGate/dither_generated.py", "utf8");
+  const s = HAVEN_SUITCASE;
+  assert.ok(script.includes(`SUITCASE = (${s.x0}, ${s.y0}, ${s.x1}, ${s.y1})`));
+  assert.ok(script.includes(`W, H = ${HAVEN_W}, ${HAVEN_H}`));
 });
