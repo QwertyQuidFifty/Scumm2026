@@ -1,4 +1,4 @@
-import { Sprite } from "pixi.js";
+import { Sprite, type Texture } from "pixi.js";
 import { Position } from "./types";
 import { CharacterSprites, Direction } from "./SpriteGenerator";
 import { InteractiveObject } from "./InteractiveObject";
@@ -488,6 +488,25 @@ export class CharacterController {
   setMoveSpeed(speed: number): void {
     this.moveSpeed = speed;
     this.animationState.frameDuration = walkFrameMs(speed);
+  }
+
+  /** Swap the character's sprite set (e.g. new gear), keeping the pose. */
+  setSprites(sprites: CharacterSprites): void {
+    const old = this.sprites;
+    this.sprites = sprites;
+    // Show the same frame from the new set.
+    for (const direction of Object.keys(old) as (keyof CharacterSprites)[]) {
+      const frames = old[direction] as unknown as Record<string, unknown>;
+      for (const [name, texture] of Object.entries(frames)) {
+        if (texture === this.sprite.texture) {
+          const next = (
+            sprites[direction] as unknown as Record<string, Texture>
+          )[name];
+          if (next) this.sprite.texture = next;
+          return;
+        }
+      }
+    }
   }
 
   setYMovementFactor(factor: number): void {
