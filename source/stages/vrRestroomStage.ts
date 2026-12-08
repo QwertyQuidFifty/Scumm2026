@@ -124,6 +124,7 @@ export function createVrRestroomStage(): Stage {
     name: "The LooV",
     lightBackground: true,
     looVScreens: true,
+    avatarSkin: true,
     backgroundAssetKey: "vr-restroom",
     backgroundWidth: VR_W * VR_PIXEL,
     backgroundHeight: VR_H * VR_PIXEL,
@@ -235,7 +236,7 @@ export const VR_RESPONSES: Record<
     get: "It's floating out of reach. On purpose, I bet.",
   },
   [VR_OBJECTS.mirror]: {
-    look: "My avatar looks exactly like me, when the mirror isn't showing ads. They didn't even give me better hair.",
+    look: "The free default skin. A tracksuit nobody would buy, when the mirror isn't showing ads. They didn't even give me better hair.",
     use: "I wave. My reflection waves back, half a second late. Lag.",
   },
   [VR_OBJECTS.sinks]: {
