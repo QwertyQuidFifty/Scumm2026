@@ -42,6 +42,8 @@ export interface Stage {
   routes?: Position[][];
   /** A map: its painted lights twinkle and haze drifts over it. */
   mapAmbience?: boolean;
+  /** The player's walking speed here, px per second (default PLAYER_WALK_SPEED). */
+  walkSpeed?: number;
   /** The LooV's banner ticker and mirror ads, drawn over the background. */
   looVScreens?: boolean;
   /**

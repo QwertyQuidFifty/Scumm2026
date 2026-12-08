@@ -10,7 +10,9 @@ import { RouteNetwork } from "./navigation/routes";
 import {
   facingFor,
   legSeconds,
+  PLAYER_WALK_SPEED,
   speedFactorAt,
+  walkFrameMs,
   type PerspectiveRange,
 } from "./navigation/walking";
 
@@ -39,7 +41,7 @@ export class CharacterController {
   private sprites: CharacterSprites;
   private movementState: MovementState;
   private animationState: AnimationState;
-  private moveSpeed: number = 180; // pixels per second (increased 50% from 120 for better feel)
+  private moveSpeed: number = PLAYER_WALK_SPEED; // pixels per second
   private walkableArea?: Position[]; // The street polygon
   private obstacles: Position[][] = []; // Footprints of props that block walking
   private navMesh?: NavMesh; // Rebuilt lazily when the area or obstacles change
@@ -92,7 +94,7 @@ export class CharacterController {
     this.animationState = {
       currentFrame: "idle",
       frameStartTime: 0,
-      frameDuration: 250, // 250ms per frame for smooth 4-frame animation
+      frameDuration: walkFrameMs(PLAYER_WALK_SPEED),
       isWalking: false,
       currentDirection: "down",
     };
@@ -480,6 +482,12 @@ export class CharacterController {
   /** The stage's perspective range; walking speed follows it. */
   setPerspective(range: PerspectiveRange | undefined): void {
     this.perspective = range;
+  }
+
+  /** The stage's walking speed, px per second; the walk cycle keeps pace. */
+  setMoveSpeed(speed: number): void {
+    this.moveSpeed = speed;
+    this.animationState.frameDuration = walkFrameMs(speed);
   }
 
   setYMovementFactor(factor: number): void {

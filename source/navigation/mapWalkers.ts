@@ -14,7 +14,7 @@ import { RouteNetwork } from "./routes.ts";
 import { facingFor, type Facing } from "./walking.ts";
 
 export const MAP_WALKER_COUNT = 6;
-/** Walking speed in world units per second (the player does 180). */
+/** Walking speed in world units per second (the player does 90 on the map). */
 export const SPEED_RANGE: [number, number] = [20, 32];
 /** How long they stop at a spot along the way, ms. */
 export const PAUSE_MS: [number, number] = [1_500, 6_000];

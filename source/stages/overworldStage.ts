@@ -154,6 +154,8 @@ export function createOverworldStage(): Stage {
       maxScale: MAP_SCALE,
     },
     perspectiveMovement: { yMovementFactor: 1 },
+    // The figure is tiny up here: a slower walk reads as covering ground.
+    walkSpeed: 90,
   };
 }
 
