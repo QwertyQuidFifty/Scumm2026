@@ -97,6 +97,14 @@ import {
   MAYA_ID,
   takePill,
 } from "./scenes/gnats";
+import {
+  MEDS_LEFT_FLAG,
+  MEDS_WORN_OFF_LINE,
+  MedsClock,
+  druggedLook,
+  medsLeftOnLoad,
+  multiply,
+} from "./scenes/medsEffect";
 import { MAYA_DRONE_NODES, MAYA_DRONE_TOPICS } from "./dialogues/mayaDrone";
 import { PassersByLayer } from "./PassersByLayer";
 import { MapWalkersLayer } from "./MapWalkersLayer";
@@ -200,6 +208,11 @@ export class Game {
   /** People walking along the street. */
   private passersBy?: PassersByLayer;
   private mapWalkers?: MapWalkersLayer;
+  /** The drowsy meds working on him (see scenes/medsEffect.ts). */
+  private readonly medsClock = new MedsClock();
+  private lastMedsTime = performance.now();
+  /** His double-vision ghost while drugged. */
+  private medsEcho?: Sprite;
   /** A map's place names at the pointer. */
   private cursorLabel?: CursorLabel;
   private mapWalkerLooks?: Map<string, CharacterSprites>;
@@ -2806,6 +2819,7 @@ export class Game {
     }
 
     this.applyLighting();
+    this.updateMeds(currentTime);
 
     // Update depth sorting if needed
     if (this.depthManager) {
@@ -3155,8 +3169,81 @@ export class Game {
       this.dialogueManager.getFlag(key),
     );
     this.dialogueManager.setFlag(GNAT_FLAGS.drowsy, drowsy);
+    if (line === GNAT_LINES.pill) this.medsClock.start(); // a fresh dose
     this.showPlayerSpeech(line);
     this.autosaveDue = true;
+  }
+
+  /**
+   * Run the meds' clock (only in free play), end it if a gnat drank the
+   * dose, wear off with a line, and show how drugged he is.
+   */
+  private updateMeds(now: number): void {
+    // Real time, even at a low frame rate; only a long stall is skipped.
+    const dt = Math.min(1000, Math.max(0, now - this.lastMedsTime));
+    this.lastMedsTime = now;
+    const drowsy = this.dialogueManager.getFlag(GNAT_FLAGS.drowsy) === true;
+    if (this.medsClock.active && !drowsy) this.medsClock.stop();
+    const freePlay =
+      this.playing &&
+      !this.cutscene &&
+      !this.dialogueManager.isDialogueActive() &&
+      !this.saveMenu?.isOpen();
+    if (freePlay && this.medsClock.tick(dt)) {
+      this.dialogueManager.setFlag(GNAT_FLAGS.drowsy, false);
+      this.showPlayerSpeech(MEDS_WORN_OFF_LINE);
+      this.autosaveDue = true;
+    }
+    this.showDrugged(now);
+  }
+
+  /**
+   * Sway and nod by shifting where he is drawn (his real position stays
+   * put), tint him, and draw his double-vision ghost beside him.
+   */
+  private showDrugged(now: number): void {
+    const sprite = this.characterSprite;
+    if (!sprite) return;
+    const look = druggedLook(now, this.medsClock.strength());
+    sprite.pivot.set(-Math.round(look.swayX), -Math.round(look.nodY));
+    sprite.tint = multiply(sprite.tint as number, look.tint);
+
+    if (look.echoAlpha <= 0) {
+      if (this.medsEcho) this.medsEcho.visible = false;
+      return;
+    }
+    if (!this.medsEcho) {
+      this.medsEcho = new Sprite(sprite.texture);
+      this.medsEcho.eventMode = "none";
+      this.depthManager?.registerSprite(
+        "character-echo",
+        this.medsEcho,
+        sprite.y + 0.5,
+        "character",
+      );
+    }
+    const echo = this.medsEcho;
+    echo.visible = sprite.visible;
+    echo.texture = sprite.texture;
+    echo.anchor.copyFrom(sprite.anchor);
+    echo.scale.copyFrom(sprite.scale);
+    echo.pivot.copyFrom(sprite.pivot);
+    echo.x = sprite.x + Math.round(look.echoX * sprite.scale.x);
+    echo.y = sprite.y;
+    echo.alpha = look.echoAlpha * sprite.alpha;
+    echo.tint = sprite.tint;
+    // Just in front of him: a see-through double.
+    this.depthManager?.updateSpritePosition("character-echo", sprite.y + 0.5);
+  }
+
+  /** The flags, with how long the meds have left if they're working. */
+  private flagsToSave(): SavedGame["flags"] {
+    const flags = { ...this.dialogueManager.getAllFlags() };
+    delete flags[MEDS_LEFT_FLAG];
+    if (this.medsClock.active) {
+      flags[MEDS_LEFT_FLAG] = Math.round(this.medsClock.remainingMs);
+    }
+    return flags;
   }
 
   private isOnPlayer({ x, y }: Position): boolean {
@@ -3411,7 +3498,7 @@ export class Game {
       place: stage.name,
       position: controller.getCurrentPosition(),
       facing: controller.getDirection(),
-      flags: this.dialogueManager.getAllFlags(),
+      flags: this.flagsToSave(),
       items: this.inventorySystem!.getAllItems().map((item) => item.id),
       removedObjects: this.stageManager.getAllRemovedObjects(),
       overlays: this.stageManager.getStageOverlayManager().getVisibility(),
@@ -3427,6 +3514,12 @@ export class Game {
     this.cancelPlayerActions();
     this.speechBubble?.hideSpeech();
     this.dialogueManager.replaceFlags(save.flags);
+    this.medsClock.resume(
+      medsLeftOnLoad(
+        save.flags[GNAT_FLAGS.drowsy] === true,
+        save.flags[MEDS_LEFT_FLAG],
+      ),
+    );
     this.stageManager.replaceRemovedObjects(save.removedObjects);
     this.inventorySystem!.setItems(
       save.items

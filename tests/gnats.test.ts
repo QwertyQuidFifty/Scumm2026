@@ -30,6 +30,11 @@ import {
   MAYA_DRONE_SCENE,
   TEST_SPOTS,
   takePill,
+  ASLEEP_POSE,
+  DOZE_MS,
+  dozeFlight,
+  LANDING,
+  STING_MS,
 } from "../src/scenes/gnats.ts";
 import { buildDroneArt, buildGnatArt } from "../src/sprites/gnatArt.ts";
 import { checkDialogueTree } from "./helpers/treeChecks.ts";
@@ -177,4 +182,23 @@ test("Maya switches moth mode off, then they both try the drone on the swarm", a
   // Skipped, nobody goes anywhere and nothing flies.
   const skipped = await play(MAYA_DRONE_SCENE, [GNAT_ITEM_ID], true);
   assert.deepEqual([skipped.walks, skipped.effects], [[], []]);
+});
+
+test("gnats: a dozy gnat spirals down from his neck and lands just as it sleeps", () => {
+  const neck = { x: 420, y: 580 };
+  const start = dozeFlight(STING_MS + 400, neck);
+  assert.deepEqual(start, { x: neck.x, y: neck.y, rotation: 0 });
+  const end = dozeFlight(DOZE_MS, neck);
+  assert.ok(Math.abs(end.x - ASLEEP_POSE.x) < 1e-9);
+  assert.ok(Math.abs(end.y - ASLEEP_POSE.y) < 1e-9);
+  assert.ok(Math.abs(end.rotation - ASLEEP_POSE.rotation) < 1e-9);
+  // Smooth all the way: no jumps from one frame to the next.
+  let prev = start;
+  for (let t = STING_MS + 400; t <= DOZE_MS; t += 16) {
+    const p = dozeFlight(t, neck);
+    assert.ok(Math.hypot(p.x - prev.x, p.y - prev.y) < 12, `jump at ${t} ms`);
+    prev = p;
+  }
+  // On the ground, by the spot where it can be picked up.
+  assert.ok(Math.abs(ASLEEP_POSE.y - LANDING.y) <= 4);
 });
