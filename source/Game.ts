@@ -74,7 +74,12 @@ import {
 import { Camera } from "./navigation/camera";
 import { PLAYER_WALK_SPEED } from "./navigation/walking";
 import { gearKey, NO_GEAR } from "./sprites/playerGear";
-import { MECH_STORE_STAGE_ID, k7GreetingScene } from "./scenes/k7Greeting";
+import {
+  GEAR_FITTED_FLAG,
+  MECH_STORE_STAGE_ID,
+  k7FitScene,
+  k7GreetingScene,
+} from "./scenes/k7Greeting";
 import {
   debugCommandFor,
   systemCommandFor,
@@ -1786,7 +1791,20 @@ export class Game {
       respirator: has(RESPIRATOR_ITEM_ID),
       drone: has(DRONE_ITEM_ID),
     });
-    if (scene) void this.playCutscene(scene);
+    void this.playThenFit(scene);
+  }
+
+  /**
+   * Play a scene (if any), then, if that completed the voucher, K-7 fits
+   * the respirator and drone on him.
+   */
+  private async playThenFit(scene?: CutsceneScript): Promise<void> {
+    if (scene) await this.playCutscene(scene);
+    const fit = k7FitScene(
+      this.voucherRedeemed(),
+      this.dialogueManager.getFlag(GEAR_FITTED_FLAG) === true,
+    );
+    if (fit) await this.playCutscene(fit);
   }
 
   /**
@@ -2269,7 +2287,7 @@ export class Game {
     this.characterController?.playReach("reach");
     const scene = this.giveScenes[`${npc.getId()}:${item.id}`];
     if (scene) {
-      void this.playCutscene(scene());
+      void this.playThenFit(scene());
       return;
     }
     const reaction = giveReaction(npc.getId(), npc.getName(), item.id);
@@ -3254,16 +3272,13 @@ export class Game {
     return false;
   }
 
-  /** He takes a pill. (The bottle never runs out.) */
-  /** Dress the player in the cybernetics he's carrying. */
+  /** Dress the player in the cybernetics K-7 has fitted. */
   private updatePlayerGear(): void {
-    const inventory = this.inventorySystem;
     const controller = this.characterController;
-    if (!inventory || !controller) return;
-    const gear = {
-      respirator: inventory.hasItem(RESPIRATOR_ITEM_ID),
-      drone: inventory.hasItem(DRONE_ITEM_ID),
-    };
+    if (!controller) return;
+    // He wears them once K-7 has fitted them (the voucher complete).
+    const fitted = this.dialogueManager.getFlag(GEAR_FITTED_FLAG) === true;
+    const gear = { respirator: fitted, drone: fitted };
     const key = gearKey(gear);
     if (key === this.playerGearKey) return;
     this.playerGearKey = key;
@@ -3275,6 +3290,7 @@ export class Game {
     controller.setSprites(this.characterSprites);
   }
 
+  /** He takes a pill. (The bottle never runs out.) */
   private takeMeds(): void {
     this.cancelPlayerActions();
     const { line, drowsy } = takePill((key) =>

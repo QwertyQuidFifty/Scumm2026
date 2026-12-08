@@ -83,3 +83,48 @@ export function k7GreetingScene(
     },
   };
 }
+
+/** Set once K-7 has fitted the respirator and drone on the player. */
+export const GEAR_FITTED_FLAG = "gear_fitted";
+
+export const K7_FIT_LINES = {
+  complete: "Voucher complete. Fitting items. Hold still.",
+  again: "Again?",
+  respirator: "Respirator: neck mount. The mouthpiece is sold separately.",
+  sits: "So it just... sits there?",
+  filters: "It filters what it can. Drone: front pocket. It knows the way.",
+  warm: "It's warm. It's purring.",
+  done: "Fitting complete. You are now basic. Congratulations.",
+} as const;
+
+/**
+ * K-7 fits the respirator and drone once all three spots on the voucher
+ * are punched, or undefined when that isn't due (not complete yet, or
+ * already fitted).
+ */
+export function k7FitScene(
+  redeemed: readonly VoucherPerk[],
+  fitted: boolean,
+): CutsceneScript | undefined {
+  const complete = (["chip", "respirator", "drone"] as const).every((p) =>
+    redeemed.includes(p),
+  );
+  if (!complete || fitted) return undefined;
+  const L = K7_FIT_LINES;
+  return {
+    name: "k7-fit",
+    async play(cut) {
+      await cut.npcSay(K7, L.complete);
+      await cut.say(L.again);
+      await cut.npcSay(K7, L.respirator);
+      cut.setFlag(GEAR_FITTED_FLAG, true); // on he goes
+      await cut.say(L.sits);
+      await cut.npcSay(K7, L.filters);
+      await cut.say(L.warm);
+      await cut.npcSay(K7, L.done);
+    },
+    end(host) {
+      host.setFlag(GEAR_FITTED_FLAG, true);
+    },
+  };
+}
