@@ -50,9 +50,30 @@ Once all three are redeemed, Jake has work. As far as every scanner in the Wilds
 
 ## The Haven gate
 
-Walking to the Haven gate on the map leads to a scene a little over two screens wide along the Haven's wall. At the left end is the official gate: a vast floodlit vehicle gate under THE HAVEN / OPT IN. STAY SAFE., turnstiles in a cage, an INTAKE booth and an armoured LICENSED supply truck queuing. Everyone waits; nothing moves. Then comes a long walk along the wall with only scenery: the Haven's towers lit all night above it, opt-in posters (WE CARE), cameras, a searchlight, OPT OUT half scrubbed off. At the far end, where the wall turns to old stained concrete under barbed wire, is the "real" gate, POST 7: a rusty iron door with a hatch open a crack, a bent red-and-white boom, tank traps, a fire in a drum, and a corrugated sentry hut with a samovar in the window. That's where things actually get in and out. The road off the left edge leads back to the map.
+Walking to the Haven gate on the map leads to a scene a little over two screens wide along the Haven's wall. At the left end is the official gate: a vast floodlit vehicle gate under THE HAVEN / OPT IN. STAY SAFE., turnstiles in a cage, an INTAKE booth and an armoured LICENSED supply truck queuing. Everyone waits; nothing moves. Then comes a long walk along the wall with only scenery: the Haven's towers lit all night above it, opt-in posters (WE CARE), cameras, a searchlight, OPT OUT half scrubbed off. At the far end, where the wall turns to old stained concrete under barbed wire, is the "real" gate, POST 7: a rusty iron door with a hatch open a crack, a bent red-and-white boom, tank traps, a fire in a drum, and a corrugated sentry hut with a samovar in the window. That's where things actually get in and out. A gap cut through the fence in the foreground, facing the intake booth, leads back to the map.
 
 At the official gate, two blank armoured guards flank the vehicle gate and the crowd waits: an old man in a blanket, processing since March; a woman with her whole life in a suitcase; and the supply truck's driver, whose permit expires every six hours in a nine-hour queue. The intake guard is four days into the job, in a uniform a size too big and a cap two sizes too big. He knows the handbook by heart and takes any smooth-skinned stranger for an applicant. That someone inside would order a delivery from outside baffles him: the Haven has everything, it's on the posters. He won't touch the parcel (unscanned, DO NOT SCAN, from OUTSIDE), but asked about another way in, he lets slip Post 7, the "decommissioned maintenance access" further along the wall, and then asks you to forget it.
+
+## Ideas to work out (not built yet)
+
+Story notes, still to be decided. Details marked TBC are open.
+
+### Maya moves on
+
+- Once the player has the parcels from Jake, Maya disappears from her spot on the street. She turns up later at one of the new locations (TBC).
+- A Noobish preacher takes her place on the street.
+
+### Who he really was
+
+- **What happened:** the protagonist was a famous cyberpunk hero, a real badass. Someone betrayed him (who and how: TBC), which got him compromised, and that led to the reboot.
+- **The nemesis:** someone else, the game's LeChuck, has taken his old cybernetics, his blood graft and the rest, and now lives as him.
+- **The news:** at some point the protagonist comes across news that his old identity has switched sides, or something like it. He's oblivious that it has anything to do with him.
+
+### Maya's theory, and proof
+
+- **Her theory:** when Maya turns up again, she says his amnesia is unusual. A reboot's invasive procedures usually leave only temporary memory loss, but his looks deliberately induced.
+- **The test:** in a later sequence she takes him out into the open and gets a gnat to sample his genuine cells, from somewhere the graft doesn't cover (deep skin, or similar: TBC).
+- **The reveal:** they escape and watch from a distance as one of the corporations or gangs (TBC) turns out in force to look for him. Both realise he has a significant past.
 
 ## Money
 
