@@ -23,13 +23,17 @@ import {
   HAVEN_W,
 } from "./havenGateLayout.ts";
 import { PLACE_SPOTS } from "./overworldLayout.ts";
-import { MAP_PLACES, OVERWORLD_STAGE_ID } from "./overworldStage.ts";
+import {
+  MAP_HAVEN_TO_GATE_ID,
+  MAP_PLACES,
+  OVERWORLD_STAGE_ID,
+} from "./overworldStage.ts";
 import { HAVEN_NEWBIE_ID } from "../dialogues/havenNewbie.ts";
 import type { NPCData } from "../NPC";
 
 export const HAVEN_GATE_STAGE_ID = "haven-gate";
 
-/** The road back to the map, off the left edge. */
+/** The way back to the map: the gap in the foreground fence. */
 export const HAVEN_ROAD_OUT_ID = "haven-road-out";
 
 /** People stand on the ground in front of the wall's footing. */
@@ -37,8 +41,14 @@ export const HAVEN_FLOOR_TOP = artRowBottom(HAVEN_FLOOR_Y + 1);
 /** Below this the painting has rubble and a fence in the foreground. */
 export const HAVEN_FLOOR_BOTTOM = artRowBottom(173);
 
-/** Where you arrive from the map: by the signpost, facing the gate. */
-export const HAVEN_ARRIVAL = { x: 240, y: HAVEN_FLOOR_TOP + 60 };
+/**
+ * How far across the screen (0..1) the brush walks before the view pans
+ * right: much nearer the edge than in other rooms.
+ */
+export const HAVEN_PAN_RIGHT_AT = 0.88;
+
+/** Where you arrive from the map: in the gap, facing the gate. */
+export const HAVEN_ARRIVAL = { x: 408, y: HAVEN_FLOOR_BOTTOM - 10 };
 
 const L = HAVEN_LAYOUT;
 
@@ -237,9 +247,9 @@ export function createHavenGateStage(): Stage {
     objects: [
       artObject(
         HAVEN_ROAD_OUT_ID,
-        "road to the Wilds",
+        "gap in the fence",
         L.roadOut,
-        "The road back out to the map",
+        "The way back out to the road",
         "walk",
       ),
       ...THINGS.map(([id, name, rect, description]) =>
@@ -249,7 +259,7 @@ export function createHavenGateStage(): Stage {
     npcs: HAVEN_GATE_NPCS,
     characterStartPosition: HAVEN_ARRIVAL,
     interactionPoints: new Map([
-      [HAVEN_ROAD_OUT_ID, { x: 30, y: HAVEN_FLOOR_TOP + 20 }],
+      [HAVEN_ROAD_OUT_ID, { x: 408, y: HAVEN_FLOOR_BOTTOM - 4 }],
       ...THINGS.map(
         ([id, , rect]) =>
           [id, infront(rect)] as [string, { x: number; y: number }],
@@ -266,6 +276,9 @@ export function createHavenGateStage(): Stage {
       maxScale: 1.25,
     },
     perspectiveMovement: { yMovementFactor: 0.6 },
+    // Pan right only when the brush is nearly at the screen's edge, behind
+    // the pillar, so the way on to POST 7 stays hidden until then.
+    cameraPanAt: { right: HAVEN_PAN_RIGHT_AT },
   };
 }
 
@@ -276,7 +289,15 @@ export const HAVEN_GATE_TRANSITIONS: StageTransition[] = [
     toStageId: HAVEN_GATE_STAGE_ID,
     triggerObjectId: MAP_PLACES.havenGate,
     targetPosition: HAVEN_ARRIVAL,
-    targetFacing: "right", // towards the gate
+    targetFacing: "up", // towards the gate
+  },
+  {
+    // Clicking the Haven itself on the map, until its inside can be reached.
+    fromStageId: OVERWORLD_STAGE_ID,
+    toStageId: HAVEN_GATE_STAGE_ID,
+    triggerObjectId: MAP_HAVEN_TO_GATE_ID,
+    targetPosition: HAVEN_ARRIVAL,
+    targetFacing: "up",
   },
   {
     fromStageId: HAVEN_GATE_STAGE_ID,
@@ -293,7 +314,7 @@ export const HAVEN_GATE_RESPONSES: Record<
   Partial<Record<ActionType, string>>
 > = {
   [HAVEN_ROAD_OUT_ID]: {
-    look: "The road back out to the Wilds. The sign points away from the Haven, which feels about right.",
+    look: "A gap in the fence, back to the road and the Wilds. Someone cut it, and nobody's mended it. Says a lot.",
   },
   "haven-truck": {
     look: "An armoured supply truck, LICENSED in big letters. It's been queuing longer than me, and it has a permit.",

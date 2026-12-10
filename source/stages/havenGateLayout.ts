@@ -26,8 +26,8 @@ export const HAVEN_PIXEL = 4;
 export const HAVEN_FLOOR_Y = 130;
 
 export const HAVEN_LAYOUT = {
-  /** The road back to the map, off the left edge, under the WILDS sign. */
-  roadOut: { x0: 0, y0: 92, x1: 6, y1: 172 },
+  /** The way back to the map: the gap in the foreground fence. */
+  roadOut: { x0: 82, y0: 166, x1: 122, y1: 191 },
   /** An armoured truck queuing for the vehicle gate. */
   truck: { x0: 4, y0: 104, x1: 32, y1: 130 },
   /** The lintel over the gate, lettered THE HAVEN, and its floodlights. */
@@ -61,3 +61,17 @@ export const HAVEN_LAYOUT = {
  * so the dither script paints it in (tools/havenGate/dither_generated.py).
  */
 export const HAVEN_SUITCASE: ArtRect = { x0: 167, y0: 145, x1: 175, y1: 152 };
+
+/**
+ * The foreground drawn in front of everyone along the bottom of the screen
+ * (public/assets/haven-gate-foreground.png, made by
+ * tools/havenGate/foreground.py; keep the two in step), in art columns:
+ * the gap you come in and leave through, facing the official gate, framed
+ * by tall fence panels; an overpass pillar at the first screen's right edge
+ * that hides there's more to the right; and the tall fence that hides the
+ * walk to POST 7.
+ */
+export const HAVEN_FOREGROUND_GAP = { x0: 80, x1: 124 };
+export const HAVEN_FOREGROUND_TALL = { x0: 400, x1: 506 };
+/** A pillar taller than the screen at the first screen's right edge. */
+export const HAVEN_FOREGROUND_PILLAR = { x0: 236, x1: 263 };

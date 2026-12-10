@@ -270,10 +270,123 @@ export const BAR_LIGHTING: StageLighting = {
   ],
 };
 
+/**
+ * The Haven gate at night (wider than the screen): a cold blue ambient;
+ * white from the floodlights over the official gate; warm pools under the
+ * lamps along the wall and the streetlight; orange from the fire drum and
+ * yellow from the POST 7 hut at the far end; darker towards the front.
+ * Positions follow public/assets/haven-gate.png (2252 wide).
+ */
+export const HAVEN_LIGHTING: StageLighting = {
+  ambient: 0x9ca2cc,
+  zones: [
+    {
+      name: "gate floodlights",
+      x: 232,
+      y: 600,
+      rx: 190,
+      ry: 70,
+      color: 0xe6eeff,
+      strength: 0.7,
+    },
+    {
+      name: "wall lamp",
+      x: 422,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "wall lamp",
+      x: 604,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "wall lamp",
+      x: 802,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "wall lamp",
+      x: 1026,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "wall lamp",
+      x: 1274,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "wall lamp",
+      x: 1508,
+      y: 592,
+      rx: 120,
+      ry: 44,
+      color: 0xffd49c,
+      strength: 0.55,
+    },
+    {
+      name: "streetlight",
+      x: 1768,
+      y: 596,
+      rx: 110,
+      ry: 44,
+      color: 0xffc890,
+      strength: 0.45,
+    },
+    {
+      name: "fire drum",
+      x: 1946,
+      y: 604,
+      rx: 150,
+      ry: 60,
+      color: 0xffa060,
+      strength: 0.75,
+    },
+    {
+      name: "POST 7 hut",
+      x: 2170,
+      y: 600,
+      rx: 120,
+      ry: 50,
+      color: 0xffd890,
+      strength: 0.5,
+    },
+    {
+      name: "foreground shadow",
+      x: 1126,
+      y: 760,
+      rx: 1300,
+      ry: 80,
+      color: 0x50527e,
+      strength: 0.6,
+    },
+  ],
+};
+
 const STAGE_LIGHTING: Record<string, StageLighting> = {
   "cyberpunk-street": STREET_LIGHTING,
   "test-indoor": SHOP_LIGHTING,
   bar: BAR_LIGHTING,
+  "haven-gate": HAVEN_LIGHTING,
 };
 
 /** The lighting for a stage, or undefined if it has none (no tint). */

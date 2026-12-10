@@ -26,13 +26,15 @@ export interface Rect {
  * - broken: a failing tube that stutters and cuts out for a while
  * - fluorescent: a strip light with an occasional quick double-flicker
  * - candle: a small flame, wavering quickly and irregularly, never out
+ * - beacon: a warning light that blinks on briefly every two seconds
  */
 export type NeonBehaviour =
   | "pulse"
   | "buzz"
   | "broken"
   | "fluorescent"
-  | "candle";
+  | "candle"
+  | "beacon";
 
 export interface NeonSegment {
   rect: Rect;
@@ -265,6 +267,153 @@ NEON_SIGNS.push(
   },
 );
 
+// The Haven gate (2252x768, painted at 4 units per art pixel). Rects are
+// given in art pixels, inclusive, and scaled up.
+const art = (x0: number, y0: number, x1: number, y1: number): Rect => ({
+  x: x0 * 4,
+  y: y0 * 4,
+  w: (x1 - x0 + 1) * 4,
+  h: (y1 - y0 + 1) * 4,
+});
+
+/** A wall lamp and its streak on the wet ground, in step. */
+const havenLamp = (
+  id: string,
+  lamp: Rect,
+  reflection: Rect | null,
+  behaviour: NeonBehaviour,
+  seed: number,
+): NeonSign => ({
+  id,
+  stageId: "haven-gate",
+  glow: 0.6,
+  segments: [lamp, reflection]
+    .filter((rect): rect is Rect => rect !== null)
+    .map((rect) => ({ rect, behaviour, seed })),
+});
+
+NEON_SIGNS.push(
+  {
+    id: "haven-subtitle",
+    stageId: "haven-gate",
+    glow: 0.6,
+    segments: [
+      { rect: art(44, 52, 72, 54), behaviour: "pulse", seed: 101 },
+      { rect: art(54, 128, 60, 158), behaviour: "pulse", seed: 101 },
+    ],
+  },
+  {
+    id: "haven-floodlights",
+    stageId: "haven-gate",
+    glow: 0.5,
+    segments: [
+      { rect: art(33, 16, 43, 20), behaviour: "pulse", seed: 103 },
+      { rect: art(77, 16, 86, 20), behaviour: "pulse", seed: 107 },
+    ],
+  },
+  {
+    id: "haven-intake-sign",
+    stageId: "haven-gate",
+    glow: 0.6,
+    segments: whole(art(110, 87, 120, 92), "buzz", 109),
+  },
+  {
+    id: "haven-intake-screen",
+    stageId: "haven-gate",
+    glow: 0.5,
+    segments: whole(art(109, 94, 121, 102), "fluorescent", 113),
+  },
+  havenLamp("haven-lamp-1", art(7, 56, 18, 72), null, "pulse", 127),
+  havenLamp(
+    "haven-lamp-2",
+    art(100, 56, 111, 71),
+    art(105, 130, 120, 186),
+    "pulse",
+    131,
+  ),
+  havenLamp(
+    "haven-lamp-3",
+    art(145, 56, 157, 72),
+    art(150, 139, 156, 163),
+    "pulse",
+    137,
+  ),
+  havenLamp(
+    "haven-lamp-4",
+    art(194, 56, 206, 72),
+    art(195, 144, 203, 184),
+    "pulse",
+    139,
+  ),
+  havenLamp(
+    "haven-lamp-5",
+    art(251, 56, 262, 75),
+    art(253, 134, 261, 186),
+    "buzz",
+    149,
+  ),
+  havenLamp(
+    "haven-lamp-6",
+    art(314, 56, 323, 72),
+    art(315, 148, 321, 191),
+    "pulse",
+    151,
+  ),
+  havenLamp(
+    "haven-lamp-7",
+    art(372, 55, 382, 72),
+    art(371, 134, 379, 191),
+    "pulse",
+    157,
+  ),
+  havenLamp(
+    "haven-streetlight",
+    art(437, 73, 447, 88),
+    art(435, 163, 440, 184),
+    "broken",
+    163,
+  ),
+  {
+    id: "haven-beacon-left",
+    stageId: "haven-gate",
+    glow: 0.9,
+    segments: whole(art(161, 15, 165, 18), "beacon", 167),
+  },
+  {
+    id: "haven-beacon-right",
+    stageId: "haven-gate",
+    glow: 0.9,
+    segments: whole(art(359, 15, 364, 18), "beacon", 170),
+  },
+  {
+    id: "haven-fire-drum",
+    stageId: "haven-gate",
+    glow: 0.9,
+    segments: [
+      { rect: art(471, 107, 494, 131), behaviour: "candle", seed: 173 },
+      { rect: art(481, 133, 501, 155), behaviour: "candle", seed: 173 },
+    ],
+  },
+  {
+    id: "haven-post-7",
+    stageId: "haven-gate",
+    glow: 0.6,
+    segments: whole(art(509, 75, 524, 90), "buzz", 179),
+  },
+  {
+    id: "haven-hut-window",
+    stageId: "haven-gate",
+    glow: 0.5,
+    segments: whole(art(540, 106, 550, 117), "pulse", 181),
+  },
+  {
+    id: "haven-floodlight",
+    stageId: "haven-gate",
+    glow: 0.6,
+    segments: whole(art(552, 49, 558, 55), "pulse", 191),
+  },
+);
+
 export function signsForStage(stageId: string): NeonSign[] {
   return NEON_SIGNS.filter((s) => s.stageId === stageId);
 }
@@ -398,6 +547,13 @@ export function neonBrightness(
       const slot = Math.floor(t / 140);
       const gutter = hash01(slot * 31 + seed) < 0.08 ? -0.15 : 0;
       return 0.95 + waver + gutter;
+    }
+
+    case "beacon": {
+      // On for 350ms every 2s, the phase set by the seed.
+      const period = 2000;
+      const phase = (seed % 4) * (period / 4);
+      return (t + phase) % period < 350 ? 1.1 : 0.15;
     }
 
     case "fluorescent": {
