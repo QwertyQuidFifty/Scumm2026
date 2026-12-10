@@ -128,3 +128,27 @@ test("screen and world positions convert both ways", () => {
   assert.equal(camera.toWorld(10), 1034);
   assert.equal(camera.toScreen(1034), 10);
 });
+
+test("a stage can set its own pan edge: walking right pans only near the edge", () => {
+  const camera = new Camera({ viewWidth: VIEW });
+  camera.reset(2252, 400, { right: 0.88 }); // view 0..1024
+  walk(camera, 400, 880); // past the usual band, short of the edge
+  assert.equal(camera.x, 0, "still holding");
+  walk(camera, 880, 930); // past 0.88 of the screen
+  assert.ok(camera.x > 300, `panned to ${camera.x}`);
+});
+
+test("a stage's own right edge leaves panning left as usual", () => {
+  const camera = new Camera({ viewWidth: VIEW });
+  camera.reset(3072, 1536, { right: 0.9 }); // view 1024..2048
+  walk(camera, 1536, 1300); // left past the usual band
+  assert.ok(camera.x < 1024, `panned to ${camera.x}`);
+});
+
+test("the next stage without edges gets the usual middle band back", () => {
+  const camera = new Camera({ viewWidth: VIEW });
+  camera.reset(2252, 400, { right: 0.88 });
+  camera.reset(2048, 400);
+  walk(camera, 400, 750);
+  assert.ok(camera.x > 0, "the usual band pans at 0.65");
+});

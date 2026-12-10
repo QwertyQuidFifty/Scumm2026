@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  HAVEN_FOREGROUND_GAP,
+  HAVEN_FOREGROUND_PILLAR,
+  HAVEN_FOREGROUND_TALL,
   HAVEN_H,
   HAVEN_LAYOUT,
   HAVEN_PIXEL,
@@ -12,14 +15,18 @@ import {
   HAVEN_FLOOR_BOTTOM,
   HAVEN_FLOOR_TOP,
   HAVEN_GATE_RESPONSES,
+  HAVEN_GATE_NPCS,
   HAVEN_GATE_STAGE_ID,
   HAVEN_GATE_TRANSITIONS,
+  HAVEN_PAN_RIGHT_AT,
   HAVEN_ROAD_OUT_ID,
   NEWBIE_AT,
   createHavenGateStage,
 } from "../src/stages/havenGateStage.ts";
 import {
+  MAP_HAVEN_TO_GATE_ID,
   MAP_PLACES,
+  OVERWORLD_RESPONSES,
   OVERWORLD_STAGE_ID,
   createOverworldStage,
 } from "../src/stages/overworldStage.ts";
@@ -31,6 +38,7 @@ import {
   renderHavenGate,
 } from "../tools/havenGate/havenGateArt.ts";
 import { readFileSync } from "node:fs";
+import { readPng } from "./pngPixels.ts";
 
 const stage = createHavenGateStage();
 const SCREEN_W = 1024;
@@ -120,7 +128,7 @@ test("walking to the gate on the map comes here, and the road out goes back", ()
   assert.equal(place?.defaultAction, "walk");
 
   const into = HAVEN_GATE_TRANSITIONS.find(
-    (t) => t.fromStageId === OVERWORLD_STAGE_ID,
+    (t) => t.triggerObjectId === MAP_PLACES.havenGate,
   );
   assert.equal(into?.triggerObjectId, MAP_PLACES.havenGate);
   assert.equal(into?.toStageId, HAVEN_GATE_STAGE_ID);
@@ -133,7 +141,130 @@ test("walking to the gate on the map comes here, and the road out goes back", ()
   assert.equal(out?.toStageId, OVERWORLD_STAGE_ID);
   const road = stage.objects.find((o) => o.id === HAVEN_ROAD_OUT_ID);
   assert.equal(road?.defaultAction, "walk");
-  assert.ok(road && road.position.x === 0, "the road is at the left edge");
+  const gap = HAVEN_LAYOUT.roadOut;
+  assert.ok(
+    gap.x0 >= HAVEN_FOREGROUND_GAP.x0 && gap.x1 <= HAVEN_FOREGROUND_GAP.x1,
+    "the way out is the gap in the foreground",
+  );
+  const spot = stage.interactionPoints?.get(HAVEN_ROAD_OUT_ID);
+  for (const p of [spot!, HAVEN_ARRIVAL]) {
+    const col = p.x / HAVEN_PIXEL;
+    assert.ok(col > HAVEN_FOREGROUND_GAP.x0 && col < HAVEN_FOREGROUND_GAP.x1);
+    assert.ok(onFloor(p));
+  }
+  assert.equal(into?.targetFacing, "up");
+});
+
+// The foreground layer, in art pixels: the topmost opaque row of each column.
+const fg = readPng("public/assets/haven-gate-foreground.png");
+const fgTop = (col: number): number => {
+  for (let y = 0; y < HAVEN_H; y++) {
+    const i = ((y * HAVEN_PIXEL + 1) * fg.width + col * HAVEN_PIXEL + 1) * 4;
+    if (fg.pixels[i + 3] > 0) return y;
+  }
+  return HAVEN_H;
+};
+const cols = (x0: number, x1: number) =>
+  Array.from({ length: x1 - x0 + 1 }, (_, i) => x0 + i);
+
+test("the foreground covers the picture and is drawn in front of everyone", () => {
+  assert.equal(fg.width, HAVEN_W * HAVEN_PIXEL);
+  assert.equal(fg.height, HAVEN_H * HAVEN_PIXEL);
+  // The overlay list imports Pixi, so check its source.
+  const source = readFileSync("src/StageOverlayAssets.ts", "utf8");
+  const start = source.indexOf('id: "haven-gate-foreground"');
+  assert.ok(start > 0, "the foreground is an overlay");
+  const def = source.slice(start, source.indexOf("pngPath", start) + 60);
+  assert.match(def, /stageName: "haven-gate"/);
+  assert.match(def, /zIndexType: "foreground"/);
+  assert.match(def, /visible: true/);
+  assert.match(def, /position: \{ x: 0, y: 40 \+ 768 \}/);
+  assert.match(def, /width: 2252,\s+height: 768/);
+  assert.match(def, /pngPath: ".\/assets\/haven-gate-foreground.png"/);
+});
+
+test("the foreground runs most of the way across, with a clear gap facing the gate", () => {
+  const covered = cols(0, HAVEN_W - 1).filter((c) => fgTop(c) < HAVEN_H);
+  assert.ok(covered.length > HAVEN_W * 0.75, `${covered.length} columns`);
+  for (const c of cols(HAVEN_FOREGROUND_GAP.x0, HAVEN_FOREGROUND_GAP.x1)) {
+    assert.equal(fgTop(c), HAVEN_H, `gap column ${c} is open`);
+  }
+  // The gap faces the official gate's intake, where the newbie stands.
+  const newbie = NEWBIE_AT.x / HAVEN_PIXEL;
+  assert.ok(
+    Math.abs(newbie - (HAVEN_FOREGROUND_GAP.x0 + HAVEN_FOREGROUND_GAP.x1) / 2) <
+      30,
+  );
+});
+
+test("the gap is framed by tall fencing and its floor is clear", () => {
+  const G = HAVEN_FOREGROUND_GAP;
+  const lowest = Math.min(
+    ...cols(G.x1 + 20, HAVEN_FOREGROUND_PILLAR.x0 - 8).map(fgTop),
+  );
+  for (const side of [G.x0 - 2, G.x1 + 2]) {
+    assert.ok(
+      fgTop(side) < lowest - 30,
+      `side ${side}: ${fgTop(side)} vs ${lowest}`,
+    );
+  }
+  // The painting's rubble in the gap is painted over with floor.
+  const bg = readPng("public/assets/haven-gate.png");
+  const luma = (y0: number, y1: number) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = G.x0 + 4; x <= G.x1 - 4; x++) {
+        const i = (y * bg.width + x) * 4;
+        sum += bg.pixels[i] + bg.pixels[i + 1] + bg.pixels[i + 2];
+        n++;
+      }
+    }
+    return sum / n;
+  };
+  assert.ok(luma(176, HAVEN_H - 1) > luma(150, 163) * 0.75, "no dark mound");
+});
+
+test("a pillar taller than the screen stands at the first screen's right edge", () => {
+  const P = HAVEN_FOREGROUND_PILLAR;
+  for (const c of cols(P.x0, P.x1)) assert.equal(fgTop(c), 0, `column ${c}`);
+  assert.ok(
+    P.x0 * HAVEN_PIXEL < SCREEN_W && (P.x1 + 1) * HAVEN_PIXEL > SCREEN_W,
+  );
+  // Nothing to click is hidden behind it.
+  for (const [name, r] of Object.entries(HAVEN_LAYOUT)) {
+    if (name === "towers") continue; // the skyline, behind everything
+    assert.ok(r.x1 < P.x0 - 2 || r.x0 > P.x1 + 2, name);
+  }
+});
+
+test("past the gap's frame and the pillar, the foreground is tallest towards POST 7, which stays in view", () => {
+  const { x0, x1 } = HAVEN_FOREGROUND_TALL;
+  const P = HAVEN_FOREGROUND_PILLAR;
+  const tallest = Math.min(...cols(x0, x1).map(fgTop));
+  const elsewhere = Math.min(
+    ...cols(HAVEN_FOREGROUND_GAP.x1 + 20, P.x0 - 8).map(fgTop),
+    ...cols(P.x1 + 8, x0 - 1).map(fgTop),
+  );
+  assert.ok(tallest < elsewhere - 10, `${tallest} vs ${elsewhere}`);
+  // It hides the feet of anyone walking along the wall there...
+  const wallWalkFeet = (HAVEN_FLOOR_TOP + 20 - 40) / HAVEN_PIXEL;
+  assert.ok(tallest < wallWalkFeet, `${tallest}`);
+  // ...but not over POST 7, its hut or the fire drum.
+  const L = HAVEN_LAYOUT;
+  for (const r of [L.sideDoor, L.hut, L.fireDrum, L.boom]) {
+    for (const c of cols(r.x0, r.x1)) assert.ok(fgTop(c) >= r.y1, `${c}`);
+  }
+});
+
+test("the foreground hides none of the crowd at the official gate", () => {
+  for (const npc of HAVEN_GATE_NPCS) {
+    const col = Math.round(npc.position.x / HAVEN_PIXEL);
+    const feet = (npc.position.y - 40) / HAVEN_PIXEL;
+    for (const c of cols(col - 3, col + 3)) {
+      assert.ok(fgTop(c) > feet, `${npc.id} at column ${c}`);
+    }
+  }
 });
 
 test("the code-drawn art renders the whole scene, the same every time", () => {
@@ -170,4 +301,43 @@ test("the game's background is the dithered repaint, at the layout's size", () =
   const s = HAVEN_SUITCASE;
   assert.ok(script.includes(`SUITCASE = (${s.x0}, ${s.y0}, ${s.x1}, ${s.y1})`));
   assert.ok(script.includes(`W, H = ${HAVEN_W}, ${HAVEN_H}`));
+});
+
+test("the view pans right only when the brush nears the screen's edge, by the pillar", () => {
+  assert.deepEqual(stage.cameraPanAt, { right: HAVEN_PAN_RIGHT_AT });
+  assert.ok(
+    HAVEN_PAN_RIGHT_AT >= 0.85,
+    "much nearer the edge than usual (0.65)",
+  );
+  // From the first screen, the pan starts just before the pillar.
+  const panAt = SCREEN_W * HAVEN_PAN_RIGHT_AT;
+  const pillar = HAVEN_FOREGROUND_PILLAR.x0 * HAVEN_PIXEL;
+  assert.ok(panAt < pillar && pillar - panAt < 80, `${panAt} vs ${pillar}`);
+});
+
+test("once the gate is open to him, clicking the Haven on the map goes to the gate", () => {
+  const map = createOverworldStage();
+  const ids = map.objects.map((o) => o.id);
+  const toGate = map.objects.find((o) => o.id === MAP_HAVEN_TO_GATE_ID)!;
+  const haven = map.objects.find((o) => o.id === "map-haven")!;
+  const gate = map.objects.find((o) => o.id === MAP_PLACES.havenGate)!;
+  // Same shape as the Haven, unlocked with the gate, walked to.
+  assert.deepEqual(toGate.polygon, haven.polygon);
+  assert.equal(toGate.requiresFlag, gate.requiresFlag);
+  assert.equal(toGate.defaultAction, "walk");
+  // Later objects win clicks: over the Haven, under the gate itself.
+  assert.ok(ids.indexOf("map-haven") < ids.indexOf(MAP_HAVEN_TO_GATE_ID));
+  assert.ok(
+    ids.indexOf(MAP_HAVEN_TO_GATE_ID) < ids.indexOf(MAP_PLACES.havenGate),
+  );
+  assert.deepEqual(
+    map.interactionPoints?.get(MAP_HAVEN_TO_GATE_ID),
+    map.interactionPoints?.get(MAP_PLACES.havenGate),
+  );
+  const t = HAVEN_GATE_TRANSITIONS.find(
+    (tr) => tr.triggerObjectId === MAP_HAVEN_TO_GATE_ID,
+  );
+  assert.equal(t?.toStageId, HAVEN_GATE_STAGE_ID);
+  assert.deepEqual(t?.targetPosition, HAVEN_ARRIVAL);
+  assert.ok(OVERWORLD_RESPONSES[MAP_HAVEN_TO_GATE_ID]?.look);
 });

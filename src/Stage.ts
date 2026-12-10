@@ -1,3 +1,4 @@
+import type { PanEdges } from "./navigation/camera";
 import { Position } from "./types";
 import { InteractiveObjectData } from "./InteractiveObject";
 import { NPCData } from "./NPC";
@@ -64,6 +65,12 @@ export interface Stage {
   perspectiveMovement?: PerspectiveMovement; // Optional perspective movement configuration
   /** People walk through, along this path, without stopping. */
   passersBy?: StreetPath;
+  /**
+   * Where on the screen the camera starts to pan in a wide stage, as
+   * fractions of the screen (see PanEdges). Leave out for the usual
+   * middle band.
+   */
+  cameraPanAt?: PanEdges;
   /** A light picture: dialogue choices get a dark box to stay readable. */
   lightBackground?: boolean;
   /** Things that make noises now and then (sound captions). */

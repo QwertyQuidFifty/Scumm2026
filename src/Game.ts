@@ -2001,7 +2001,11 @@ export class Game {
 
   /** Entering a stage: put the view on the player straight away. */
   private resetCamera(stageWidth: number): void {
-    this.camera.reset(stageWidth, this.characterSprite?.x ?? 0);
+    this.camera.reset(
+      stageWidth,
+      this.characterSprite?.x ?? 0,
+      this.stageManager.getCurrentStage()?.cameraPanAt,
+    );
     this.lastCameraTime = performance.now();
     // Only wide stages need clipping (masks cost a little on phones). The
     // mask shape is only on the stage while it is in use: on its own it

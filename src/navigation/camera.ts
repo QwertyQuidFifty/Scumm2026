@@ -37,6 +37,17 @@ export interface CameraOptions {
   /** Fastest pan, in pixels per second. */
   maxSpeed?: number;
 }
+/**
+ * Where on the screen a stage's pans start, overriding the middle band, as
+ * fractions of the view from its left edge: walking right past `right`
+ * pans right, walking left past `left` pans left. Either may be left out
+ * to keep the usual edge.
+ */
+export interface PanEdges {
+  left?: number;
+  right?: number;
+}
+
 /** Furthest the camera can scroll right on a stage of this width. */
 export function maxScroll(stageWidth: number, viewWidth: number): number {
   return Math.max(0, stageWidth - viewWidth);
@@ -73,6 +84,8 @@ export class Camera {
   private readonly endSnap: number;
   private readonly followRate: number;
   private readonly maxSpeed: number;
+  /** The current stage's own pan edges, if it has any. */
+  private edges: PanEdges = {};
 
   constructor(options: CameraOptions, stageWidth = options.viewWidth) {
     this.viewWidth = options.viewWidth;
@@ -84,9 +97,13 @@ export class Camera {
     this.stageWidth = stageWidth;
   }
 
-  /** A new stage: jump straight to the target, no glide. */
-  reset(stageWidth: number, targetX: number): void {
+  /**
+   * A new stage: jump straight to the target, no glide. `edges` are the
+   * stage's own pan edges (none: the usual middle band).
+   */
+  reset(stageWidth: number, targetX: number, edges: PanEdges = {}): void {
     this.stageWidth = stageWidth;
+    this.edges = edges;
     this.x = centredOn(targetX, stageWidth, this.viewWidth);
     this.target = this.x;
     this.lastTargetX = targetX;
@@ -110,8 +127,14 @@ export class Camera {
     if (!this.scrolls()) return (this.x = this.target = 0);
     const onScreen = targetX - this.x;
     const half = this.viewWidth * this.deadZone;
-    const left = this.viewWidth / 2 - half;
-    const right = this.viewWidth / 2 + half;
+    const left =
+      this.edges.left !== undefined
+        ? this.viewWidth * this.edges.left
+        : this.viewWidth / 2 - half;
+    const right =
+      this.edges.right !== undefined
+        ? this.viewWidth * this.edges.right
+        : this.viewWidth / 2 + half;
 
     // Leaving the middle band while walking towards that edge: pan ahead,
     // leaving the player near the edge they are walking away from. (After

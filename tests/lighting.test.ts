@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   lightAt,
   lightForFeet,
+  HAVEN_LIGHTING,
   lightingForStage,
   SHOP_LIGHTING,
   STREET_LIGHTING,
@@ -63,6 +64,7 @@ test("zones are flat ellipses: the light reaches further sideways", () => {
 test("both stages have lighting; other stages have none", () => {
   assert.equal(lightingForStage("cyberpunk-street"), STREET_LIGHTING);
   assert.equal(lightingForStage("test-indoor"), SHOP_LIGHTING);
+  assert.equal(lightingForStage("haven-gate"), HAVEN_LIGHTING);
   assert.equal(lightingForStage("nowhere"), undefined);
 });
 
@@ -80,9 +82,24 @@ test("in the shop the counter light is the brightest spot", () => {
   assert.ok(counter > front + 150);
 });
 
+test("at the Haven gate: white under the floodlights, orange by the fire, dark at the front", () => {
+  const gate = rgb(lightAt(HAVEN_LIGHTING, 232, 600));
+  assert.ok(
+    gate[2] >= gate[0] - 10 &&
+      brightness(lightAt(HAVEN_LIGHTING, 232, 600)) > 650,
+  );
+  const fire = rgb(lightAt(HAVEN_LIGHTING, 1946, 604));
+  assert.ok(fire[0] > fire[2] + 60, "orange by the fire drum");
+  const lamp = brightness(lightAt(HAVEN_LIGHTING, 1026, 592));
+  const between = brightness(lightAt(HAVEN_LIGHTING, 1150, 592));
+  assert.ok(lamp > between + 30, "brighter under a lamp");
+  const front = brightness(lightAt(HAVEN_LIGHTING, 1126, 736));
+  assert.ok(front < between - 60, "darker at the front");
+});
+
 test("lighting never brightens a character past how they were drawn", () => {
-  for (const lighting of [STREET_LIGHTING, SHOP_LIGHTING]) {
-    for (let x = 0; x <= 1024; x += 32) {
+  for (const lighting of [STREET_LIGHTING, SHOP_LIGHTING, HAVEN_LIGHTING]) {
+    for (let x = 0; x <= 2252; x += 32) {
       for (let y = 600; y <= 810; y += 10) {
         for (const v of rgb(lightAt(lighting, x, y))) {
           assert.ok(v >= 0 && v <= 255);

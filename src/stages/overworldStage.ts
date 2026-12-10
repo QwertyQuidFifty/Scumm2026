@@ -47,6 +47,14 @@ export const MAP_PLACES = {
   scrapyard: "map-scrapyard",
 } as const;
 
+/**
+ * The Haven, once the gate is open to him: clicking anywhere on it walks to
+ * the gate, as there's no way inside yet. It lies over the plain Haven
+ * (which only gets looked at) and under the gate itself. Remove it when
+ * the inside of the Haven can be reached.
+ */
+export const MAP_HAVEN_TO_GATE_ID = "map-haven-to-gate";
+
 /** What he says at the far end of the street before he has a reason to go. */
 export const NOT_LEAVING_LINE =
   "I'm not wandering off into the Wilds without a reason. Or a map.";
@@ -115,6 +123,17 @@ export function createOverworldStage(): Stage {
         polygon: [...HAVEN_WALL, { x: MAP_W, y: MAP_OFFSET_Y }],
       },
       {
+        id: MAP_HAVEN_TO_GATE_ID,
+        name: "the Haven",
+        position: HAVEN_WALL[0],
+        width: MAP_W - HAVEN_WALL[0].x,
+        height: HAVEN_WALL[HAVEN_WALL.length - 1].y - HAVEN_WALL[0].y,
+        description: "The Haven: the way in is the gate",
+        defaultAction: "walk",
+        polygon: [...HAVEN_WALL, { x: MAP_W, y: MAP_OFFSET_Y }],
+        requiresFlag: DELIVERY_JOB_FLAG,
+      },
+      {
         id: MAP_PLACES.havenGate,
         name: "the Haven gate",
         ...placeAt(HAVEN_GATE_AREA),
@@ -143,6 +162,7 @@ export function createOverworldStage(): Stage {
     interactionPoints: new Map([
       [MAP_SPAWN_POINT_ID, MAP_SPAWN_SPOT],
       ["map-haven", { x: HAVEN_GATE.x - 14, y: HAVEN_GATE.y + 10 }],
+      [MAP_HAVEN_TO_GATE_ID, PLACE_SPOTS.havenGate],
       [MAP_PLACES.havenGate, PLACE_SPOTS.havenGate],
       [MAP_PLACES.noobTown, PLACE_SPOTS.noobTown],
       [MAP_PLACES.scrapyard, PLACE_SPOTS.scrapyard],
@@ -168,6 +188,11 @@ export const OVERWORLD_RESPONSES: Record<
     look: "Spawn Point. The brightest, grubbiest bit of the Wilds. Home, apparently.",
   },
   "map-haven": {
+    look: "The Haven. A wall all the way round, and everything inside it lit like a hospital.",
+    open: "There's a gate, but I don't think it opens for people like me. Or out.",
+    use: "I'm not opting in. Probably.",
+  },
+  [MAP_HAVEN_TO_GATE_ID]: {
     look: "The Haven. A wall all the way round, and everything inside it lit like a hospital.",
     open: "There's a gate, but I don't think it opens for people like me. Or out.",
     use: "I'm not opting in. Probably.",

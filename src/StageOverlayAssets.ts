@@ -343,6 +343,22 @@ export class StageOverlayAssets {
       // Shop exit door, closed (the background paints it open)
       this.closedShopDoorOverlay(),
 
+      // The Haven gate's foreground: fence, barriers and rubble along the
+      // bottom, in front of everyone (tools/havenGate/foreground.py)
+      {
+        id: "haven-gate-foreground",
+        objectId: "haven-gate-foreground",
+        stageName: "haven-gate",
+        assetKey: "haven_gate_foreground",
+        position: { x: 0, y: 40 + 768 }, // anchored bottom-left
+        width: 2252,
+        height: 768,
+        zIndexType: "foreground",
+        visible: true,
+        assetType: "png",
+        pngPath: "./assets/haven-gate-foreground.png",
+      },
+
       // Small stool in mechstore
       {
         id: "mechstore-stool",

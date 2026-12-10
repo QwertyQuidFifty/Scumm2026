@@ -13,6 +13,7 @@
     "bar:code": "node --experimental-strip-types --no-warnings tools/generate-bar.ts",
     "overworld": "node --experimental-strip-types --no-warnings tools/generate-overworld.ts",
     "haven-gate:dither": "python tools/havenGate/dither_generated.py",
+    "haven-gate:foreground": "python tools/havenGate/foreground.py",
     "haven-gate:code": "node --experimental-strip-types --no-warnings tools/generate-haven-gate.ts",
     "vr-restroom": "node --experimental-strip-types --no-warnings tools/generate-vr-restroom.ts",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\""

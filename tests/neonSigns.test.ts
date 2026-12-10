@@ -1,4 +1,6 @@
+import { readPng } from "./pngPixels.ts";
 import { BAR_PIXEL, BAR_W } from "../src/stages/barLayout.ts";
+import { HAVEN_PIXEL, HAVEN_W } from "../src/stages/havenGateLayout.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -54,6 +56,7 @@ test("brightness stays in range for every behaviour", () => {
     "broken",
     "fluorescent",
     "candle",
+    "beacon",
   ] as const) {
     for (const v of sample(b, 7, 30_000)) {
       assert.ok(v >= 0 && v <= 1.2, `${b}: ${v}`);
@@ -108,6 +111,7 @@ const STAGE_WIDTH: Record<string, number> = {
   "cyberpunk-street": 1024,
   "test-indoor": 1024,
   bar: BAR_W * BAR_PIXEL,
+  "haven-gate": HAVEN_W * HAVEN_PIXEL,
 };
 
 test("every sign has segments inside the background and a known stage", () => {
@@ -123,6 +127,56 @@ test("every sign has segments inside the background and a known stage", () => {
   assert.equal(signsForStage("cyberpunk-street").length, 5);
   assert.equal(signsForStage("test-indoor").length, 3);
   assert.ok(signsForStage("bar").length >= 8);
+  assert.ok(signsForStage("haven-gate").length >= 12);
+});
+
+test("every light at the Haven gate covers lit pixels in the painting", () => {
+  const { pixels, width, height } = readPng("public/assets/haven-gate.png");
+  // Sign rects are in background units: 4 per art pixel.
+  for (const sign of signsForStage("haven-gate")) {
+    for (const { rect } of sign.segments) {
+      const art = {
+        x: rect.x / HAVEN_PIXEL,
+        y: rect.y / HAVEN_PIXEL,
+        w: rect.w / HAVEN_PIXEL,
+        h: rect.h / HAVEN_PIXEL,
+      };
+      const { count } = extractNeon(pixels, width, height, art);
+      assert.ok(count >= 2, `${sign.id}: ${count} lit pixels`);
+    }
+  }
+});
+
+test("the watchtower beacons blink, out of step with each other", () => {
+  const beacons = signsForStage("haven-gate").filter((s) =>
+    s.segments.every((seg) => seg.behaviour === "beacon"),
+  );
+  assert.equal(beacons.length, 2);
+  const [a, b] = beacons.map((s) =>
+    sample("beacon", s.segments[0].seed, 20_000),
+  );
+  for (const values of [a, b]) {
+    const on = values.filter((v) => v > 1).length / values.length;
+    assert.ok(on > 0.1 && on < 0.25, `on ${on}`);
+  }
+  const together = a.filter((v, i) => v > 1 && b[i] > 1).length;
+  assert.equal(together, 0, "never lit at the same moment");
+});
+
+test("at the Haven gate, the streetlight is failing and the fire drum flickers", () => {
+  const behaviour = (id: string) =>
+    NEON_SIGNS.find((s) => s.id === id)!.segments.map((seg) => seg.behaviour);
+  assert.ok(behaviour("haven-streetlight").every((b) => b === "broken"));
+  assert.ok(behaviour("haven-fire-drum").every((b) => b === "candle"));
+  const lamps = signsForStage("haven-gate").filter((s) =>
+    s.id.startsWith("haven-lamp-"),
+  );
+  assert.equal(lamps.length, 7);
+  assert.equal(
+    lamps.filter((s) => s.segments[0].behaviour === "buzz").length,
+    1,
+    "one lamp buzzes",
+  );
 });
 
 test("the neon outside the bar's doorway and windows never cuts out", () => {
