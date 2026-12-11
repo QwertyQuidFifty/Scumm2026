@@ -68,6 +68,8 @@ export const MAP_SPAWN_SPOT: Position = SPAWN_POINT_SPOT;
 
 /** Back on the street: at its far end, facing into the street. */
 export const STREET_FAR_END = { x: 478, y: 618 };
+/** Coming back from the map, he walks in from the far end to here. */
+export const STREET_WALK_IN_TO = { x: 478, y: 664 };
 
 /**
  * The floor: the whole picture except the Haven, behind its wall. He keeps

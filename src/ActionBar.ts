@@ -100,6 +100,7 @@ export class ActionBar {
     this.showObjectHoverWithAction(objectName, this.currentAction);
   }
 
+  /** Names are shown as written: people and places keep their capitals. */
   showObjectHoverWithAction(objectName: string, action: string): void {
     // SCUMM behavior: ignore hover updates when locked during interaction
     if (this.isLocked) return;
@@ -107,25 +108,25 @@ export class ActionBar {
     let actionText;
     switch (action.toLowerCase()) {
       case "walk":
-        actionText = `Walk to ${objectName.toLowerCase()}`;
+        actionText = `Walk to ${objectName}`;
         break;
       case "look":
-        actionText = `Look at ${objectName.toLowerCase()}`;
+        actionText = `Look at ${objectName}`;
         break;
       case "talk":
-        actionText = `Talk to ${objectName.toLowerCase()}`;
+        actionText = `Talk to ${objectName}`;
         break;
       case "use":
-        actionText = `Use ${objectName.toLowerCase()}`;
+        actionText = `Use ${objectName}`;
         break;
       case "get":
-        actionText = `Get ${objectName.toLowerCase()}`;
+        actionText = `Get ${objectName}`;
         break;
       case "open":
-        actionText = `Open ${objectName.toLowerCase()}`;
+        actionText = `Open ${objectName}`;
         break;
       default:
-        actionText = `${action} ${objectName.toLowerCase()}`;
+        actionText = `${action} ${objectName}`;
     }
 
     this.updateText(actionText);

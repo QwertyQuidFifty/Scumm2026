@@ -135,11 +135,12 @@ const MORE_ABOUT_HERE: DialogueResponse[] = [
 export const JAKE_TREE: DialogueTree = {
   npcId: JAKE_ID,
   startNodeId: "jake_greeting",
+  returnNodeId: "jake_hello", // the reboot-labs jibe is for the first meeting
   nodes: {
     jake_greeting: {
       id: "jake_greeting",
       npcText:
-        "What'll it be, smoothskin? Fresh out of the reboot labs, by the look of you.",
+        "What'll it be, smoothskin? Fresh out of the reboot labs, by the look of you. Name's Jake. This is my bar.",
       responses: [
         {
           id: "ask_reboot_labs",
@@ -154,6 +155,25 @@ export const JAKE_TREE: DialogueTree = {
         ...JAKE_WORK_TOPICS,
         DRINK,
         LEAVE,
+      ],
+    },
+    jake_hello: {
+      id: "jake_hello",
+      npcText: "Smoothskin. What'll it be?",
+      responses: [
+        {
+          id: "ask_reboot_labs_later",
+          text: "What did you mean, reboot labs?",
+          nextNodeId: "jake_reboot",
+        },
+        {
+          id: "ask_about_city_later",
+          text: "Where exactly am I?",
+          nextNodeId: "jake_city_info",
+        },
+        ...JAKE_WORK_TOPICS,
+        { ...DRINK, id: "order_drink_later" },
+        { ...LEAVE, id: "leave_later" },
       ],
     },
     jake_reboot: {

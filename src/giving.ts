@@ -67,6 +67,19 @@ export const GIVE_REACTIONS: Record<string, Record<string, GiveReaction>> = {
         "Starter cybernetics? That's a Mech Store voucher. K-7 takes those. I take credits.",
     },
   },
+  "noob-preacher": {
+    "parcel-noobs": {
+      playerLine: "This one's for your town.",
+      npcLine:
+        "Not for me to open, child. Unboxing is sacred. Carry it to the town yourself.",
+    },
+    voucher: {
+      npcLine: "A voucher for upgrades? Tear it up! You're perfect as you are.",
+    },
+    "mini-drone": {
+      npcLine: "A flying gadget. How very endgame. Put it away.",
+    },
+  },
   "haven-newbie": {
     "parcel-haven": {
       playerLine: "Could you take this in for me?",

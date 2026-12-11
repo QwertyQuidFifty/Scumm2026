@@ -84,6 +84,11 @@ export interface StageTransition {
   targetPosition?: Position; // Where to place character in new stage
   /** Which way the character faces on arrival. */
   targetFacing?: "left" | "right" | "up" | "down";
+  /**
+   * Walk in: the character appears here (in the distance, or just off the
+   * bottom of the screen) and walks the last few steps to targetPosition.
+   */
+  walkInFrom?: Position;
   /** Jacking into a virtual place ("in") or out of one: the glitchy
    * jack-in effect instead of a plain cut (effects/jackIn.ts). */
   jack?: "in" | "out";

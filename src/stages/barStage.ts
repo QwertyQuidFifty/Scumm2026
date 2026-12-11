@@ -186,7 +186,8 @@ export function createBarStage(): Stage {
     npcs: [
       {
         id: "bartender",
-        name: "Jake the Bartender",
+        name: "Jake",
+        unknownName: "bartender",
         position: { ...JAKE_BEHIND_BAR },
         description:
           "A gruff bartender with cybernetic implants. He's seen it all.",

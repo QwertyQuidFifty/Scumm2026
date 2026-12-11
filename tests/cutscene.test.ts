@@ -10,6 +10,12 @@ import { OPENING, OPENING_END, OPENING_SCENE } from "../src/OpeningSequence.ts";
 import { CRYPTIC_DOOR_OVERLAY_ID } from "../src/overlays/crypticDoorway.ts";
 import { VOUCHER_ITEM_ID } from "../src/items/voucher.ts";
 import type { Position } from "../src/types";
+import { walkInScene, walkInStart } from "../src/cutscene/walkIn.ts";
+import { HAVEN_GATE_TRANSITIONS } from "../src/stages/havenGateStage.ts";
+import {
+  STREET_FAR_END,
+  STREET_WALK_IN_TO,
+} from "../src/stages/overworldStage.ts";
 
 /** A game stand-in with a manual clock: records what the cutscene asks for. */
 class FakeHost implements CutsceneHost {
@@ -263,4 +269,60 @@ test("skipping the opening leaves the same end state", async () => {
   assert.equal(host.facing, "down");
   assert.ok(!host.log.some((l) => l.startsWith("player:")), "no lines");
   assert.equal(host.locked, false);
+});
+
+test("walking into a room: walk the last steps, then stand and face the way in", async () => {
+  const host = new FakeHost();
+  const from = { x: 408, y: 880 };
+  const to = { x: 408, y: 726 };
+  const done = runCutscene(host, walkInScene(from, to, "up"));
+  await host.advance(5000);
+  await done;
+  assert.deepEqual(host.log, [
+    "lock",
+    "place 408,880",
+    "walk to 408,726",
+    "place 408,726",
+    "face up",
+    "unlock",
+  ]);
+});
+
+test("skipping a walk-in still leaves him where he belongs", async () => {
+  const host = new FakeHost();
+  let cut: Cutscene | undefined;
+  const done = runCutscene(
+    host,
+    walkInScene({ x: 478, y: 618 }, { x: 478, y: 664 }, "down"),
+    (c) => (cut = c),
+  );
+  await host.advance(10);
+  cut!.skip();
+  await host.advance(100);
+  await done;
+  assert.deepEqual(host.player, { x: 478, y: 664 });
+  assert.equal(host.facing, "down");
+});
+
+test("a walk-in needs both a start and somewhere to walk to", () => {
+  const p = { x: 1, y: 2 };
+  assert.equal(walkInStart({ walkInFrom: p }), undefined);
+  assert.equal(walkInStart({ targetPosition: p }), undefined);
+  assert.deepEqual(walkInStart({ walkInFrom: p, targetPosition: p }), p);
+});
+
+test("arriving at the Haven gate, he walks up into the gap from below the screen", () => {
+  for (const t of HAVEN_GATE_TRANSITIONS.filter((t) => t.walkInFrom)) {
+    assert.equal(t.walkInFrom!.x, t.targetPosition!.x, "straight up");
+    // Feet below the bottom of the picture (808), head still in view.
+    assert.ok(t.walkInFrom!.y > 808 && t.walkInFrom!.y < 808 + 100);
+    assert.ok(t.walkInFrom!.y - t.targetPosition!.y < 200, "a few steps");
+  }
+  assert.equal(HAVEN_GATE_TRANSITIONS.filter((t) => t.walkInFrom).length, 2);
+});
+
+test("back from the map, he walks in from the far end of the street", () => {
+  assert.equal(STREET_WALK_IN_TO.x, STREET_FAR_END.x);
+  const steps = STREET_WALK_IN_TO.y - STREET_FAR_END.y;
+  assert.ok(steps > 20 && steps < 80, "a few steps towards the camera");
 });
