@@ -1,3 +1,4 @@
+import { isTouchPointer, noteInput } from "./input/touch";
 import { keyName } from "./input/keymap";
 import { Position } from "./types";
 
@@ -16,6 +17,9 @@ export class InputManager {
   private onClickCallback?: (position: Position) => void;
   private onRightClickCallback?: (position: Position) => void;
   private onHoverCallback?: (position: Position) => void;
+  /** Taps with a finger (see input/touch); clicks otherwise. */
+  private onTapCallback?: (position: Position) => void;
+  private lastPointerType = "";
   private onHoverExitCallback?: () => void;
   private onKeyPressCallback?: (key: string) => void;
 
@@ -37,12 +41,22 @@ export class InputManager {
   }
 
   private setupEventListeners(): void {
+    // Which pointer is in use: a finger's taps go to the tap handler.
+    this.canvas.addEventListener("pointerdown", (event) => {
+      this.lastPointerType = event.pointerType;
+      noteInput(event.pointerType);
+    });
+
     // Mouse click events
     this.canvas.addEventListener("click", (event) => {
       const gameCoords = this.screenToGameCoordinates(
         event.clientX,
         event.clientY,
       );
+      if (isTouchPointer(this.lastPointerType) && this.onTapCallback) {
+        this.onTapCallback(gameCoords);
+        return;
+      }
       if (this.onClickCallback) {
         this.onClickCallback(gameCoords);
       }
@@ -174,6 +188,10 @@ export class InputManager {
 
   setClickCallback(callback: (position: Position) => void): void {
     this.onClickCallback = callback;
+  }
+
+  setTapCallback(callback: (position: Position) => void): void {
+    this.onTapCallback = callback;
   }
 
   setHoverCallback(callback: (position: Position) => void): void {

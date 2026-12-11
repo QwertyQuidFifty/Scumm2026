@@ -32,6 +32,12 @@ export interface NPCData {
   interactionPoint?: Position; // Where the character should stand to interact with this NPC
   facingDirection?: Direction; // Which direction the NPC should face (default: down)
   seated?: boolean; // Sitting down: never walks anywhere
+  /** What the player calls them until they've talked (see npcPresence). */
+  unknownName?: string;
+  /** Only in the room once this story flag is set. */
+  requiresFlag?: string;
+  /** Gone from the room once this story flag is set. */
+  goneWithFlag?: string;
   /**
    * Spots they work between when left alone (see navigation/rounds), even
    * off the floor (behind a counter). Their position should be one of them.
@@ -164,6 +170,11 @@ export class NPC {
 
   getName(): string {
     return this.data.name;
+  }
+
+  /** What the player calls them before they've talked, if not their name. */
+  getUnknownName(): string | undefined {
+    return this.data.unknownName;
   }
 
   getPosition(): Position {

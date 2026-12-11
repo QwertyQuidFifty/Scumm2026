@@ -16,6 +16,14 @@ const K7 = "shopkeeper";
 /** The stage K-7's shop is (its id is a leftover from testing). */
 export const MECH_STORE_STAGE_ID = "test-indoor";
 
+/**
+ * Where the player stands to deal with K-7: right up against the counter,
+ * just to its side, close enough to hand the voucher over and be fitted
+ * (it's up and to his left, so he faces left: see faceTowards).
+ */
+export const K7_COUNTER_SPOT = { x: 532, y: 616 } as const;
+export const K7_COUNTER_FACING = "left" as const;
+
 export const K7_GREETING_LINES = {
   detect:
     "Customer detected. Scanning... You are carrying unredeemed merchandise.",
@@ -57,6 +65,8 @@ export function k7GreetingScene(
   return {
     name: "k7-greeting",
     async play(cut) {
+      await cut.walk([K7_COUNTER_SPOT]); // up to the counter first
+      cut.face(K7_COUNTER_FACING);
       await cut.npcSay(K7, G.detect);
       await cut.npcSay(K7, G.present);
       await cut.say(G.hello);
@@ -79,6 +89,8 @@ export function k7GreetingScene(
       }
     },
     end(host) {
+      host.placePlayer(K7_COUNTER_SPOT);
+      host.facePlayer(K7_COUNTER_FACING);
       for (const perk of due) host.setFlag(voucherFlag(perk), true);
     },
   };

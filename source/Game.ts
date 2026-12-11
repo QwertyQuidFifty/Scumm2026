@@ -1,3 +1,7 @@
+import { isTouchUi, tapOutcome } from "./input/touch";
+import { PREACHER_TREE } from "./dialogues/preacher";
+import { shownName } from "./npcPresence";
+import { walkInScene, walkInStart } from "./cutscene/walkIn";
 import { OPENING_SCENE } from "./OpeningSequence";
 import {
   createVoucherItem,
@@ -160,6 +164,9 @@ import {
 } from "./DialogueTree";
 import { DialogueUI } from "./DialogueUI";
 import { lightForFeet, lightingForStage } from "./effects/lighting";
+
+/** How long a cutscene runs before touch players are offered Skip. */
+const SKIP_BUTTON_DELAY_MS = 500;
 
 export class Game {
   private app!: Application;
@@ -402,6 +409,11 @@ export class Game {
       this.handleCanvasClick(position);
     });
 
+    // A finger's taps: show first, then act (see input/touch)
+    this.inputManager.setTapCallback((position: Position) => {
+      this.handleCanvasTap(position);
+    });
+
     // Set up right-click handler
     this.inputManager.setRightClickCallback((position: Position) => {
       this.handleCanvasRightClick(position);
@@ -627,7 +639,7 @@ export class Game {
         maya_greeting: {
           id: "maya_greeting",
           npcText:
-            "Ooh, look at that skin. Full reboot? That kind of work must have cost a fortune. Got some rare tech here, if you're buying.",
+            "Ooh, look at that skin. Full reboot? That kind of work must have cost a fortune. I'm Maya. Got some rare tech here, if you're buying.",
           responses: [
             {
               id: "ask_skin",
@@ -835,6 +847,7 @@ export class Game {
     this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
     this.dialogueManager.registerDialogueTree(VR_COURIER_TREE);
     this.dialogueManager.registerDialogueTree(HAVEN_NEWBIE_TREE);
+    this.dialogueManager.registerDialogueTree(PREACHER_TREE);
 
     console.log("Dialogue trees initialized for Jake and Maya");
   }
@@ -899,6 +912,11 @@ export class Game {
       "UI components positioned in right column with larger buttons/slots and better separation",
     );
   }
+
+  private skipButton?: HTMLButtonElement;
+
+  /** What the last tap with a finger picked out (see handleCanvasTap). */
+  private armedTap: unknown;
 
   private handleCanvasClick(position: Position): void {
     // No input during cutscenes or behind the menu
@@ -1059,6 +1077,41 @@ export class Game {
         console.log("Cannot move to that position - outside walkable area");
       }
     }
+  }
+
+  /**
+   * A tap with a finger (see input/touch): with Walk selected, the first
+   * tap on something shows what it is, and a second tap on it does its
+   * default action. Otherwise it's a click.
+   */
+  private handleCanvasTap(position: Position): void {
+    const busy =
+      this.cutscene ||
+      this.saveMenu?.isOpen() ||
+      this.dialogueManager.isDialogueActive() ||
+      this.isOnPanel(position);
+    if (busy) {
+      this.armedTap = undefined;
+      this.handleCanvasClick(position);
+      return;
+    }
+    const world = this.toWorld(position);
+    const npc = this.npcManager.getNPCAtPosition(world.x, world.y);
+    const object = npc
+      ? undefined
+      : this.objectManager.getObjectAtPosition(world.x, world.y);
+    const target =
+      npc ?? object ?? this.passersBy?.at(world.x, world.y) ?? undefined;
+    const outcome = tapOutcome(
+      this.armedTap,
+      target,
+      this.gameState.currentAction !== "walk" || !!this.selectedInventoryItem,
+      object?.defaultAction === "walk",
+    );
+    this.armedTap = outcome === "arm" ? target : undefined;
+    if (outcome === "arm") this.handleCanvasHover(position);
+    else if (outcome === "act") this.handleCanvasRightClick(position);
+    else this.handleCanvasClick(position);
   }
 
   private handleCanvasRightClick(position: Position): void {
@@ -1289,10 +1342,10 @@ export class Game {
         // If we have a selected inventory item, append the NPC name to "Use X with"
         if (this.selectedInventoryItem) {
           this.actionBar.updateText(
-            `Use ${this.selectedInventoryItem.name.toLowerCase()} with ${hoveredNPC.getName().toLowerCase()}`,
+            `Use ${this.selectedInventoryItem.name.toLowerCase()} with ${this.npcName(hoveredNPC)}`,
           );
         } else {
-          this.actionBar.showObjectHover(hoveredNPC.getName());
+          this.actionBar.showObjectHover(this.npcName(hoveredNPC));
         }
       } else if (hoveredObject) {
         // Handle object hover
@@ -1303,7 +1356,7 @@ export class Game {
         // If we have a selected inventory item, append the object name to "Use X with"
         if (this.selectedInventoryItem) {
           this.actionBar.updateText(
-            `Use ${this.selectedInventoryItem.name.toLowerCase()} with ${hoveredObject.name.toLowerCase()}`,
+            `Use ${this.selectedInventoryItem.name.toLowerCase()} with ${hoveredObject.name}`,
           );
         } else {
           this.actionBar.showObjectHover(hoveredObject.name);
@@ -1504,7 +1557,7 @@ export class Game {
       }
 
       default: {
-        const errorText = `I can't ${action} with ${npc.getName()}.`;
+        const errorText = `I can't ${action} with ${this.npcName(npc)}.`;
         const errorPosition = npc.getSpeechBubblePosition();
 
         if (this.speechBubble) {
@@ -1785,7 +1838,33 @@ export class Game {
     } finally {
       this.revealPending = true;
     }
+    if (this.walkIn(transition)) return;
     this.greetOnArrival();
+  }
+
+  /** What the player calls someone: their name once they've talked. */
+  private npcName(npc: NPC): string {
+    return shownName(
+      {
+        id: npc.getId(),
+        name: npc.getName(),
+        unknownName: npc.getUnknownName(),
+      },
+      (key) => this.dialogueManager.getFlag(key) === true,
+    );
+  }
+
+  /**
+   * Walk the player the last few steps into the new room, if the way in
+   * says so. They're put at the start before the room is shown.
+   */
+  private walkIn(transition: StageTransition): boolean {
+    const from = walkInStart(transition);
+    if (!from || !transition.targetPosition) return false;
+    void this.playCutscene(
+      walkInScene(from, transition.targetPosition, transition.targetFacing),
+    );
+    return true;
   }
 
   /** Walking into the Mech Store with something to redeem, K-7 speaks up. */
@@ -2299,7 +2378,7 @@ export class Game {
       void this.playThenFit(scene());
       return;
     }
-    const reaction = giveReaction(npc.getId(), npc.getName(), item.id);
+    const reaction = giveReaction(npc.getId(), this.npcName(npc), item.id);
     void this.playCutscene({
       name: `give ${item.id} to ${npc.getId()}`,
       async play(cut) {
@@ -2317,11 +2396,18 @@ export class Game {
   private async playCutscene(script: CutsceneScript): Promise<void> {
     if (this.cutscene) return; // one at a time
     console.log(`Cutscene: ${script.name}`);
+    // On touch screens, offer Skip once it's clearly more than a moment.
+    const offerSkip = setTimeout(() => {
+      if (this.cutscene && this.skipButton && isTouchUi())
+        this.skipButton.hidden = false;
+    }, SKIP_BUTTON_DELAY_MS);
     await runCutscene(
       this.cutsceneHost(),
       script,
       (cut) => (this.cutscene = cut),
       () => {
+        clearTimeout(offerSkip);
+        if (this.skipButton) this.skipButton.hidden = true;
         this.cutscene = null;
         this.revertToWalkAction();
         this.autosaveDue = true;
@@ -3071,7 +3157,7 @@ export class Game {
     // Force update even if locked (right-click interruption)
     if (this.actionBar) {
       this.actionBar.unlockFromInteraction(); // Temporarily unlock
-      this.actionBar.showObjectHoverWithAction(npc.getName(), action);
+      this.actionBar.showObjectHoverWithAction(this.npcName(npc), action);
     }
 
     // Move character to NPC interaction point and execute the default action
@@ -3614,6 +3700,15 @@ export class Game {
     this.menuButton.disabled = true;
     this.menuButton.addEventListener("click", () => this.openMenu());
     this.gameContainer.appendChild(this.menuButton);
+
+    // No Esc key on a phone: a Skip button during cutscenes instead.
+    this.skipButton = document.createElement("button");
+    this.skipButton.type = "button";
+    this.skipButton.className = "skip-button";
+    this.skipButton.textContent = "Skip";
+    this.skipButton.hidden = true;
+    this.skipButton.addEventListener("click", () => this.cutscene?.skip());
+    this.gameContainer.appendChild(this.skipButton);
 
     // Leaving the page: keep where the player has got to.
     document.addEventListener("visibilitychange", () => {

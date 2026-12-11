@@ -47,6 +47,12 @@ export const HAVEN_FLOOR_BOTTOM = artRowBottom(173);
  */
 export const HAVEN_PAN_RIGHT_AT = 0.88;
 
+/**
+ * Coming in from the map: below the bottom of the screen in the gap, the
+ * top half of him in view, walking up to the arrival spot.
+ */
+export const HAVEN_WALK_IN_FROM = { x: 408, y: 880 };
+
 /** Where you arrive from the map: in the gap, facing the gate. */
 export const HAVEN_ARRIVAL = { x: 408, y: HAVEN_FLOOR_BOTTOM - 10 };
 
@@ -290,6 +296,7 @@ export const HAVEN_GATE_TRANSITIONS: StageTransition[] = [
     triggerObjectId: MAP_PLACES.havenGate,
     targetPosition: HAVEN_ARRIVAL,
     targetFacing: "up", // towards the gate
+    walkInFrom: HAVEN_WALK_IN_FROM,
   },
   {
     // Clicking the Haven itself on the map, until its inside can be reached.
@@ -298,6 +305,7 @@ export const HAVEN_GATE_TRANSITIONS: StageTransition[] = [
     triggerObjectId: MAP_HAVEN_TO_GATE_ID,
     targetPosition: HAVEN_ARRIVAL,
     targetFacing: "up",
+    walkInFrom: HAVEN_WALK_IN_FROM,
   },
   {
     fromStageId: HAVEN_GATE_STAGE_ID,

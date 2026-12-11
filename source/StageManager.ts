@@ -6,9 +6,14 @@ import {
   OVERWORLD_STAGE_ID,
   ROAD_OUT_ID,
   STREET_FAR_END,
+  STREET_WALK_IN_TO,
   createOverworldStage,
 } from "./stages/overworldStage";
 import { unlockedObjects } from "./stages/lockedObjects";
+import { presentNPCs } from "./npcPresence";
+import { K7_COUNTER_SPOT } from "./scenes/k7Greeting";
+import { PREACHER_ID } from "./dialogues/preacher";
+import { DELIVERY_JOB_FLAG } from "./items/parcels";
 import { createVrRestroomStage, LOG_OUT } from "./stages/vrRestroomStage";
 import {
   HAVEN_GATE_TRANSITIONS,
@@ -234,6 +239,8 @@ export class StageManager {
         {
           id: "street-vendor",
           name: "Maya",
+          unknownName: "street vendor",
+          goneWithFlag: DELIVERY_JOB_FLAG, // moves on once he has the parcels
           position: { x: 36, y: 712 }, // On the street
           description:
             "A street vendor selling data chips and tech components.",
@@ -246,6 +253,27 @@ export class StageManager {
           spriteType: "customer",
           facingDirection: "right", // Maya faces right
           interactionPoint: { x: 145, y: 703 }, // Stand in front of vendor on street
+        },
+        {
+          // Takes Maya's corner once she has gone.
+          id: PREACHER_ID,
+          name: "Brother Tutorial",
+          unknownName: "preacher",
+          requiresFlag: DELIVERY_JOB_FLAG,
+          position: { x: 36, y: 712 },
+          description:
+            "A preacher in a propeller beanie, handing out leaflets nobody takes.",
+          ambientLines: [
+            "Blessed are the beginners!",
+            "Do not grind! Do not spec! Do not min-max!",
+            "*spins the propeller on the beanie, reverently*",
+            "Return to the starter zone, all of you!",
+            "Every upgrade is a step down!",
+          ],
+          defaultAction: "talk",
+          spriteType: "preacher",
+          facingDirection: "right",
+          interactionPoint: { x: 145, y: 703 },
         },
       ],
       characterStartPosition: { x: 400, y: 690 },
@@ -358,9 +386,9 @@ export class StageManager {
           defaultAction: "talk",
           spriteType: "android",
           facingDirection: "down",
-          // In front of the counter and off to the side, so the player
-          // faces the android without standing in front of it
-          interactionPoint: { x: 590, y: 632 },
+          // Up against the counter beside it, close enough to hand things
+          // over (shared with the greeting scene)
+          interactionPoint: { ...K7_COUNTER_SPOT },
         },
       ],
       characterStartPosition: { x: 863, y: 628 },
@@ -443,7 +471,9 @@ export class StageManager {
       fromStageId: OVERWORLD_STAGE_ID,
       toStageId: "cyberpunk-street",
       triggerObjectId: MAP_SPAWN_POINT_ID,
-      targetPosition: STREET_FAR_END,
+      // In from the distance, a few steps down the street.
+      walkInFrom: STREET_FAR_END,
+      targetPosition: STREET_WALK_IN_TO,
       targetFacing: "down", // back into the street
     });
 
@@ -934,7 +964,7 @@ export class StageManager {
 
     // Add stage NPCs
     let loadedCount = 0;
-    for (const npcData of stage.npcs) {
+    for (const npcData of presentNPCs(stage.npcs, this.hasFlag)) {
       console.log(
         `Attempting to add NPC: ${npcData.name} (${npcData.id}) with sprite type: ${npcData.spriteType}`,
       );

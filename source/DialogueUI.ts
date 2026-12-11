@@ -1,5 +1,13 @@
 import { Container, Graphics, Text, TextStyle } from "pixi.js";
 import { DialogueResponse } from "./DialogueTree";
+import {
+  MOUSE_CHOICES,
+  TOUCH_ROW_GAP,
+  rowAt,
+  touchChoices,
+  type ChoiceStyle,
+} from "./dialogueLayout";
+import { isTouchUi } from "./input/touch";
 
 export class DialogueUI {
   private container: Container;
@@ -18,6 +26,12 @@ export class DialogueUI {
   private readonly selectedColor = 0x333333;
   private readonly textColor = 0xffffff;
   private readonly selectedTextColor = 0xffff00;
+
+  /** Where each choice's row starts and how tall it is (local y). */
+  private rowTops: number[] = [];
+  private rowHeights: number[] = [];
+  /** The row a press went down on: it's picked only if it lifts there. */
+  private pressedIndex = -1;
 
   private readonly gameHeight: number;
   /** Light scenes (the LooV) get a dark box behind the choices. */
@@ -47,6 +61,7 @@ export class DialogueUI {
     this.responses = responses;
     this.selectedIndex = -1; // No default selection\n    this.hoveredIndex = -1; // No default hover
 
+    this.pressedIndex = -1;
     this.clearResponseTexts();
     this.createResponseTexts();
     this.updateBackground();
@@ -124,9 +139,15 @@ export class DialogueUI {
 
     // Convert to local coordinates
     const localY = y - this.container.y;
-    const responseIndex = Math.floor(
-      (localY - this.padding) / this.responseHeight,
-    );
+    const responseIndex = rowAt(this.rowTops, this.rowHeights, localY);
+    const pressed = this.pressedIndex;
+    this.pressedIndex = -1;
+    // Lifted on a different row from the one pressed: pick nothing.
+    if (pressed >= 0 && pressed !== responseIndex) {
+      this.hoveredIndex = -1;
+      this.updateSelection();
+      return true;
+    }
 
     if (responseIndex >= 0 && responseIndex < this.responses.length) {
       this.selectedIndex = responseIndex;
@@ -157,16 +178,30 @@ export class DialogueUI {
   }
 
   private createResponseTexts(): void {
+    const style = this.choiceStyle();
     const textStyle: Partial<TextStyle> = {
       fontFamily: "monospace",
-      fontSize: 24, // Increased from 14 to 24 (10 sizes larger)
+      fontSize: style.fontSize,
       fill: this.textColor,
+      ...(style.wrap
+        ? { wordWrap: true, wordWrapWidth: this.wrapWidth(), breakWords: true }
+        : {}),
     };
 
+    this.rowTops = [];
+    this.rowHeights = [];
+    let top = this.padding;
     this.responses.forEach((response, index) => {
       const text = new Text(`${index + 1}. ${response.text}`, textStyle);
       text.x = this.padding + 20; // Shifted 20px to the right
-      text.y = this.padding + index * this.responseHeight;
+      const height = style.wrap
+        ? text.height + style.rowGap
+        : this.responseHeight;
+      // Wrapped rows: the text sits in the middle of its taller row.
+      text.y = style.wrap ? top + style.rowGap / 2 : top;
+      this.rowTops.push(top);
+      this.rowHeights.push(height);
+      top += height;
 
       // Enable interactive events for hover
       text.eventMode = "static";
@@ -183,11 +218,12 @@ export class DialogueUI {
         this.updateSelection();
       });
 
-      // Add click event listener
+      // Pressing a choice lights it; it's picked when the press lifts on
+      // the same row (handleClick), so sliding off picks nothing.
       text.on("pointerdown", () => {
-        this.selectedIndex = index;
+        this.pressedIndex = index;
+        this.hoveredIndex = index;
         this.updateSelection();
-        this.selectCurrentResponse();
       });
 
       this.container.addChild(text);
@@ -195,12 +231,39 @@ export class DialogueUI {
     });
   }
 
+  private wrapWidth(): number {
+    return 1024 - (this.padding + 20) * 2;
+  }
+
+  /** Mouse: as always. Touch: the biggest text whose rows fit. */
+  private choiceStyle(): ChoiceStyle {
+    if (!isTouchUi()) return MOUSE_CHOICES;
+    const lines = this.responses.map((r, i) => `${i + 1}. ${r.text}`);
+    return touchChoices((fontSize) => {
+      const style = new TextStyle({
+        fontFamily: "monospace",
+        fontSize,
+        wordWrap: true,
+        wordWrapWidth: this.wrapWidth(),
+        breakWords: true,
+      });
+      return lines.reduce((sum, line) => {
+        const text = new Text(line, style);
+        const h = text.height;
+        text.destroy();
+        return sum + h + TOUCH_ROW_GAP;
+      }, this.padding * 2);
+    }, this.gameHeight);
+  }
+
+  /** The choices' total height. */
+  private rowsHeight(): number {
+    return this.rowHeights.reduce((a, b) => a + b, 0);
+  }
+
   private updateBackground(): void {
     const width = 1024; // Full game area width
-    const height = Math.max(
-      this.responses.length * this.responseHeight + this.padding * 2,
-      60,
-    );
+    const height = Math.max(this.rowsHeight() + this.padding * 2, 60);
 
     // Long lists start higher up, so the last choice stays on screen.
     const usual =
@@ -238,9 +301,9 @@ export class DialogueUI {
         const selectionBg = new Graphics()
           .rect(
             this.padding + 15, // Adjusted for right shift
-            this.padding + index * this.responseHeight - 2,
+            this.rowTops[index] - 2,
             1024 - this.padding * 2 - 10,
-            this.responseHeight,
+            this.rowHeights[index],
           )
           .fill({ color: this.selectedColor, alpha: 0.3 });
 

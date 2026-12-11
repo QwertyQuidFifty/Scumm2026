@@ -1877,6 +1877,95 @@ export const TRADER_DESIGN: CharacterDesign = {
   arms: { ...PLAYER_DESIGN.arms, right: TRADER_RIGHT, left: TRADER_LEFT },
 };
 
+/**
+ * A preacher of the Noobs: the propeller beanie of the eternal beginner
+ * and a plain green starter robe.
+ */
+export const PREACHER_DESIGN: CharacterDesign = {
+  ...PLAYER_DESIGN,
+  palette: {
+    ...PLAYER_DESIGN.palette,
+    Q: 0x5ad0ff, // propeller blades
+    C: 0xd83a3a, // beanie panels
+    c: 0xf0c838,
+    A: 0x3a6ad8,
+    k: 0x2a2a3a, // beanie band
+    H: 0x6a4a30, // mousy hair
+    h: 0x4a3220,
+    S: 0xf0caa8,
+    s: 0xc89a7a,
+    G: 0x8ab86a, // starter robe
+    J: 0x5a8a3e,
+    j: 0x3a5e28,
+    N: 0xf0c838, // its yellow trim
+    T: 0xe8e0c8,
+    t: 0xb8b098,
+    Y: 0xf0c838,
+    P: 0x5a8a3e,
+    p: 0x3a5e28,
+    B: 0x6a4a30,
+    b: 0x4a3220,
+  },
+  head: {
+    y: 1,
+    sideX: 9,
+    front: [
+      ".QQQQKKQQQQ.",
+      ".....KK.....",
+      "....CCCC....",
+      "..CCccAACC..",
+      ".CCccAAAACC.",
+      ".kkkkkkkkkk.",
+      ".HSSSSSSSSH.",
+      ".SSSSSSSSSs.",
+      ".SSeSSSSeSs.",
+      ".SSeSSSSeSs.",
+      ".sSSSSsSSSs.",
+      "..SSSrrSSs..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+    ],
+    back: [
+      ".QQQQKKQQQQ.",
+      ".....KK.....",
+      "....CCCC....",
+      "..CCccAACC..",
+      ".CCccAAAACC.",
+      ".kkkkkkkkkk.",
+      ".HHHHHHHHHh.",
+      ".HHHHHHHHHh.",
+      ".HHHHHHHHhh.",
+      ".hHHHHHHHhh.",
+      "..hHHHHHhh..",
+      "...sSSSSs...",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+      "....ssss....",
+    ],
+    side: [
+      "...QQQKQQQ..",
+      "......K.....",
+      "....CCCC....",
+      "..CCccAACC..",
+      ".CCccAAAACC.",
+      ".kkkkkkkkkk.",
+      "..HHHSSSSS..",
+      ".HHHSSSSSSS.",
+      ".HHsSSSSeSS.",
+      ".HHsSSSSeSSS",
+      ".hHsSSSSSSS.",
+      "..hsSSSSrS..",
+      "...ssSSSs...",
+      "....sss.....",
+      "....sss.....",
+      "....sss.....",
+    ],
+  },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -1895,4 +1984,5 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   lifer: LIFER_DESIGN,
   traveller: TRAVELLER_DESIGN,
   trader: TRADER_DESIGN,
+  preacher: PREACHER_DESIGN,
 };
