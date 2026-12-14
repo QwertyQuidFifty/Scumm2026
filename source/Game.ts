@@ -2125,6 +2125,7 @@ export class Game {
   private applyCamera(): void {
     const offset = this.camera.toScreen(0);
     if (this.gameWorldContainer) this.gameWorldContainer.x = offset;
+    this.stageManager.setScroll(-offset);
     if (this.navDebug) this.navDebug.x = offset;
     if (this.lightDebug) this.lightDebug.x = offset;
     if (this.speechBubble) this.speechBubble.viewOffsetX = -offset;

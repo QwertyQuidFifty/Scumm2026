@@ -1,4 +1,5 @@
 import type { BattleLayout } from "./effects/siegeBattle";
+import type { Backdrop } from "./stages/stageBackground";
 import type { PanEdges } from "./navigation/camera";
 import { Position } from "./types";
 import { InteractiveObjectData } from "./InteractiveObject";
@@ -54,7 +55,17 @@ export interface Stage {
   /** A map: its painted lights twinkle and haze drifts over it. */
   mapAmbience?: boolean;
   /** A battle going on in the distance, until its flag is set. */
-  battle?: { layout: BattleLayout; pixel: number; goneWithFlag: string };
+  battle?: {
+    layout: BattleLayout;
+    pixel: number;
+    goneWithFlag: string;
+    /** How fast the ground it's fought over pans (see backdrops). */
+    speed: number;
+  };
+  /** Pictures further off than the background, which pan more slowly. */
+  backdrops?: Backdrop[];
+  /** Other pictures to use once a story flag is set. */
+  backgroundWhen?: { flag: string; assetKey: string; backdrops?: Backdrop[] };
   /** The player wears the LooV's free default skin here. */
   avatarSkin?: boolean;
   /** The player's walking speed here, px per second (default PLAYER_WALK_SPEED). */

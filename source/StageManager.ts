@@ -46,6 +46,7 @@ import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
 import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
 import { LooVScreensLayer } from "./effects/LooVScreensLayer";
+import { backdropDrift, stagePictures } from "./stages/stageBackground";
 import { SiegeBattleLayer } from "./effects/SiegeBattleLayer";
 import { signsForStage } from "./effects/neonSigns";
 import { WalkBehindLayer } from "./effects/WalkBehindLayer";
@@ -63,6 +64,10 @@ export class StageManager {
   private mapAmbience?: MapAmbienceLayer;
   private looVScreens?: LooVScreensLayer;
   private battle?: SiegeBattleLayer;
+  /** Pictures behind the background, panning more slowly. */
+  private backdrops: { sprite: Sprite; speed: number }[] = [];
+  /** How far the view has panned. */
+  private scroll = 0;
   private walkBehinds?: WalkBehindLayer;
   private keySprite?: KeySprite;
   private stageContainer: Container;
@@ -757,13 +762,10 @@ export class StageManager {
     stage: Stage,
     parentContainer: Container,
   ): Promise<boolean> {
-    const backgroundTexture = this.assetManager.getAsset(
-      stage.backgroundAssetKey,
-    );
+    const pictures = stagePictures(stage, this.hasFlag);
+    const backgroundTexture = this.assetManager.getAsset(pictures.assetKey);
     if (!backgroundTexture) {
-      console.error(
-        `Background texture not found: ${stage.backgroundAssetKey}`,
-      );
+      console.error(`Background texture not found: ${pictures.assetKey}`);
       return false;
     }
 
@@ -786,6 +788,26 @@ export class StageManager {
         -1000, // Very low Y position to ensure it's always behind everything
         "object",
       );
+
+      // Pictures further off, showing through the gaps in the background
+      pictures.backdrops.forEach(({ assetKey, speed }, i) => {
+        const texture = this.assetManager.getAsset(assetKey);
+        if (!texture) {
+          console.error(`Backdrop texture not found: ${assetKey}`);
+          return;
+        }
+        const sprite = new Sprite(texture);
+        sprite.width = stage.backgroundWidth;
+        sprite.height = stage.backgroundHeight;
+        sprite.y = this.backgroundSprite!.y;
+        this.backdrops.push({ sprite, speed });
+        this.depthManager!.registerSprite(
+          `backdrop-${i}`,
+          sprite,
+          -1100 + i * 10,
+          "object",
+        );
+      });
 
       // Animated neon sign overlays, just above the background
       const signs = signsForStage(stage.id);
@@ -845,15 +867,22 @@ export class StageManager {
         );
       }
 
-      // A battle in the distance, above the background and its overlays
+      // A battle in the distance: its far side between the backdrops and
+      // the background, its near side in front of both
       if (stage.battle) {
         this.battle = new SiegeBattleLayer(
           stage.battle.layout,
           stage.battle.pixel,
         );
         this.depthManager.registerSprite(
-          "siege-battle",
-          this.battle.container,
+          "siege-battle-far",
+          this.battle.far,
+          -1005,
+          "object",
+        );
+        this.depthManager.registerSprite(
+          "siege-battle-near",
+          this.battle.near,
           1,
           "object",
         );
@@ -1087,10 +1116,18 @@ export class StageManager {
 
     // Remove the battle
     if (this.battle) {
-      this.depthManager?.unregisterSprite("siege-battle");
+      this.depthManager?.unregisterSprite("siege-battle-far");
+      this.depthManager?.unregisterSprite("siege-battle-near");
       this.battle.destroy();
       this.battle = undefined;
     }
+
+    // Remove the backdrops
+    this.backdrops.forEach(({ sprite }, i) => {
+      this.depthManager?.unregisterSprite(`backdrop-${i}`);
+      sprite.destroy();
+    });
+    this.backdrops = [];
 
     // Remove background sprite
     if (this.backgroundSprite) {
@@ -1136,15 +1173,28 @@ export class StageManager {
     this.stageContainer.removeChildren();
   }
 
+  /** The view has panned: distant pictures lag behind. */
+  setScroll(scroll: number): void {
+    this.scroll = scroll;
+    for (const { sprite, speed } of this.backdrops) {
+      sprite.x = backdropDrift(scroll, speed);
+    }
+  }
+
   /** Animate per-stage background effects (neon signs, a map's lights). */
   updateEffects(timeMs: number): void {
     this.neonLayer?.update(timeMs);
     this.mapAmbience?.update(timeMs);
     this.looVScreens?.update(timeMs);
     if (this.battle) {
-      const over = this.getCurrentStage()?.battle?.goneWithFlag;
-      this.battle.container.visible = !over || !this.hasFlag(over);
-      this.battle.update(timeMs);
+      const battle = this.getCurrentStage()?.battle;
+      const on = !battle || !this.hasFlag(battle.goneWithFlag);
+      this.battle.far.visible = on;
+      this.battle.near.visible = on;
+      this.battle.update(
+        timeMs,
+        backdropDrift(this.scroll, battle?.speed ?? 1),
+      );
     }
   }
 

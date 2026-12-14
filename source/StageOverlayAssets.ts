@@ -1,4 +1,3 @@
-import { SCRAPYARD_OVERLAYS } from "./stages/scrapyardStage";
 import {
   buildCrypticDoorway,
   CRYPTIC_DOOR_OVERLAY_ID,
@@ -363,9 +362,6 @@ export class StageOverlayAssets {
         assetType: "png",
         pngPath: "./assets/haven-gate-foreground.png",
       },
-
-      // The scrapyard's siege props and what's left after it
-      ...SCRAPYARD_OVERLAYS,
 
       // Small stool in mechstore
       {

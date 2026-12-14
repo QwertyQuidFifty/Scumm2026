@@ -25,39 +25,58 @@ const TYRE = 0x1c1a22;
 const TYRE_EDGE = 0x6a6472;
 
 /**
- * Draws the scrapyard siege's battle over the background and behind the
- * people, in whole art pixels. What happens when is in siegeBattle.
+ * Draws the scrapyard siege's battle in whole art pixels, in two parts:
+ * what's out over the yard goes behind the overpass, so the mast and the
+ * tent hide it, and what's this side of the parapet goes in front. What
+ * happens when is in siegeBattle.
  */
 export class SiegeBattleLayer {
-  readonly container = new Container();
-  private readonly g = new Graphics();
+  /** Behind the overpass. */
+  readonly far = new Container();
+  /** In front of it, behind the people. */
+  readonly near = new Container();
+  private readonly farG = new Graphics();
+  private readonly nearG = new Graphics();
+  /** Where the yard disappears behind the parapet, in art pixels. */
+  private readonly edge: number;
   private readonly plan: BattlePlan;
   private readonly pixel: number;
   private frame = -1;
+  private drift = 0;
 
   /** @param pixel game units per art pixel */
   constructor(layout: BattleLayout, pixel: number) {
     this.plan = planBattle(layout);
     this.pixel = pixel;
-    this.container.eventMode = "none";
-    this.container.scale.set(pixel);
-    this.container.addChild(this.g);
+    this.edge = Math.round(layout.edgeY / pixel);
+    this.far.addChild(this.farG);
+    this.near.addChild(this.nearG);
+    for (const c of [this.far, this.near]) {
+      c.eventMode = "none";
+      c.scale.set(pixel);
+    }
   }
 
-  update(timeMs: number): void {
+  /** @param drift how far the yard has slipped against the overpass */
+  update(timeMs: number, drift: number): void {
     const frame = Math.floor(timeMs / FRAME_MS);
-    if (frame === this.frame) return;
+    if (frame === this.frame && drift === this.drift) return;
     this.frame = frame;
-    this.g.clear();
-    this.draw(battleAt(this.plan, frame * FRAME_MS));
+    this.drift = drift;
+    this.farG.clear();
+    this.nearG.clear();
+    this.draw(battleAt(this.plan, frame * FRAME_MS, drift));
   }
 
   destroy(): void {
-    this.container.destroy({ children: true });
+    this.far.destroy({ children: true });
+    this.near.destroy({ children: true });
   }
 
   private dot(x: number, y: number, color: number, w = 1, h = 1): void {
-    this.g.rect(Math.round(x), Math.round(y), w, h).fill(color);
+    const py = Math.round(y);
+    const g = py < this.edge ? this.farG : this.nearG;
+    g.rect(Math.round(x), py, w, h).fill(color);
   }
 
   private art(p: Point): Point {
@@ -153,7 +172,7 @@ export class SiegeBattleLayer {
         const rag = hash(b.seed + dx * 31, dy) * 0.2;
         const tall = burning && dy > 0 ? 2.4 : 1.1;
         const d = Math.hypot(dx, dy * tall) / r + rag + billow;
-        if (d > 1.05) continue;
+        if (d > 1.05 || cy + dy >= this.edge) continue;
         const dither = bayerThreshold(cx + dx, cy + dy);
         if (burning) {
           const heat = d * 2.4 + fire * 1.5 + dither - 0.5;

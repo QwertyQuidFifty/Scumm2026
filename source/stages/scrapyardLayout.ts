@@ -162,6 +162,13 @@ export const TROOPS = {
   commander: { x: 1810, y: 668 },
 } as const;
 
+/**
+ * How fast the distance pans next to the deck. The backdrops are patched
+ * only as far right as these let you see (tools/scrapyard), so anything
+ * faster needs more of them painted.
+ */
+export const SPEEDS = { yard: 0.85, skyline: 0.7 } as const;
+
 /** The battle's own points (see effects/siegeBattle). */
 export const BATTLE = {
   /** A trooper's muzzle, from where they stand. */
