@@ -44,6 +44,7 @@ import { StageOverlayAssets, STOOL_FOOTPRINT } from "./StageOverlayAssets";
 import { DOOR_POLYGON } from "./overlays/openDoorway";
 import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
+import { MapBattleLayer } from "./effects/MapBattleLayer";
 import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
 import { LooVScreensLayer } from "./effects/LooVScreensLayer";
 import { backdropDrift, stagePictures } from "./stages/stageBackground";
@@ -63,6 +64,7 @@ export class StageManager {
   private neonLayer?: NeonSignLayer;
   private mapAmbience?: MapAmbienceLayer;
   private looVScreens?: LooVScreensLayer;
+  private mapBattle?: MapBattleLayer;
   private battle?: SiegeBattleLayer;
   /** Pictures behind the background, panning more slowly. */
   private backdrops: { sprite: Sprite; speed: number }[] = [];
@@ -854,6 +856,18 @@ export class StageManager {
         );
       }
 
+      // A battle seen from the map: above the haze, below the figures
+      if (stage.mapBattle) {
+        const { layout, pixel } = stage.mapBattle;
+        this.mapBattle = new MapBattleLayer(layout, pixel);
+        this.depthManager.registerSprite(
+          "map-battle",
+          this.mapBattle.container,
+          -997,
+          "object",
+        );
+      }
+
       // The LooV's banner ticker and mirror ads
       if (stage.looVScreens) {
         this.looVScreens = new LooVScreensLayer();
@@ -1107,6 +1121,13 @@ export class StageManager {
       this.mapAmbience = undefined;
     }
 
+    // Remove the map's battle
+    if (this.mapBattle) {
+      this.depthManager?.unregisterSprite("map-battle");
+      this.mapBattle.destroy();
+      this.mapBattle = undefined;
+    }
+
     // Remove the LooV's screens
     if (this.looVScreens) {
       this.depthManager?.unregisterSprite("loov-screens");
@@ -1186,6 +1207,11 @@ export class StageManager {
     this.neonLayer?.update(timeMs);
     this.mapAmbience?.update(timeMs);
     this.looVScreens?.update(timeMs);
+    if (this.mapBattle) {
+      const over = this.getCurrentStage()?.mapBattle?.goneWithFlag;
+      this.mapBattle.container.visible = !over || !this.hasFlag(over);
+      this.mapBattle.update(timeMs);
+    }
     if (this.battle) {
       const battle = this.getCurrentStage()?.battle;
       const on = !battle || !this.hasFlag(battle.goneWithFlag);

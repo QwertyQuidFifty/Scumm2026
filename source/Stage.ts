@@ -1,4 +1,5 @@
 import type { BattleLayout } from "./effects/siegeBattle";
+import type { MapBattleLayout } from "./effects/mapBattle";
 import type { Backdrop } from "./stages/stageBackground";
 import type { PanEdges } from "./navigation/camera";
 import { Position } from "./types";
@@ -62,6 +63,8 @@ export interface Stage {
     /** How fast the ground it's fought over pans (see backdrops). */
     speed: number;
   };
+  /** A battle as seen from the map, until a story flag is set. */
+  mapBattle?: { layout: MapBattleLayout; pixel: number; goneWithFlag: string };
   /** Pictures further off than the background, which pan more slowly. */
   backdrops?: Backdrop[];
   /** Other pictures to use once a story flag is set. */
