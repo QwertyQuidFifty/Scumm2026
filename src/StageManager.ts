@@ -19,6 +19,10 @@ import {
   HAVEN_GATE_TRANSITIONS,
   createHavenGateStage,
 } from "./stages/havenGateStage";
+import {
+  createScrapyardStage,
+  SCRAPYARD_TRANSITIONS,
+} from "./stages/scrapyardStage";
 
 import { Sprite, Container, Renderer } from "pixi.js";
 import { Stage, StageTransition } from "./Stage";
@@ -42,6 +46,7 @@ import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
 import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
 import { LooVScreensLayer } from "./effects/LooVScreensLayer";
+import { SiegeBattleLayer } from "./effects/SiegeBattleLayer";
 import { signsForStage } from "./effects/neonSigns";
 import { WalkBehindLayer } from "./effects/WalkBehindLayer";
 import { coveringScenery, walkBehindsForStage } from "./effects/walkBehinds";
@@ -57,6 +62,7 @@ export class StageManager {
   private neonLayer?: NeonSignLayer;
   private mapAmbience?: MapAmbienceLayer;
   private looVScreens?: LooVScreensLayer;
+  private battle?: SiegeBattleLayer;
   private walkBehinds?: WalkBehindLayer;
   private keySprite?: KeySprite;
   private stageContainer: Container;
@@ -425,6 +431,10 @@ export class StageManager {
     this.addStage(createHavenGateStage());
     HAVEN_GATE_TRANSITIONS.forEach((t) => this.addTransition(t));
 
+    // The scrapyard overpass, under siege until the battle's over
+    this.addStage(createScrapyardStage());
+    SCRAPYARD_TRANSITIONS.forEach((t) => this.addTransition(t));
+
     // Add transitions between stages
     this.addTransition({
       fromStageId: "cyberpunk-street",
@@ -637,7 +647,11 @@ export class StageManager {
     parentContainer: Container,
   ): Promise<void> {
     // Get all overlay assets for this stage
-    const overlayAssets = StageOverlayAssets.getStageOverlayAssets(stage.id);
+    // Some come and go with the story (the scrapyard's siege).
+    const overlayAssets = presentNPCs(
+      StageOverlayAssets.getStageOverlayAssets(stage.id),
+      this.hasFlag,
+    );
 
     if (overlayAssets.length > 0) {
       for (const assetDef of overlayAssets) {
@@ -827,6 +841,20 @@ export class StageManager {
           "loov-screens",
           this.looVScreens.container,
           -997,
+          "object",
+        );
+      }
+
+      // A battle in the distance, above the background and its overlays
+      if (stage.battle) {
+        this.battle = new SiegeBattleLayer(
+          stage.battle.layout,
+          stage.battle.pixel,
+        );
+        this.depthManager.registerSprite(
+          "siege-battle",
+          this.battle.container,
+          1,
           "object",
         );
       }
@@ -1057,6 +1085,13 @@ export class StageManager {
       this.looVScreens = undefined;
     }
 
+    // Remove the battle
+    if (this.battle) {
+      this.depthManager?.unregisterSprite("siege-battle");
+      this.battle.destroy();
+      this.battle = undefined;
+    }
+
     // Remove background sprite
     if (this.backgroundSprite) {
       this.backgroundSprite.destroy();
@@ -1106,6 +1141,11 @@ export class StageManager {
     this.neonLayer?.update(timeMs);
     this.mapAmbience?.update(timeMs);
     this.looVScreens?.update(timeMs);
+    if (this.battle) {
+      const over = this.getCurrentStage()?.battle?.goneWithFlag;
+      this.battle.container.visible = !over || !this.hasFlag(over);
+      this.battle.update(timeMs);
+    }
   }
 
   getStageContainer(): Container {

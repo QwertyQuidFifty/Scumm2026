@@ -5,6 +5,7 @@ import { OVERWORLD_RESPONSES } from "./stages/overworldStage";
 import { HAVEN_GATE_RESPONSES } from "./stages/havenGateStage";
 import { PARCEL_RESPONSES } from "./items/parcels";
 import { VR_RESPONSES } from "./stages/vrRestroomStage";
+import { SCRAPYARD_RESPONSES } from "./stages/scrapyardStage";
 import { ActionType } from "./CommandPanel";
 
 export interface ActionResponse {
@@ -24,6 +25,7 @@ export class ActionResponseSystem {
     this.addLines(HAVEN_GATE_RESPONSES);
     this.addLines(PARCEL_RESPONSES);
     this.addLines(VR_RESPONSES);
+    this.addLines(SCRAPYARD_RESPONSES);
   }
 
   /** Add simple spoken responses: objectId -> action -> what the player says. */

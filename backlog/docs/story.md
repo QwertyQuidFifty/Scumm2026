@@ -60,8 +60,8 @@ Story notes, still to be decided. Details marked TBC are open.
 
 ### Maya moves on
 
-- Once the player has the parcels from Jake, Maya disappears from her spot on the street. She turns up later at one of the new locations (TBC).
-- A Noobish preacher takes her place on the street.
+- Built: once the player has the parcels from Jake, Maya is gone from her spot on the street, and Brother Tutorial, a Noobish preacher, stands there instead.
+- Still to decide: where she turns up later (one of the new locations, TBC).
 
 ### Who he really was
 
@@ -74,6 +74,27 @@ Story notes, still to be decided. Details marked TBC are open.
 - **Her theory:** when Maya turns up again, she says his amnesia is unusual. A reboot's invasive procedures usually leave only temporary memory loss, but his looks deliberately induced.
 - **The test:** in a later sequence she takes him out into the open and gets a gnat to sample his genuine cells, from somewhere the graft doesn't cover (deep skin, or similar: TBC).
 - **The reveal:** they escape and watch from a distance as one of the corporations or gangs (TBC) turns out in force to look for him. Both realise he has a significant past.
+
+### The scrapyard under siege (the first arrival)
+
+Only the first arrival is worked out; how the scrapyard works as a whole is TBC.
+
+- **The scene:** he arrives in the middle of a battle. Lasers are firing and explosions are going off. He can only reach the attackers, who are dug in behind barricades.
+- **Who's fighting:** the attackers are a corporation (which one: TBC). Before the reboot the protagonist worked for them. The impostor, living as him, has switched sides.
+- **Why they're attacking:** the corporation believes the scrapyard is hiding the impostor, mainly because it's where "he" grew up. In truth, that's where the protagonist grew up.
+- **The defenders** are just as baffled. They haven't seen him either.
+- **His approach:** he nonchalantly chats to the troops under fire and insists he needs to go in to deliver a parcel.
+- **The irony:** the man they're hunting is standing next to them asking for a signature, and nobody can tell, because he's been rebooted to smoothskin. A beat to consider: the commander shows him the wanted hologram (his old face), and he doesn't recognise it either.
+- **The puzzle:** "hurry the battle along" so he can deliver the parcel, by sabotaging the attackers. Ideas, none decided:
+  - **Plug in** (like the LooV): jack into their shared targeting net and mark everyone friendly, put the lasers on a harmless diagnostic "light show" setting, or make the commander the target.
+  - **Resupply:** the supply drone's crates get swapped or sent off course, perhaps with his mini-drone.
+  - **Gnats:** dozy gnats into a mortar's cooling vents or the troops' respirator intakes.
+  - **Paperwork:** get the siege permit cancelled, so their own rules call it off.
+
+### People who knew him
+
+- **Who:** he will meet people from his past, above all his mother (likely at the scrapyard, where he grew up).
+- **How they react:** none of them recognises him on sight. The reboot left nothing of his old face, and they don't sense anything either.
 
 ## Money
 

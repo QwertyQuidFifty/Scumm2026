@@ -1,3 +1,4 @@
+import { stageFloor } from "./stages/stageFloor";
 import { isTouchUi, tapOutcome } from "./input/touch";
 import { PREACHER_TREE } from "./dialogues/preacher";
 import { shownName } from "./npcPresence";
@@ -151,7 +152,7 @@ import { ActionResponseSystem } from "./ActionResponseSystem";
 import { SpeechBubble, speechAnchorY } from "./SpeechBubble";
 import { reachFor } from "./ActionAnimation";
 import { StageManager } from "./StageManager";
-import { StageTransition } from "./Stage";
+import { Stage, StageTransition } from "./Stage";
 import { PerspectiveScaler } from "./PerspectiveScaler";
 import { NPCManager } from "./NPCManager";
 import { NPC } from "./NPC";
@@ -552,8 +553,7 @@ export class Game {
     });
 
     // Set up walkable area from current stage
-    this.characterController.setWalkableArea(currentStage.walkableArea);
-    this.characterController.setObstacles(currentStage.obstacles ?? []);
+    this.applyFloor(currentStage);
     this.characterController.setRoutes(currentStage.routes);
 
     // Set up interaction points from current stage
@@ -1842,6 +1842,17 @@ export class Game {
     this.greetOnArrival();
   }
 
+  /** Is a story flag set? */
+  private hasFlag = (key: string): boolean =>
+    this.dialogueManager.getFlag(key) === true;
+
+  /** The stage's floor, switched by story flags (see stages/stageFloor). */
+  private applyFloor(stage: Stage): void {
+    const floor = stageFloor(stage, this.hasFlag);
+    this.characterController?.setWalkableArea(floor.walkableArea);
+    this.characterController?.setObstacles(floor.obstacles);
+  }
+
   /** What the player calls someone: their name once they've talked. */
   private npcName(npc: NPC): string {
     return shownName(
@@ -1989,8 +2000,7 @@ export class Game {
     }
 
     // Update character controller with new stage's walkable area
-    this.characterController.setWalkableArea(result.stage.walkableArea);
-    this.characterController.setObstacles(result.stage.obstacles ?? []);
+    this.applyFloor(result.stage);
     this.characterController.setRoutes(result.stage.routes);
 
     // Update interaction points for the new stage
@@ -2483,8 +2493,9 @@ export class Game {
     g.clear();
     const stage = this.stageManager.getCurrentStage();
     if (stage) {
-      g.poly(stage.walkableArea).stroke({ color: 0x00ff66, width: 2 });
-      for (const obstacle of stage.obstacles ?? []) {
+      const floor = stageFloor(stage, this.hasFlag);
+      g.poly(floor.walkableArea).stroke({ color: 0x00ff66, width: 2 });
+      for (const obstacle of floor.obstacles) {
         g.poly(obstacle).fill({ color: 0xff3030, alpha: 0.35 });
       }
     }

@@ -31,6 +31,20 @@ export class AssetManager {
       type: "image",
       pixelArt: true,
     },
+    // The scrapyard overpass: the generated painting at 591x192, drawn 4x
+    // (2364x768), during the siege and after it (tools/scrapyard).
+    {
+      name: "scrapyard-overpass",
+      url: "./assets/scrapyard-overpass.png",
+      type: "image",
+      pixelArt: true,
+    },
+    {
+      name: "scrapyard-after",
+      url: "./assets/scrapyard-after.png",
+      type: "image",
+      pixelArt: true,
+    },
     // The Haven gate: 768x192 code-drawn pixel art, drawn 4x (three screens).
     {
       name: "haven-gate",

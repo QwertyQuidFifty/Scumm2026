@@ -18,7 +18,10 @@ interface PresenceRules {
   goneWithFlag?: string;
 }
 
-/** The people to put in a room, given which flags are set. */
+/**
+ * The people (or objects, or overlays) to put in a room, given which
+ * flags are set.
+ */
 export function presentNPCs<T extends PresenceRules>(
   npcs: T[],
   hasFlag: (key: string) => boolean,
