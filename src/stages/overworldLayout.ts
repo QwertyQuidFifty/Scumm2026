@@ -9,6 +9,7 @@
  * No runtime dependencies, so it can be unit-tested in Node.
  */
 import type { Position } from "../types";
+import type { MapBattleLayout } from "../effects/mapBattle";
 
 export const MAP_PIXEL = 4;
 export const MAP_W = 288 * MAP_PIXEL;
@@ -54,6 +55,42 @@ export const SPAWN_POINT_SPOT: Position = pt([840, 224]);
 
 /** The scrapyard lot, south-east of the city centre. */
 export const SCRAPYARD_AREA = area({ x0: 852, y0: 500, x1: 994, y1: 612 });
+
+/**
+ * The siege of the scrapyard: troops on the streets round the lot, the
+ * gang among the scrap.
+ */
+export const SCRAPYARD_SIEGE: MapBattleLayout = {
+  besiegers: pts([
+    [846, 572], // the road to the south-west
+    [876, 590],
+    [912, 600],
+    [944, 612],
+    [1002, 540], // the street to the east
+    [1002, 580],
+    [888, 496], // the street to the north
+    [952, 496],
+  ]),
+  defenders: pts([
+    [892, 548],
+    [928, 540],
+    [936, 572],
+    [966, 556],
+  ]),
+  blasts: pts([
+    [876, 536],
+    [904, 564],
+    [920, 520],
+    [948, 584],
+    [976, 528],
+    [864, 516], // falling short, round the edges
+    [988, 600],
+  ]),
+  fires: pts([
+    [900, 544],
+    [956, 564],
+  ]),
+};
 
 /** Around the Haven gate, outside the wall. */
 export const HAVEN_GATE_AREA = area({ x0: 876, y0: 150, x1: 930, y1: 200 });

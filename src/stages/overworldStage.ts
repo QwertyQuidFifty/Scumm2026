@@ -24,14 +24,17 @@ import {
   MAP_DOORS,
   MAP_H,
   MAP_OFFSET_Y,
+  MAP_PIXEL,
   MAP_W,
   NOOB_TOWN_AREA,
   PLACE_SPOTS,
   ROUTES,
   SCRAPYARD_AREA,
+  SCRAPYARD_SIEGE,
   SPAWN_POINT_AREA,
   SPAWN_POINT_SPOT,
 } from "./overworldLayout.ts";
+import { SIEGE_OVER_FLAG } from "./scrapyardLayout.ts";
 
 export const OVERWORLD_STAGE_ID = "overworld";
 /** Set by the story when the player may leave Spawn Point. */
@@ -102,6 +105,11 @@ export function createOverworldStage(): Stage {
     walkableArea: mapWalkableArea(),
     routes: ROUTES,
     mapAmbience: true,
+    mapBattle: {
+      layout: SCRAPYARD_SIEGE,
+      pixel: MAP_PIXEL,
+      goneWithFlag: SIEGE_OVER_FLAG,
+    },
     mapWalkers: { doors: MAP_DOORS },
     placeNamesAtCursor: true,
     objects: [
