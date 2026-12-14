@@ -1,3 +1,4 @@
+import type { BattleLayout } from "./effects/siegeBattle";
 import type { PanEdges } from "./navigation/camera";
 import { Position } from "./types";
 import { InteractiveObjectData } from "./InteractiveObject";
@@ -37,12 +38,23 @@ export interface Stage {
   walkableArea: Position[];
   obstacles?: Position[][]; // Footprints of props inside the walkable area that block walking
   /**
+   * A different floor once a story flag is set (the scrapyard overpass
+   * opens up when the siege ends). See stages/stageFloor.
+   */
+  floorWhen?: {
+    flag: string;
+    walkableArea: Position[];
+    obstacles?: Position[][];
+  };
+  /**
    * Streets and paths to keep to (maps): when set, the player walks along
    * these instead of across the floor, to the nearest point on them.
    */
   routes?: Position[][];
   /** A map: its painted lights twinkle and haze drifts over it. */
   mapAmbience?: boolean;
+  /** A battle going on in the distance, until its flag is set. */
+  battle?: { layout: BattleLayout; pixel: number; goneWithFlag: string };
   /** The player wears the LooV's free default skin here. */
   avatarSkin?: boolean;
   /** The player's walking speed here, px per second (default PLAYER_WALK_SPEED). */

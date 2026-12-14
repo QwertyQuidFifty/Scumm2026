@@ -1,3 +1,4 @@
+import { SCRAPYARD_OVERLAYS } from "./stages/scrapyardStage";
 import {
   buildCrypticDoorway,
   CRYPTIC_DOOR_OVERLAY_ID,
@@ -64,6 +65,10 @@ export interface OverlayAssetDefinition {
   // the image's bottom edge). Set it to where the prop touches the floor.
   depthY?: number;
   visible: boolean;
+  /** Only on the stage once this story flag is set. */
+  requiresFlag?: string;
+  /** Gone from the stage once this story flag is set. */
+  goneWithFlag?: string;
   triggerAction?: string;
   // Asset type - polygon data, PNG file reference, or generated pixel art
   assetType: "polygon" | "png" | "pixelart";
@@ -358,6 +363,9 @@ export class StageOverlayAssets {
         assetType: "png",
         pngPath: "./assets/haven-gate-foreground.png",
       },
+
+      // The scrapyard's siege props and what's left after it
+      ...SCRAPYARD_OVERLAYS,
 
       // Small stool in mechstore
       {

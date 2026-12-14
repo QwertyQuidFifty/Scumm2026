@@ -1966,6 +1966,112 @@ export const PREACHER_DESIGN: CharacterDesign = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// The scrapyard siege: a corporation's troops, in slate blue with the
+// siege gear's cyan, and their commander, in a beret.
+// ---------------------------------------------------------------------------
+
+/** The heavy's sealed suit in company colours. */
+export const SIEGE_TROOPER_DESIGN: CharacterDesign = {
+  ...HEAVY_DESIGN,
+  palette: {
+    ...HEAVY_DESIGN.palette,
+    W: 0xa4b4c8, // plate highlight
+    G: 0x64748c, // plate
+    g: 0x3a465a,
+    d: 0x262c38,
+    k: 0x141820,
+    V: 0x48e0f0, // visor
+    v: 0x1c5a68,
+    R: 0x48e0f0,
+    H: 0x8c98a8,
+    Y: 0x48e0f0, // company stripe
+    y: 0x22707c,
+    N: 0x48e0f0, // pack glow
+    P: 0x505e74,
+    p: 0x2e384a,
+  },
+};
+
+/** The same suit with hazard markings, scorched from standing by the mortar. */
+export const SIEGE_GUNNER_DESIGN: CharacterDesign = {
+  ...SIEGE_TROOPER_DESIGN,
+  palette: {
+    ...SIEGE_TROOPER_DESIGN.palette,
+    W: 0x9a948c,
+    G: 0x6a645e,
+    g: 0x403c3a,
+    Y: 0xffa030,
+    y: 0x8c5014,
+    V: 0xffa030,
+    v: 0x6e3c10,
+    R: 0xffd070,
+    N: 0xffa030,
+    P: 0x5a544e,
+    p: 0x35312e,
+  },
+};
+
+const commanderHead = (rows: string[], beret: string[]): string[] => [
+  ...beret,
+  ...rows.slice(beret.length),
+];
+
+export const SIEGE_COMMANDER_DESIGN: CharacterDesign = {
+  ...BOUNCER_DESIGN,
+  palette: {
+    ...BOUNCER_DESIGN.palette,
+    L: 0xe0b898,
+    S: 0xc89878,
+    s: 0x946650,
+    r: 0x6a3a30,
+    V: 0x48e0f0, // targeting shades
+    v: 0x1c5a68,
+    E: 0x48e0f0,
+    C: 0x3a465a,
+    G: 0x7688a4, // long coat
+    J: 0x4c5c78,
+    j: 0x303c52,
+    N: 0x48e0f0,
+    T: 0xd8dce4, // shirt
+    t: 0xa0a8b8,
+    Y: 0xffd050, // medals, or one medal
+    P: 0x343e52,
+    p: 0x222a3a,
+    H: 0x2aa6b8, // beret
+    h: 0x17626e,
+    B: 0x2c3038,
+    b: 0x181a20,
+  },
+  head: {
+    ...BOUNCER_DESIGN.head,
+    front: commanderHead(BOUNCER_DESIGN.head.front, [
+      "..HHHHHHhh..",
+      ".HHHYHHHHhhh",
+      "hHHHHHHHhhhh",
+      ".hhhhhhhhhh.",
+    ]),
+    back: commanderHead(BOUNCER_DESIGN.head.back, [
+      "..HHHHHHhh..",
+      "HHHHHHHHHhh.",
+      "HHHHHHHHhhhh",
+      ".hhhhhhhhhh.",
+    ]),
+    side: commanderHead(BOUNCER_DESIGN.head.side, [
+      "..HHHHHHh...",
+      "HHHHHHHYHh..",
+      "hHHHHHHHHhh.",
+      ".hhhhhhhhhh.",
+    ]),
+    sideRight: commanderHead(BOUNCER_DESIGN.head.sideRight!, [
+      "..HHHHHHh...",
+      "HHHHHHHHHh..",
+      "hHHHHHHHHhh.",
+      ".hhhhhhhhhh.",
+    ]),
+  },
+};
+
 /** Designs by NPC sprite type. "basic" NPCs share the player's look. */
 export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   basic: PLAYER_DESIGN,
@@ -1985,4 +2091,7 @@ export const CHARACTER_DESIGNS: Record<string, CharacterDesign> = {
   traveller: TRAVELLER_DESIGN,
   trader: TRADER_DESIGN,
   preacher: PREACHER_DESIGN,
+  siegeTrooper: SIEGE_TROOPER_DESIGN,
+  siegeGunner: SIEGE_GUNNER_DESIGN,
+  siegeCommander: SIEGE_COMMANDER_DESIGN,
 };

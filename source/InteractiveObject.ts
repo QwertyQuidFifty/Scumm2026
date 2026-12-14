@@ -13,6 +13,8 @@ export interface InteractiveObjectData {
   polygon?: Position[]; // Optional polygon points for irregular shapes
   /** Only in the room once this story flag is set (see stages/lockedObjects). */
   requiresFlag?: string;
+  /** Gone from the room once this story flag is set. */
+  goneWithFlag?: string;
 }
 
 export class InteractiveObject {
