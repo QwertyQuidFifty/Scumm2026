@@ -16,7 +16,6 @@ import type { ActionType } from "../CommandPanel";
 import type { BattleLayout } from "../effects/siegeBattle";
 import type { NPCData } from "../NPC";
 import type { InteractiveObjectData } from "../InteractiveObject";
-import type { OverlayAssetDefinition } from "../StageOverlayAssets";
 import {
   AFTER,
   AFTER_FLOOR,
@@ -30,17 +29,18 @@ import {
   rectPolygon,
   SCRAPYARD_H,
   SCRAPYARD_PIXEL,
-  SCRAPYARD_TOP,
   SCRAPYARD_W,
   SIEGE,
   SIEGE_FLOOR,
   SIEGE_OBSTACLES,
   SIEGE_OVER_FLAG,
+  SPEEDS,
   SPOTS,
   TROOPS,
   YARD,
   type Rect,
 } from "./scrapyardLayout.ts";
+import type { Backdrop } from "./stageBackground.ts";
 import { PLACE_SPOTS } from "./overworldLayout.ts";
 import { MAP_PLACES, OVERWORLD_STAGE_ID } from "./overworldStage.ts";
 
@@ -212,6 +212,7 @@ export const SCRAPYARD_BATTLE: BattleLayout = {
   targets: BATTLE.targets,
   nests: BATTLE.nests,
   hits: BATTLE.hits.map((x) => ({ x, y: BATTLE.parapetY })),
+  edgeY: BATTLE.parapetY - 4,
   near: BATTLE.near,
 };
 
@@ -314,11 +315,23 @@ export const SCRAPYARD_NPCS: NPCData[] = [
   },
 ];
 
+/** The city and the yard, which pan more slowly than the overpass. */
+const backdrops = (state: "siege" | "after"): Backdrop[] => [
+  { assetKey: `scrapyard-${state}-skyline`, speed: SPEEDS.skyline },
+  { assetKey: `scrapyard-${state}-yard`, speed: SPEEDS.yard },
+];
+
 export function createScrapyardStage(): Stage {
   return {
     id: SCRAPYARD_STAGE_ID,
     name: "The Scrapyard Overpass",
     backgroundAssetKey: "scrapyard-overpass",
+    backdrops: backdrops("siege"),
+    backgroundWhen: {
+      flag: SIEGE_OVER_FLAG,
+      assetKey: "scrapyard-after",
+      backdrops: backdrops("after"),
+    },
     backgroundWidth: SCRAPYARD_W,
     backgroundHeight: SCRAPYARD_H,
     walkableArea: SIEGE_FLOOR,
@@ -334,6 +347,7 @@ export function createScrapyardStage(): Stage {
       layout: SCRAPYARD_BATTLE,
       pixel: SCRAPYARD_PIXEL,
       goneWithFlag: SIEGE_OVER_FLAG,
+      speed: SPEEDS.yard,
     },
     characterStartPosition: SPOTS.arrival,
     interactionPoints: new Map(THINGS.map((t) => [t.id, { ...t.spot }])),
@@ -347,28 +361,6 @@ export function createScrapyardStage(): Stage {
     perspectiveMovement: { yMovementFactor: 0.6 },
   };
 }
-
-/**
- * Once the siege is over, the after painting covers the siege painting
- * (the stage's background) whole: the two line up exactly.
- */
-export const SCRAPYARD_OVERLAYS: OverlayAssetDefinition[] = [
-  {
-    id: "scrapyard-after",
-    objectId: "scrapyard-after",
-    stageName: SCRAPYARD_STAGE_ID,
-    assetKey: "scrapyard-after",
-    position: { x: 0, y: SCRAPYARD_TOP + SCRAPYARD_H }, // anchored bottom-left
-    width: SCRAPYARD_W,
-    height: SCRAPYARD_H,
-    zIndexType: "background",
-    visible: true,
-    assetType: "png",
-    pngPath: "./assets/scrapyard-after.png",
-    fitToSize: true, // 591x192 art pixels, drawn 4x like the background
-    requiresFlag: SIEGE_OVER_FLAG,
-  },
-];
 
 /** In at the deck's left end from the road; that end leads back to the map. */
 export const SCRAPYARD_TRANSITIONS: StageTransition[] = [

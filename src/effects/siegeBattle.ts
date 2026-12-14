@@ -29,6 +29,8 @@ export interface BattleLayout {
   nests: readonly Point[];
   /** Where the defenders' shots can land. */
   hits: readonly Point[];
+  /** The parapet's top: the yard is out of sight below it. */
+  edgeY: number;
   /** Nothing is fired across these. */
   near: readonly Box[];
 }
@@ -172,8 +174,11 @@ function turns(lane: Lane, t: number, lasting: number) {
   return out;
 }
 
-/** Everything showing at a time (ms). */
-export function battleAt(plan: BattlePlan, t: number): BattleMoment {
+/**
+ * Everything showing at a time (ms). `drift` is how far the yard has
+ * slipped sideways against the overpass as the view panned.
+ */
+export function battleAt(plan: BattlePlan, t: number, drift = 0): BattleMoment {
   const now: BattleMoment = {
     bolts: [],
     flashes: [],
@@ -182,6 +187,7 @@ export function battleAt(plan: BattlePlan, t: number): BattleMoment {
     shells: [],
     tyres: [],
   };
+  const inYard = (p: Point): Point => ({ x: p.x + drift, y: p.y });
   const burstMs = BOLT_GAP_MS * (BURST - 1) + BOLT_MS;
 
   const blast = (at: Point, age: number, size: number, seed: number) => {
@@ -191,31 +197,36 @@ export function battleAt(plan: BattlePlan, t: number): BattleMoment {
   };
 
   for (const lane of plan.shooters) {
-    for (const { age, to, seed } of turns(lane, t, burstMs + BLAST_MS)) {
+    const ours = lane.side === "troops";
+    const from = ours ? lane.from : inYard(lane.from);
+    for (const turn of turns(lane, t, burstMs + BLAST_MS)) {
+      const { age, seed } = turn;
+      const to = ours ? inYard(turn.to) : turn.to;
       if (hash(seed, 1) < PAUSE_CHANCE) continue;
       for (let i = 0; i < BURST; i++) {
         const fired = age - i * BOLT_GAP_MS;
         if (fired < 0) continue;
         if (fired < FLASH_MS) {
-          now.flashes.push({ at: lane.from, side: lane.side });
+          now.flashes.push({ at: from, side: lane.side });
         }
         if (fired < BOLT_MS) {
           const k = fired / BOLT_MS;
-          now.bolts.push({ from: lane.from, to, k, side: lane.side });
+          now.bolts.push({ from, to, k, side: lane.side });
         } else if (fired < BOLT_MS + SPARK_MS) {
           const k = (fired - BOLT_MS) / SPARK_MS;
           now.sparks.push({ at: to, k, side: lane.side });
         }
       }
       // Only the yard blows up: he's standing on the other side.
-      if (lane.side === "troops" && hash(seed, 2) < BLAST_CHANCE) {
+      if (ours && hash(seed, 2) < BLAST_CHANCE) {
         blast(to, age - burstMs, BLAST_SIZE, seed);
       }
     }
   }
 
   for (const turn of turns(plan.mortar, t, SHELL_MS + BLAST_MS)) {
-    const { age, to, seed } = turn;
+    const { age, seed } = turn;
+    const to = inYard(turn.to);
     const from = plan.mortar.from;
     if (age < FLASH_MS * 2) now.flashes.push({ at: from, side: "mortar" });
     if (age < SHELL_MS) {
@@ -229,7 +240,7 @@ export function battleAt(plan: BattlePlan, t: number): BattleMoment {
       if (age < TYRE_MS) {
         const k = age / TYRE_MS;
         now.tyres.push({
-          at: lob(lane.from, to, k, TYRE_RISE),
+          at: lob(inYard(lane.from), to, k, TYRE_RISE),
           turn: Math.floor(age / 90),
         });
       } else {

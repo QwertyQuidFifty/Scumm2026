@@ -32,7 +32,19 @@ export class AssetManager {
       pixelArt: true,
     },
     // The scrapyard overpass: the generated painting at 591x192, drawn 4x
-    // (2364x768), during the siege and after it (tools/scrapyard).
+    // (2364x768), during the siege and after it, each cut into the overpass,
+    // the yard below and the skyline (tools/scrapyard).
+    ...[
+      "scrapyard-siege-skyline",
+      "scrapyard-siege-yard",
+      "scrapyard-after-skyline",
+      "scrapyard-after-yard",
+    ].map((name) => ({
+      name,
+      url: `./assets/${name}.png`,
+      type: "image" as const,
+      pixelArt: true,
+    })),
     {
       name: "scrapyard-overpass",
       url: "./assets/scrapyard-overpass.png",

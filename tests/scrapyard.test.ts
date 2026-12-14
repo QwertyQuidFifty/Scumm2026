@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { readPng } from "./pngPixels.ts";
 import { NavMesh, pointInPolygon } from "../src/navigation/pathfinding.ts";
+import { backdropDrift, stagePictures } from "../src/stages/stageBackground.ts";
 import { stageFloor } from "../src/stages/stageFloor.ts";
 import { unlockedObjects } from "../src/stages/lockedObjects.ts";
 import { presentNPCs } from "../src/npcPresence.ts";
@@ -16,7 +18,6 @@ import {
   createScrapyardStage,
   SCRAPYARD_BATTLE,
   SCRAPYARD_OBJECTS as O,
-  SCRAPYARD_OVERLAYS,
   SCRAPYARD_RESPONSES,
   SCRAPYARD_STAGE_ID,
   SCRAPYARD_TRANSITIONS,
@@ -30,6 +31,7 @@ import {
   PARAPET,
   SCRAPYARD_W,
   SIEGE,
+  SPEEDS,
   SPOTS,
 } from "../src/stages/scrapyardLayout.ts";
 import {
@@ -43,6 +45,9 @@ function pngSize(file: string): [number, number] {
   assert.equal(png.toString("ascii", 1, 4), "PNG");
   return [png.readUInt32BE(16), png.readUInt32BE(20)];
 }
+
+/** The visible game area beside the verbs. */
+const VIEW_W = 1024;
 
 const stage = createScrapyardStage();
 const siegeOn = (): boolean => false;
@@ -178,10 +183,6 @@ test("the siege's things and art go, and the aftermath's come", () => {
     assert.ok(!during.includes(id) && after.includes(id), id);
   }
   assert.ok(during.includes(O.craneCab) && !after.includes(O.craneCab));
-  const art = (has: (k: string) => boolean) =>
-    presentNPCs(SCRAPYARD_OVERLAYS, has).map((o) => o.id);
-  assert.deepEqual(art(siegeOn), []);
-  assert.deepEqual(art(siegeOver), ["scrapyard-after"]);
 });
 
 test("everything on the overpass has something to say", () => {
@@ -190,32 +191,62 @@ test("everything on the overpass has something to say", () => {
   }
 });
 
-test("the two paintings are the same size, drawn 4x across the stage", () => {
-  for (const file of ["scrapyard-overpass", "scrapyard-after"]) {
-    assert.deepEqual(pngSize(`public/assets/${file}.png`), [591, 192]);
-  }
-  assert.equal(stage.backgroundWidth, SCRAPYARD_W);
+test("each state has an overpass, a yard and a skyline, drawn 4x", () => {
   assert.equal(SCRAPYARD_W, 591 * 4);
-  const [after] = SCRAPYARD_OVERLAYS;
-  assert.equal(after.width, stage.backgroundWidth);
-  assert.equal(after.height, stage.backgroundHeight);
-  assert.ok(after.fitToSize, "stretched to the stage, not drawn 1:1");
+  assert.equal(stage.backgroundWidth, SCRAPYARD_W);
+  const during = stagePictures(stage, siegeOn);
+  const after = stagePictures(stage, siegeOver);
+  assert.equal(during.assetKey, "scrapyard-overpass");
+  assert.equal(after.assetKey, "scrapyard-after");
   const assets = readFileSync("src/AssetManager.ts", "utf8");
-  for (const name of ["scrapyard-overpass", "scrapyard-after"]) {
-    assert.match(
-      assets,
-      new RegExp(`name: "${name}",[^}]*pixelArt: true`),
-      `${name} is crisp`,
-    );
+  for (const { assetKey, backdrops } of [during, after]) {
+    assert.equal(backdrops.length, 2);
+    for (const name of [assetKey, ...backdrops.map((b) => b.assetKey)]) {
+      assert.deepEqual(pngSize(`public/assets/${name}.png`), [591, 192]);
+      assert.ok(assets.includes(`"${name}"`), `${name} is loaded`);
+    }
   }
-  assert.match(
-    readFileSync("src/StageOverlayAssets.ts", "utf8"),
-    /\.\.\.SCRAPYARD_OVERLAYS/,
-  );
   assert.match(
     readFileSync("src/StageManager.ts", "utf8"),
     /createScrapyardStage\(\)/,
   );
+});
+
+test("the further off, the slower it pans", () => {
+  for (const has of [siegeOn, siegeOver]) {
+    const [skyline, yard] = stagePictures(stage, has).backdrops;
+    assert.ok(skyline.speed < yard.speed && yard.speed < 1);
+  }
+  assert.equal(backdropDrift(0, 0.5), 0, "lined up at the left end");
+  assert.equal(backdropDrift(1000, 0.85), 150);
+  assert.equal(backdropDrift(1000, 1), 0);
+  assert.equal(stage.battle!.speed, SPEEDS.yard, "fought on the yard");
+  const plain = stagePictures({ backgroundAssetKey: "bar" }, siegeOver);
+  assert.deepEqual(plain, { assetKey: "bar", backdrops: [] });
+});
+
+test("no gap shows through anywhere the view can pan to", () => {
+  for (const has of [siegeOn, siegeOver]) {
+    const { assetKey, backdrops } = stagePictures(stage, has);
+    const load = (n: string) => readPng(`public/assets/${n}.png`);
+    const near = load(assetKey);
+    const far = backdrops.map((b) => ({ ...b, png: load(b.assetKey) }));
+    const solid = (p: typeof near, x: number, y: number) =>
+      x >= 0 && x < p.width && p.pixels[(y * p.width + x) * 4 + 3] === 255;
+    for (let scroll = 0; scroll <= SCRAPYARD_W - VIEW_W; scroll += 20) {
+      for (let y = 0; y < near.height; y += 1) {
+        for (let sx = 0; sx < VIEW_W; sx += 12) {
+          const x = scroll + sx;
+          const covered =
+            solid(near, Math.floor(x / 4), y) ||
+            far.some(({ png, speed }) =>
+              solid(png, Math.floor((x - backdropDrift(scroll, speed)) / 4), y),
+            );
+          if (!covered) assert.fail(`gap at (${x}, ${y * 4}), pan ${scroll}`);
+        }
+      }
+    }
+  }
 });
 
 test("the game uses the flag-switched floor and overlays", () => {
@@ -282,6 +313,24 @@ test("over ten minutes, all sorts goes off and nothing crosses the near things",
   assert.ok(quiet / 6000 < 0.1, "mostly something going on");
 });
 
+test("the yard's end of the fighting drifts with the yard", () => {
+  const plan = planBattle(SCRAPYARD_BATTLE);
+  for (let t = 0; t < 60_000; t += 100) {
+    const still = battleAt(plan, t);
+    const panned = battleAt(plan, t, 120);
+    still.blasts.forEach((b, i) =>
+      assert.equal(panned.blasts[i].at.x, b.at.x + 120),
+    );
+    still.bolts.forEach((b, i) => {
+      const moved = panned.bolts[i];
+      const yard = b.side === "yard" ? "from" : "to";
+      const deck = b.side === "yard" ? "to" : "from";
+      assert.equal(moved[yard].x, b[yard].x + 120);
+      assert.equal(moved[deck].x, b[deck].x);
+    });
+  }
+});
+
 test("moving a trooper moves their fire", () => {
   const moved = planBattle({
     ...SCRAPYARD_BATTLE,
@@ -298,8 +347,5 @@ test("the battle stops when the siege is over", () => {
   assert.equal(stage.battle!.goneWithFlag, SIEGE_OVER_FLAG);
   const manager = readFileSync("src/StageManager.ts", "utf8");
   assert.match(manager, /new SiegeBattleLayer\(/);
-  assert.match(
-    manager,
-    /battle\.container\.visible = !over \|\| !this\.hasFlag\(over\)/,
-  );
+  assert.match(manager, /!this\.hasFlag\(battle\.goneWithFlag\)/);
 });
