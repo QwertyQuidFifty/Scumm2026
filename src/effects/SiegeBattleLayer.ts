@@ -73,9 +73,17 @@ export class SiegeBattleLayer {
     this.near.destroy({ children: true });
   }
 
-  private dot(x: number, y: number, color: number, w = 1, h = 1): void {
+  /** @param behind out of sight below the parapet's top, not in front */
+  private dot(
+    x: number,
+    y: number,
+    color: number,
+    w = 1,
+    h = 1,
+    behind = false,
+  ): void {
     const py = Math.round(y);
-    const g = py < this.edge ? this.farG : this.nearG;
+    const g = behind || py < this.edge ? this.farG : this.nearG;
     g.rect(Math.round(x), py, w, h).fill(color);
   }
 
@@ -135,13 +143,13 @@ export class SiegeBattleLayer {
       const { x, y } = this.art(t.at);
       // Tumbling: round, then edge on.
       if (t.turn % 3 === 2) {
-        this.dot(x, y - 2, TYRE_EDGE, 2, 1);
-        this.dot(x, y - 1, TYRE, 2, 4);
+        this.dot(x, y - 2, TYRE_EDGE, 2, 1, true);
+        this.dot(x, y - 1, TYRE, 2, 4, true);
       } else {
-        this.dot(x - 1, y - 2, TYRE_EDGE, 3, 1);
-        this.dot(x - 2, y - 1, TYRE, 1, 3);
-        this.dot(x + 2, y - 1, TYRE, 1, 3);
-        this.dot(x - 1, y + 2, TYRE, 3, 1);
+        this.dot(x - 1, y - 2, TYRE_EDGE, 3, 1, true);
+        this.dot(x - 2, y - 1, TYRE, 1, 3, true);
+        this.dot(x + 2, y - 1, TYRE, 1, 3, true);
+        this.dot(x - 1, y + 2, TYRE, 3, 1, true);
       }
     }
   }
@@ -149,18 +157,22 @@ export class SiegeBattleLayer {
   /** A fireball that burns out into a rising puff of smoke. */
   private blast(
     { x, y }: Point,
-    b: { k: number; size: number; seed: number },
+    b: { k: number; size: number; seed: number; rising?: boolean },
   ): void {
     const fire = b.k / 0.28; // 0..1 while it burns
     const burning = fire < 1;
     const r = burning
       ? b.size * (0.45 + 0.55 * Math.sqrt(fire))
       : b.size * (1 + (b.k - 0.28) * 0.5);
-    const rise = burning ? 0 : (b.k - 0.28) * b.size * 3;
+    // From behind the parapet it climbs into view as it burns, round, with
+    // bits thrown up ahead of it.
+    const climb = b.rising ? b.size * (1.5 * Math.min(1, fire) - 0.8) : 0;
+    const rise = climb + (burning ? 0 : (b.k - 0.28) * b.size * 3);
     const thin = burning ? 1 : 1 - (b.k - 0.28) / 0.72;
     const cx = Math.round(x);
     const cy = Math.round(y - rise);
-    const reach = Math.ceil(r);
+    // The billows reach out past the radius.
+    const reach = Math.ceil(r * 1.35);
     for (let dy = -reach; dy <= reach; dy++) {
       for (let dx = -reach; dx <= reach; dx++) {
         // Billows and a ragged edge, the same from frame to frame. While
@@ -170,7 +182,7 @@ export class SiegeBattleLayer {
           Math.sin(angle * 5 + b.seed) * 0.14 +
           Math.sin(angle * 3 - b.seed * 2) * 0.12;
         const rag = hash(b.seed + dx * 31, dy) * 0.2;
-        const tall = burning && dy > 0 ? 2.4 : 1.1;
+        const tall = burning && !b.rising && dy > 0 ? 2.4 : 1.1;
         const d = Math.hypot(dx, dy * tall) / r + rag + billow;
         if (d > 1.05 || cy + dy >= this.edge) continue;
         const dither = bayerThreshold(cx + dx, cy + dy);
@@ -182,6 +194,15 @@ export class SiegeBattleLayer {
           this.dot(cx + dx, cy + dy, SMOKE[dy + dx < 0 ? 0 : 1]);
         }
       }
+    }
+    if (!b.rising || b.k > 0.4) return;
+    const up = b.k / 0.4;
+    for (let i = 0; i < 7; i++) {
+      const side = (hash(b.seed, i) - 0.5) * b.size * 4;
+      const high = b.size * (1.6 + hash(i, b.seed) * 1.6);
+      const py = y - high * 4 * up * (1 - up);
+      if (py >= this.edge) continue;
+      this.dot(x + side * up, py, i % 2 ? FIRE[2] : TYRE, 1, 1, true);
     }
   }
 }

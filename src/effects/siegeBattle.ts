@@ -1,7 +1,8 @@
 /**
  * The scrapyard siege's battle: what's in the air at any moment. The
  * troops fire bursts into the yard, the mortar lobs shells, and the
- * defenders shoot back and throw tyres.
+ * defenders shoot back and lob tyres, packed with something, that drop
+ * behind the parapet and go off.
  *
  * Everything is worked out from the time alone, so there is no state to
  * keep or clear up, and from points in game coordinates, so a new painting
@@ -56,7 +57,14 @@ export interface BattleMoment {
   bolts: { from: Point; to: Point; k: number; side: Side }[];
   flashes: { at: Point; side: Side | "mortar" }[];
   sparks: { at: Point; k: number; side: Side }[];
-  blasts: { at: Point; k: number; size: number; seed: number }[];
+  /** `rising`: from behind the parapet, `at` being its top. */
+  blasts: {
+    at: Point;
+    k: number;
+    size: number;
+    seed: number;
+    rising?: boolean;
+  }[];
   shells: { at: Point }[];
   tyres: { at: Point; turn: number }[];
 }
@@ -77,6 +85,11 @@ const SHELL_RISE = 190;
 const TYRE_MS = 1700;
 const TYRE_PERIOD = 10000;
 const TYRE_RISE = 150;
+/** How far below the parapet's top a tyre falls, out of sight. */
+const TYRE_DROP = 70;
+/** From landing to going off. */
+const FUSE_MS = 450;
+const TYRE_BLAST_SIZE = 12;
 /** Share of turns each shooter sits out. */
 const PAUSE_CHANCE = 0.12;
 
@@ -130,6 +143,7 @@ export function planBattle(l: BattleLayout): BattlePlan {
         Math.abs(t.x - from.x) <= reach && pathIsClear(from, t, l.near, rise),
     ),
   });
+  const behindWall = l.hits.map((h) => ({ x: h.x, y: l.edgeY + TYRE_DROP }));
   const armed = (x: Lane) => x.targets.length > 0;
   return {
     shooters: [
@@ -149,7 +163,7 @@ export function planBattle(l: BattleLayout): BattlePlan {
     ),
     throwers: l.nests
       .map((n, i) =>
-        lane(n, "yard", l.hits, TYRE_PERIOD + i * 1700, 91 + i, TYRE_RISE),
+        lane(n, "yard", behindWall, TYRE_PERIOD + i * 1700, 91 + i, TYRE_RISE),
       )
       .filter(armed),
   };
@@ -236,7 +250,8 @@ export function battleAt(plan: BattlePlan, t: number, drift = 0): BattleMoment {
   }
 
   for (const lane of plan.throwers) {
-    for (const { age, to } of turns(lane, t, TYRE_MS + SPARK_MS)) {
+    const lasting = TYRE_MS + FUSE_MS + BLAST_MS;
+    for (const { age, to, seed } of turns(lane, t, lasting)) {
       if (age < TYRE_MS) {
         const k = age / TYRE_MS;
         now.tyres.push({
@@ -244,8 +259,11 @@ export function battleAt(plan: BattlePlan, t: number, drift = 0): BattleMoment {
           turn: Math.floor(age / 90),
         });
       } else {
-        const k = Math.min(1, (age - TYRE_MS) / SPARK_MS);
-        now.sparks.push({ at: to, k, side: "yard" });
+        const k = (age - TYRE_MS - FUSE_MS) / BLAST_MS;
+        if (k < 0 || k >= 1) continue;
+        const at = { x: to.x, y: to.y - TYRE_DROP };
+        const size = TYRE_BLAST_SIZE;
+        now.blasts.push({ at, k, size, seed, rising: true });
       }
     }
   }

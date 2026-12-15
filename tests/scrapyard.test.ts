@@ -313,13 +313,48 @@ test("over ten minutes, all sorts goes off and nothing crosses the near things",
   assert.ok(quiet / 6000 < 0.1, "mostly something going on");
 });
 
+test("tyres drop behind the wall, then go off there", () => {
+  const plan = planBattle(SCRAPYARD_BATTLE);
+  const { edgeY } = SCRAPYARD_BATTLE;
+  let landed = 0;
+  let blasts = 0;
+  let flying: { x: number; y: number }[] = [];
+  let waiting: { x: number; t: number }[] = [];
+  const going = new Set<number>();
+  for (let t = 0; t < 120_000; t += 20) {
+    const now = battleAt(plan, t);
+    const tyres = now.tyres.map((b) => b.at);
+    for (const was of flying) {
+      if (tyres.some((p) => Math.hypot(p.x - was.x, p.y - was.y) < 40))
+        continue;
+      assert.ok(was.y > edgeY, "out of sight when it lands");
+      landed++;
+      waiting.push({ x: was.x, t });
+    }
+    flying = tyres;
+    const rising = now.blasts.filter((b) => b.rising);
+    for (const { at, seed } of rising) {
+      if (going.has(seed)) continue;
+      going.add(seed);
+      blasts++;
+      assert.equal(at.y, edgeY, "from the top of the wall");
+      const tyre = waiting.find((w) => Math.abs(w.x - at.x) < 40);
+      assert.ok(tyre, "where a tyre fell");
+      assert.ok(t - tyre.t >= 300, "after a moment");
+      waiting = waiting.filter((w) => w !== tyre);
+    }
+  }
+  assert.ok(landed > 20);
+  assert.ok(Math.abs(landed - blasts) <= 2, "every tyre goes off");
+});
+
 test("the yard's end of the fighting drifts with the yard", () => {
   const plan = planBattle(SCRAPYARD_BATTLE);
   for (let t = 0; t < 60_000; t += 100) {
     const still = battleAt(plan, t);
     const panned = battleAt(plan, t, 120);
     still.blasts.forEach((b, i) =>
-      assert.equal(panned.blasts[i].at.x, b.at.x + 120),
+      assert.equal(panned.blasts[i].at.x, b.at.x + (b.rising ? 0 : 120)),
     );
     still.bolts.forEach((b, i) => {
       const moved = panned.bolts[i];
