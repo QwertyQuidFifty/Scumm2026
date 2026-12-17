@@ -49,6 +49,8 @@ export interface NeonSign {
   segments: NeonSegment[];
   /** Strength of the blurred halo around the sign (0..1). */
   glow: number;
+  /** Painted on this backdrop (its asset name), not the background. */
+  backdrop?: string;
 }
 
 const whole = (
@@ -378,12 +380,14 @@ NEON_SIGNS.push(
     stageId: "haven-gate",
     glow: 0.9,
     segments: whole(art(161, 15, 165, 18), "beacon", 167),
+    backdrop: "haven-gate-city",
   },
   {
     id: "haven-beacon-right",
     stageId: "haven-gate",
     glow: 0.9,
     segments: whole(art(359, 15, 364, 18), "beacon", 170),
+    backdrop: "haven-gate-city",
   },
   {
     id: "haven-fire-drum",
