@@ -44,6 +44,7 @@ import { StageOverlayAssets, STOOL_FOOTPRINT } from "./StageOverlayAssets";
 import { DOOR_POLYGON } from "./overlays/openDoorway";
 import { SHOP_EXIT_POLYGON } from "./overlays/closedDoor";
 import { NeonSignLayer } from "./effects/NeonSignLayer";
+import { HutShadowLayer } from "./effects/HutShadowLayer";
 import { MapBattleLayer } from "./effects/MapBattleLayer";
 import { MapAmbienceLayer } from "./effects/MapAmbienceLayer";
 import { LooVScreensLayer } from "./effects/LooVScreensLayer";
@@ -65,6 +66,7 @@ export class StageManager {
   private mapAmbience?: MapAmbienceLayer;
   private looVScreens?: LooVScreensLayer;
   private mapBattle?: MapBattleLayer;
+  private windowShadow?: HutShadowLayer;
   private battle?: SiegeBattleLayer;
   /** Pictures behind the background, panning more slowly. */
   private backdrops: {
@@ -880,6 +882,19 @@ export class StageManager {
         );
       }
 
+      // A shadow in a window: over the window's glow, below the people
+      if (stage.windowShadow) {
+        const { window, pixel } = stage.windowShadow;
+        this.windowShadow = new HutShadowLayer(window, pixel);
+        this.windowShadow.container.y = this.backgroundSprite.y;
+        this.depthManager.registerSprite(
+          "window-shadow",
+          this.windowShadow.container,
+          -998,
+          "object",
+        );
+      }
+
       // A battle seen from the map: above the haze, below the figures
       if (stage.mapBattle) {
         const { layout, pixel } = stage.mapBattle;
@@ -1145,6 +1160,13 @@ export class StageManager {
       this.mapAmbience = undefined;
     }
 
+    // Remove the window's shadow
+    if (this.windowShadow) {
+      this.depthManager?.unregisterSprite("window-shadow");
+      this.windowShadow.destroy();
+      this.windowShadow = undefined;
+    }
+
     // Remove the map's battle
     if (this.mapBattle) {
       this.depthManager?.unregisterSprite("map-battle");
@@ -1222,6 +1244,12 @@ export class StageManager {
     this.stageContainer.removeChildren();
   }
 
+  /** Whoever is talking in a dialogue (an NPC or object id), or nobody. */
+  setSpeaker(id: string | undefined): void {
+    const shadow = this.getCurrentStage()?.windowShadow;
+    this.windowShadow?.setSpeaking(!!id && id === shadow?.objectId);
+  }
+
   /** The view has panned: distant pictures lag behind. */
   setScroll(scroll: number): void {
     this.scroll = scroll;
@@ -1237,6 +1265,7 @@ export class StageManager {
     for (const { neon } of this.backdrops) neon?.update(timeMs);
     this.mapAmbience?.update(timeMs);
     this.looVScreens?.update(timeMs);
+    this.windowShadow?.update(timeMs);
     if (this.mapBattle) {
       const over = this.getCurrentStage()?.mapBattle?.goneWithFlag;
       this.mapBattle.container.visible = !over || !this.hasFlag(over);

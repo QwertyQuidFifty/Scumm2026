@@ -31,6 +31,7 @@ import {
 } from "./overworldStage.ts";
 import { HAVEN_NEWBIE_ID } from "../dialogues/havenNewbie.ts";
 import type { NPCData } from "../NPC";
+import { POST7_HUT_ID } from "../dialogues/post7Keeper.ts";
 
 export const HAVEN_GATE_STAGE_ID = "haven-gate";
 
@@ -235,6 +236,15 @@ const THINGS: [string, string, ArtRect, string][] = [
 /** The Haven's city, behind the wall. */
 export const HAVEN_CITY = "haven-gate-city";
 
+/**
+ * Where he stands to talk to the hut: in front of the POST 7 door, to the
+ * hut's left, so he turns right to face it.
+ */
+export const POST7_TALK_AT = {
+  x: Math.round(((L.sideDoor.x0 + L.sideDoor.x1 + 1) / 2) * HAVEN_PIXEL),
+  y: HAVEN_FLOOR_TOP + 12,
+};
+
 export function createHavenGateStage(): Stage {
   const width = HAVEN_W * HAVEN_PIXEL; // 2252: a little over two screens
   return {
@@ -243,6 +253,12 @@ export function createHavenGateStage(): Stage {
     backgroundAssetKey: "haven-gate",
     // The city over the wall is a long way off.
     backdrops: [{ assetKey: HAVEN_CITY, speed: HAVEN_CITY_SPEED }],
+    // Whoever's on shift at POST 7, only ever a shadow.
+    windowShadow: {
+      window: L.hutWindow,
+      pixel: HAVEN_PIXEL,
+      objectId: POST7_HUT_ID,
+    },
     backgroundWidth: width,
     backgroundHeight: HAVEN_H * HAVEN_PIXEL,
     // The fence and rubble in the bottom corners are in the foreground.
@@ -276,6 +292,8 @@ export function createHavenGateStage(): Stage {
         ([id, , rect]) =>
           [id, infront(rect)] as [string, { x: number; y: number }],
       ),
+      // Talk to the hut from in front of the POST 7 door, facing right.
+      [POST7_HUT_ID, POST7_TALK_AT],
       // The puddle is on the ground: stand just above it.
       ["haven-puddle", { x: 356 * HAVEN_PIXEL, y: HAVEN_FLOOR_TOP + 44 }],
     ]),
@@ -385,7 +403,7 @@ export const HAVEN_GATE_RESPONSES: Record<
     open: "It's down, and it looks like it likes it that way.",
   },
   "haven-hut": {
-    look: "A sentry hut made of corrugated sheet. There's a samovar in the window, and a glass of tea going cold.",
+    look: "A sentry hut made of corrugated sheet. There's a samovar in the window, a glass of tea going cold, and somebody's shadow.",
     open: "It's somebody's hut. I should at least knock first.",
   },
   "haven-floodlight": {

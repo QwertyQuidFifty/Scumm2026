@@ -63,6 +63,16 @@ export interface Stage {
     /** How fast the ground it's fought over pans (see backdrops). */
     speed: number;
   };
+  /**
+   * Someone's shadow in a lit window (art pixels in the background,
+   * `pixel` world units each).
+   */
+  windowShadow?: {
+    window: { x0: number; y0: number; x1: number; y1: number };
+    pixel: number;
+    /** Talking to this object talks to whoever casts it. */
+    objectId: string;
+  };
   /** A battle as seen from the map, until a story flag is set. */
   mapBattle?: { layout: MapBattleLayout; pixel: number; goneWithFlag: string };
   /** Pictures further off than the background, which pan more slowly. */
