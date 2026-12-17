@@ -30,6 +30,7 @@ W, H = 563, 192
 PIXEL = 4
 OUT = "public/assets/haven-gate-foreground.png"
 BACKGROUND = "public/assets/haven-gate.png"
+CITY = "public/assets/haven-gate-city.png"
 EXPORT = "exports/haven-gate/haven-gate-with-foreground.png"
 
 GAP = (80, 124)  # x0, x1: open from top to bottom (HAVEN_FOREGROUND_GAP)
@@ -284,7 +285,8 @@ def main() -> None:
     art = draw()
     big = art.resize((W * PIXEL, H * PIXEL), Image.NEAREST)
     big.save(OUT, optimize=True)
-    background = Image.open(BACKGROUND).convert("RGBA")
+    background = Image.open(CITY).convert("RGBA")
+    background.alpha_composite(Image.open(BACKGROUND).convert("RGBA"))
     background.alpha_composite(art)
     os.makedirs(os.path.dirname(EXPORT), exist_ok=True)
     background.resize((W * PIXEL, H * PIXEL), Image.NEAREST).save(EXPORT)

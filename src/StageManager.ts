@@ -67,7 +67,12 @@ export class StageManager {
   private mapBattle?: MapBattleLayer;
   private battle?: SiegeBattleLayer;
   /** Pictures behind the background, panning more slowly. */
-  private backdrops: { sprite: Sprite; speed: number }[] = [];
+  private backdrops: {
+    sprite: Sprite;
+    speed: number;
+    /** Signs painted on it, panning with it. */
+    neon?: NeonSignLayer;
+  }[] = [];
   /** How far the view has panned. */
   private scroll = 0;
   private walkBehinds?: WalkBehindLayer;
@@ -802,17 +807,36 @@ export class StageManager {
         sprite.width = stage.backgroundWidth;
         sprite.height = stage.backgroundHeight;
         sprite.y = this.backgroundSprite!.y;
-        this.backdrops.push({ sprite, speed });
+        const ownSigns = signsForStage(stage.id).filter(
+          (s) => s.backdrop === assetKey,
+        );
+        const neon =
+          ownSigns.length > 0 && this.renderer
+            ? new NeonSignLayer(this.renderer, texture, ownSigns, {
+                width: stage.backgroundWidth,
+                height: stage.backgroundHeight,
+              })
+            : undefined;
+        if (neon) neon.container.y = sprite.y;
+        this.backdrops.push({ sprite, speed, neon });
         this.depthManager!.registerSprite(
           `backdrop-${i}`,
           sprite,
           -1100 + i * 10,
           "object",
         );
+        if (neon) {
+          this.depthManager!.registerSprite(
+            `backdrop-${i}-neon`,
+            neon.container,
+            -1099 + i * 10,
+            "object",
+          );
+        }
       });
 
       // Animated neon sign overlays, just above the background
-      const signs = signsForStage(stage.id);
+      const signs = signsForStage(stage.id).filter((s) => !s.backdrop);
       if (signs.length > 0 && this.renderer) {
         this.neonLayer = new NeonSignLayer(
           this.renderer,
@@ -1144,9 +1168,13 @@ export class StageManager {
     }
 
     // Remove the backdrops
-    this.backdrops.forEach(({ sprite }, i) => {
+    this.backdrops.forEach(({ sprite, neon }, i) => {
       this.depthManager?.unregisterSprite(`backdrop-${i}`);
       sprite.destroy();
+      if (neon) {
+        this.depthManager?.unregisterSprite(`backdrop-${i}-neon`);
+        neon.destroy();
+      }
     });
     this.backdrops = [];
 
@@ -1197,14 +1225,16 @@ export class StageManager {
   /** The view has panned: distant pictures lag behind. */
   setScroll(scroll: number): void {
     this.scroll = scroll;
-    for (const { sprite, speed } of this.backdrops) {
+    for (const { sprite, speed, neon } of this.backdrops) {
       sprite.x = backdropDrift(scroll, speed);
+      if (neon) neon.container.x = sprite.x;
     }
   }
 
   /** Animate per-stage background effects (neon signs, a map's lights). */
   updateEffects(timeMs: number): void {
     this.neonLayer?.update(timeMs);
+    for (const { neon } of this.backdrops) neon?.update(timeMs);
     this.mapAmbience?.update(timeMs);
     this.looVScreens?.update(timeMs);
     if (this.mapBattle) {

@@ -9,6 +9,7 @@ import {
   HAVEN_PIXEL,
   HAVEN_SUITCASE,
   HAVEN_W,
+  HAVEN_CITY_SPEED,
 } from "../src/stages/havenGateLayout.ts";
 import {
   HAVEN_ARRIVAL,
@@ -22,6 +23,7 @@ import {
   HAVEN_ROAD_OUT_ID,
   NEWBIE_AT,
   createHavenGateStage,
+  HAVEN_CITY,
 } from "../src/stages/havenGateStage.ts";
 import {
   MAP_HAVEN_TO_GATE_ID,
@@ -340,4 +342,44 @@ test("once the gate is open to him, clicking the Haven on the map goes to the ga
   assert.equal(t?.toStageId, HAVEN_GATE_STAGE_ID);
   assert.deepEqual(t?.targetPosition, HAVEN_ARRIVAL);
   assert.ok(OVERWORLD_RESPONSES[MAP_HAVEN_TO_GATE_ID]?.look);
+});
+
+test("the city over the wall is a backdrop, panning more slowly", () => {
+  const stage = createHavenGateStage();
+  const [city] = stage.backdrops ?? [];
+  assert.equal(city.assetKey, HAVEN_CITY);
+  assert.equal(city.speed, HAVEN_CITY_SPEED);
+  assert.ok(city.speed > 0.5 && city.speed < 1);
+  assert.ok(
+    readFileSync("src/AssetManager.ts", "utf8").includes(`"${HAVEN_CITY}"`),
+  );
+  const back = readPng(`public/assets/${HAVEN_CITY}.png`);
+  const front = readPng("public/assets/haven-gate.png");
+  assert.deepEqual([back.width, back.height], [HAVEN_W, HAVEN_H]);
+  const alpha = (p: typeof front, x: number, y: number) =>
+    p.pixels[(y * p.width + x) * 4 + 3];
+  let open = 0;
+  let wireOpen = 0;
+  for (let y = 0; y < HAVEN_H; y++) {
+    for (let x = 0; x < HAVEN_W; x++) {
+      assert.equal(alpha(back, x, y), 255, "the city has no holes");
+      // Over POST 7 the wall is broken lower, with razor wire in the gap.
+      const wire = x >= 481 && x <= 528 && y < 64;
+      if (y >= 58 && !wire) {
+        assert.equal(alpha(front, x, y), 255, "the wall is solid");
+      } else if (y >= 58 && y < 64) {
+        wireOpen += alpha(front, x, y) === 0 ? 1 : 0;
+      } else if (x > 140 && x < 520 && alpha(front, x, y) === 0) open++;
+    }
+  }
+  assert.ok(open > 380 * 58 * 0.95, "the city shows over the wall");
+  assert.ok(wireOpen > 48 * 6 * 0.2, "and between the wire's coils");
+  // The gate stands in front of the city.
+  for (const [x, y] of [
+    [30, 45],
+    [60, 50],
+    [85, 45],
+  ]) {
+    assert.equal(alpha(front, x, y), 255, `gate at ${x},${y}`);
+  }
 });

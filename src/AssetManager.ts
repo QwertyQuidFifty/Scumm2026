@@ -64,6 +64,12 @@ export class AssetManager {
       type: "image",
       pixelArt: true,
     },
+    {
+      name: "haven-gate-city",
+      url: "./assets/haven-gate-city.png",
+      type: "image",
+      pixelArt: true,
+    },
     // The overworld map: 256x192 code-drawn pixel art, drawn 4x.
     {
       name: "overworld",

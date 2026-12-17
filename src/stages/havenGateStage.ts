@@ -16,6 +16,7 @@ import type { InteractiveObjectData } from "../InteractiveObject";
 import type { ActionType } from "../CommandPanel";
 import { artRectPolygon, artRowBottom, type ArtRect } from "./barLayout.ts";
 import {
+  HAVEN_CITY_SPEED,
   HAVEN_FLOOR_Y,
   HAVEN_H,
   HAVEN_LAYOUT,
@@ -231,12 +232,17 @@ const THINGS: [string, string, ArtRect, string][] = [
   ["haven-floodlight", "floodlight", L.floodlight, "A sodium floodlight"],
 ];
 
+/** The Haven's city, behind the wall. */
+export const HAVEN_CITY = "haven-gate-city";
+
 export function createHavenGateStage(): Stage {
   const width = HAVEN_W * HAVEN_PIXEL; // 2252: a little over two screens
   return {
     id: HAVEN_GATE_STAGE_ID,
     name: "The Haven Gate",
     backgroundAssetKey: "haven-gate",
+    // The city over the wall is a long way off.
+    backdrops: [{ assetKey: HAVEN_CITY, speed: HAVEN_CITY_SPEED }],
     backgroundWidth: width,
     backgroundHeight: HAVEN_H * HAVEN_PIXEL,
     // The fence and rubble in the bottom corners are in the foreground.

@@ -22,6 +22,12 @@ export const HAVEN_W = 563;
 export const HAVEN_H = 192;
 /** Game units per art pixel. */
 export const HAVEN_PIXEL = 4;
+/**
+ * How fast the city over the wall pans next to the wall (parallax). The
+ * dither script fills in behind the gate only as far as this lets you see
+ * (tools/havenGate/dither_generated.py).
+ */
+export const HAVEN_CITY_SPEED = 0.8;
 /** First art row of the ground (the wall meets it just above). */
 export const HAVEN_FLOOR_Y = 130;
 

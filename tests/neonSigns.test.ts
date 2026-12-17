@@ -131,9 +131,10 @@ test("every sign has segments inside the background and a known stage", () => {
 });
 
 test("every light at the Haven gate covers lit pixels in the painting", () => {
-  const { pixels, width, height } = readPng("public/assets/haven-gate.png");
   // Sign rects are in background units: 4 per art pixel.
   for (const sign of signsForStage("haven-gate")) {
+    const picture = sign.backdrop ?? "haven-gate";
+    const { pixels, width, height } = readPng(`public/assets/${picture}.png`);
     for (const { rect } of sign.segments) {
       const art = {
         x: rect.x / HAVEN_PIXEL,
