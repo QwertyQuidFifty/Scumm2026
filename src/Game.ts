@@ -67,6 +67,7 @@ import {
   type Facing,
 } from "./cutscene/Cutscene";
 import { RESTROOM_VOICE_TREE } from "./dialogues/restroomVoice";
+import { POST7_KEEPER_TREE } from "./dialogues/post7Keeper";
 import { AmbientChatter } from "./AmbientChatter";
 import { seedFrom } from "./IdleAnimation";
 import type { AmbientSource } from "./Stage";
@@ -845,6 +846,7 @@ export class Game {
     this.dialogueManager.registerDialogueTree(mayaTree);
     this.dialogueManager.registerDialogueTree(SHOPKEEPER_TREE);
     this.dialogueManager.registerDialogueTree(RESTROOM_VOICE_TREE);
+    this.dialogueManager.registerDialogueTree(POST7_KEEPER_TREE);
     this.dialogueManager.registerDialogueTree(VR_COURIER_TREE);
     this.dialogueManager.registerDialogueTree(HAVEN_NEWBIE_TREE);
     this.dialogueManager.registerDialogueTree(PREACHER_TREE);
@@ -1687,6 +1689,7 @@ export class Game {
       if (npc) {
         npc.startTalking();
       }
+      this.stageManager.setSpeaker(state.npcId);
     }
 
     console.log(`Showing dialogue: "${node.npcText}" for ${displayTime}ms`);
@@ -1724,6 +1727,7 @@ export class Game {
           npc.stopTalking();
         }
       }
+      this.stageManager.setSpeaker(undefined);
     }, displayTime);
   }
 
@@ -1771,6 +1775,8 @@ export class Game {
         npc.postponeChatter(performance.now());
       }
     }
+
+    this.stageManager.setSpeaker(undefined);
 
     // Talking to something that makes noises quiets it for a while too.
     for (const { source, chatter } of this.stageAmbientSources()) {

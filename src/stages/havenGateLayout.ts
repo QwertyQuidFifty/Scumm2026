@@ -59,6 +59,8 @@ export const HAVEN_LAYOUT = {
   /** The red-and-white boom across the side door. */
   boom: { x0: 502, y0: 110, x1: 533, y1: 117 },
   hut: { x0: 534, y0: 90, x1: 559, y1: 131 },
+  /** The hut's lit window, where its keeper's shadow shows. */
+  hutWindow: { x0: 541, y0: 107, x1: 549, y1: 116 },
   floodlight: { x0: 551, y0: 47, x1: 560, y1: 89 },
 } satisfies Record<string, ArtRect>;
 

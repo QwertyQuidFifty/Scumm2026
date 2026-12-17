@@ -91,6 +91,12 @@ Only the first arrival is worked out; how the scrapyard works as a whole is TBC.
   - **Gnats:** dozy gnats into a mortar's cooling vents or the troops' respirator intakes.
   - **Paperwork:** get the siege permit cancelled, so their own rules call it off.
 
+### POST 7 and the Noob caravan
+
+- **The deal:** the Noobs, with no modern technology, rely on the Haven's forces to protect them out in the Wilds. In exchange they bring food into the Haven, which has constant shortages. It comes in by caravan, through POST 7, not the official gate.
+- **Built:** the keeper of POST 7 is only ever a shadow in the sentry hut's window. The caravan is three days late, and the keeper takes the brush for one of them ("You with the noob caravan!? About time you showed up!"). There's no caravan, so the gate stays shut.
+- **Still to decide:** how he gets in through POST 7. Some puzzle and dialogue around the caravan (TBC): joining it, fetching it, passing himself off as it, or something else. The Noob town on the map is where the caravan would come from.
+
 ### People who knew him
 
 - **Who:** he will meet people from his past, above all his mother (likely at the scrapyard, where he grew up).

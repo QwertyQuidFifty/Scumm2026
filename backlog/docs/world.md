@@ -25,6 +25,7 @@ The Noobish, usually just called **Noobs**, are seen as a religion or a cult.
 - They preserve the way of life of that time and refuse any later technology.
 - **Their key belief:** the early game, while you're still a noob, is the most contented state there is. The late game always disappoints.
 - They live in the Wilds too, in more isolated areas.
+- With no modern technology, they rely on the Haven's forces for protection, and pay for it in food, which the Haven is always short of. A Noob caravan brings it in through POST 7 (see story.md).
 
 ## Open questions
 
